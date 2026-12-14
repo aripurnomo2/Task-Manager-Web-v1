@@ -384,7 +384,7 @@ Empat fungsi bantu di database, semuanya membaca baris `team_members` yang `prof
 
 ## 12. Pertanyaan terbuka
 
-Tidak ada untuk saat ini. Pertanyaan e sampai g dari audit 014 sudah dijawab pemilik; jawabannya ada di bagian 13.
+Tidak ada untuk saat ini. Pertanyaan e sampai g sudah dijawab pemilik; jawabannya ada di bagian 13.
 
 ## 13. Keputusan yang diambil di dokumen ini (bisa dikoreksi)
 
@@ -425,12 +425,12 @@ Tidak ada untuk saat ini. Pertanyaan e sampai g dari audit 014 sudah dijawab pem
 - Judul kolom daftar task selalu tampil, dan blok tertutup memakai urutan kolom yang sama dengan nama owner (permintaan pemilik).
 - Halaman ticket punya tombol Back.
 - Halaman **Settings** (baru): nama, tema (Same as device, Light, Dark), dan keadaan awal daftar task, disimpan dengan **Save settings**. Hak akses tampil di sana sebagai info. Sidebar bawah hanya nama dan Sign out.
-- Orang di tim dipisah dari akun login: task dan kapasitas menunjuk ke `team_members`, dan akun disambungkan lewat Link email. Tanpa ini anggota hasil import tidak bisa mewarisi task lamanya. (Audit 014, temuan 1.)
-- Kolom wajib yang kosong di data lama diimport apa adanya dan tampil sebagai "No ...", bukan diisi tebakan. Kewajiban berlaku saat task disimpan dari website. (Audit 014, temuan 2.)
-- Sel yang berisi beberapa nomor ticket tetap satu task di ticket pertama, nomor lain masuk catatan. Dipilih supaya jumlah task dan jam sama persis dengan spreadsheet. (Audit 014, temuan 3.)
-- Peralihan Automation ke sprint mingguan dilakukan admin setelah Pembuktian: Sprint7 dipendekkan sampai 11 Desember, sprint mingguan mulai 14 Desember, task dipindah pemiliknya. Nomor sprint Automation tetap melanjutkan nomornya sendiri. (Audit 014, temuan 4.)
-- Website tidak mengirim email di MVP, jadi tidak perlu SMTP: konfirmasi email dimatikan, undangan diterima lewat link berkode yang disalin admin, dan lupa password ditangani pengelola website. (Jawaban f, menggantikan rencana link dan kode 6 angka dari audit 014 temuan 5.)
+- Orang di tim dipisah dari akun login: task dan kapasitas menunjuk ke `team_members`, dan akun disambungkan lewat Link email. Tanpa ini anggota hasil import tidak bisa mewarisi task lamanya.
+- Kolom wajib yang kosong di data lama diimport apa adanya dan tampil sebagai "No ...", bukan diisi tebakan. Kewajiban berlaku saat task disimpan dari website.
+- Sel yang berisi beberapa nomor ticket tetap satu task di ticket pertama, nomor lain masuk catatan. Dipilih supaya jumlah task dan jam sama persis dengan spreadsheet.
+- Peralihan Automation ke sprint mingguan dilakukan admin setelah Pembuktian: Sprint7 dipendekkan sampai 11 Desember, sprint mingguan mulai 14 Desember, task dipindah pemiliknya. Nomor sprint Automation tetap melanjutkan nomornya sendiri.
+- Website tidak mengirim email di MVP, jadi tidak perlu SMTP: konfirmasi email dimatikan, undangan diterima lewat link berkode yang disalin admin, dan lupa password ditangani pengelola website. (Jawaban f, menggantikan rencana sebelumnya: login lewat link dan kode 6 angka.)
 - Pendaftaran tidak dibatasi ke domain email tertentu. (Jawaban e.)
 - Pemilik repo memberi kendali penuh atas repo kepada pemilik dokumen ini, jadi `PRD.md` dan `preview/` boleh masuk repo. (Jawaban g.)
-- `preview/data.js` dan file spreadsheet tetap tidak masuk repo (`.gitignore`), karena berisi data asli tim. (Audit 014, temuan 6.)
+- `preview/data.js` dan file spreadsheet tetap tidak masuk repo (`.gitignore`), karena berisi data asli tim.
 - Warna: merah, biru, hitam (sidebar hitam, biru untuk identitas, merah untuk aksi utama). Huruf: Atkinson Hyperlegible Next, open source (SIL OFL), dipilih karena mudah dibaca. Tidak ada logo, hanya tulisan "QA". (Keputusan pemilik, detail di `DESIGN.md`.)
