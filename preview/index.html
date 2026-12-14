@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QA Task Manager (preview)</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("qa-theme-pref"); } catch (e) {}
+      var dark = saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Sign-in and team selection screens -->
+  <div id="auth" hidden></div>
+
+  <!-- Signed-in app -->
+  <div id="app" hidden>
+    <div class="mobilebar">
+      <p class="wordmark" id="mobile-team"></p>
+      <button type="button" class="btn" id="menu-toggle" aria-expanded="false" aria-controls="sidebar">Menu</button>
+    </div>
+    <div class="layout">
+      <header class="sidebar" id="sidebar" aria-label="Team and navigation"></header>
+      <button type="button" class="scrim" id="scrim" aria-label="Close menu" tabindex="-1" hidden></button>
+      <div class="content">
+        <main id="main" tabindex="-1">
+          <div id="view"></div>
+        </main>
+        <footer class="footer">
+          <p>Preview built from the real spreadsheet (Sprint6 and Sprint7). Sign-in is simulated, and changes stay in this browser.</p>
+          <p>Design: <a href="../PRD.md">PRD.md</a> and <a href="../DESIGN.md">DESIGN.md</a>. Other states: <a href="?state=loading">loading</a>, <a href="?state=error">error</a>. <button type="button" class="link-btn" data-action="reset-preview">Reset preview data</button></p>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="entry-dialog" aria-labelledby="entry-dialog-title">
+    <form id="entry-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="entry-dialog-title">New task</h2>
+        <button type="button" class="btn btn-quiet" data-action="close-dialog">Close</button>
+      </div>
+      <div class="dialog-body">
+        <div class="type-row">
+          <fieldset>
+            <legend class="vh">Type of work</legend>
+            <div class="seg">
+              <label><input type="radio" name="track" value="qa"><span>QA task</span></label>
+              <label><input type="radio" name="track" value="automation"><span>Automation</span></label>
+            </div>
+          </fieldset>
+          <p class="hint" id="entry-owner"></p>
+        </div>
+        <div class="form-grid">
+          <label class="field" data-ticket-field>
+            <span>Ticket</span>
+            <input name="ticket" list="ticket-list" required autocomplete="off" placeholder="OGTSK-2145" aria-describedby="ticket-hint">
+          </label>
+          <label class="field span-3" data-ticket-field>
+            <span>Title</span>
+            <input name="title" autocomplete="off">
+          </label>
+          <p class="hint span-4" id="ticket-hint" data-ticket-field></p>
+          <datalist id="ticket-list"></datalist>
+          <label class="field">
+            <span>Project</span>
+            <select name="project" required></select>
+          </label>
+          <label class="field">
+            <span>Environment</span>
+            <select name="env" required></select>
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select name="status" required></select>
+          </label>
+          <label class="field">
+            <span>Priority</span>
+            <select name="priority" required></select>
+          </label>
+          <label class="field">
+            <span>Start date</span>
+            <input name="start" type="date">
+          </label>
+          <label class="field">
+            <span>End date</span>
+            <input name="end" type="date">
+          </label>
+          <label class="field">
+            <span>Estimate (h)</span>
+            <input name="est" type="number" min="0" step="0.5" inputmode="decimal">
+          </label>
+          <label class="field">
+            <span>Actual (h)</span>
+            <input name="actual" type="number" min="0" step="0.5" inputmode="decimal">
+          </label>
+          <p class="hint span-4" id="offday-hint" hidden>Off day: no ticket and 0 hours. Set the dates of the days off.</p>
+        </div>
+        <details class="form-more" id="form-more">
+          <summary>Links, notes and sprint <span class="hint" id="form-more-summary"></span></summary>
+          <div class="form-grid">
+            <label class="field span-3" data-ticket-field>
+              <span>Ticket link</span>
+              <input name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://app.notion.com/p/...">
+            </label>
+            <label class="field">
+              <span>Sprint</span>
+              <select name="sprint" required></select>
+            </label>
+            <label class="field span-4" data-ticket-field>
+              <span>Other links</span>
+              <textarea name="links" rows="2" placeholder="One link per line: test sheet, doc, PR" aria-describedby="links-hint"></textarea>
+              <small class="hint" id="links-hint">Shown by service name, for example Google Sheets or GitHub.</small>
+            </label>
+            <label class="field span-4">
+              <span>Notes</span>
+              <textarea name="notes" rows="3"></textarea>
+            </label>
+          </div>
+        </details>
+        <p class="form-error" id="form-error" role="alert"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-danger" data-action="delete-entry" hidden>Delete task</button>
+        <button type="button" class="btn" data-action="duplicate-prod" hidden>Copy as Prod task</button>
+        <span class="grow"></span>
+        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="entry-submit">Add task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="sprint-dialog" aria-labelledby="sprint-dialog-title">
+    <form id="sprint-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="sprint-dialog-title">New sprint</h2>
+        <button type="button" class="btn btn-quiet" data-action="close-sprint-dialog">Close</button>
+      </div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <label class="field span-4">
+            <span>Name</span>
+            <input name="name" required autocomplete="off">
+          </label>
+          <label class="field span-2">
+            <span>Start date</span>
+            <input name="start" type="date" required>
+          </label>
+          <label class="field span-2">
+            <span>End date</span>
+            <input name="end" type="date" required>
+          </label>
+          <label class="field span-2">
+            <span>Working days</span>
+            <input name="workingDays" type="number" min="0" max="31" step="1" inputmode="numeric" required aria-describedby="working-days-hint">
+            <small class="hint" id="working-days-hint"></small>
+          </label>
+        </div>
+        <p class="form-error" id="sprint-form-error" role="alert"></p>
+      </div>
+      <div class="dialog-actions">
+        <span class="grow"></span>
+        <button type="button" class="btn" data-action="close-sprint-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="sprint-submit">Create sprint</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="access-dialog" class="confirm" aria-labelledby="access-title">
+    <form id="access-form" novalidate>
+      <div class="dialog-body">
+        <h2 id="access-title">Access</h2>
+        <fieldset class="access-set">
+          <legend class="vh">Access</legend>
+          <label class="check"><input type="checkbox" name="admin"><span><b>Admin</b><small>Manages sprints, projects and people</small></span></label>
+          <label class="check"><input type="checkbox" name="member"><span><b>Member</b><small>Logs their own tasks and capacity</small></span></label>
+        </fieldset>
+        <p class="hint" id="access-note"></p>
+        <p class="form-error" id="access-error" role="alert"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-action="close-access">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save access</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="link-dialog" class="confirm" aria-labelledby="link-title" aria-describedby="link-note">
+    <form id="link-form" novalidate>
+      <div class="dialog-body">
+        <h2 id="link-title">Link an email</h2>
+        <p id="link-note"></p>
+        <label class="field"><span>Email</span><input name="email" type="email" autocomplete="off"></label>
+        <p class="form-error" id="link-error" role="alert"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-action="close-link">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create invite</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <form method="dialog">
+      <div class="dialog-body">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-body"></p>
+      </div>
+      <div class="dialog-actions">
+        <span class="grow"></span>
+        <button type="submit" value="cancel" class="btn" id="confirm-cancel">Cancel</button>
+        <button type="submit" value="ok" class="btn btn-primary" id="confirm-ok">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

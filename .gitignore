@@ -1,0 +1,12 @@
+# Data asli tim (nama orang, judul ticket, link Notion). Jangan masuk repo.
+preview/data.js
+*.xlsx
+*.xls
+
+# Rahasia dan file lokal
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.DS_Store
