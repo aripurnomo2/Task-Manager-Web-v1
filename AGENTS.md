@@ -1,0 +1,47 @@
+# QA Task Manager
+
+A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The project is at the planning stage. There is no application code yet, only the plan (`PRD.md`), the visual direction (`DESIGN.md`) and a clickable static preview (`preview/`).
+
+## Read first
+
+| File | Read it for |
+|---|---|
+| `PRD.md` | What to build. Users and access (section 4), data model (5), pages (6), formulas (7), spreadsheet migration (8), technical approach (9), access rules (10), open questions (12), decisions (13) |
+| `DESIGN.md` | Colours, type, layout, motion, and the reason behind each choice |
+| `README.md` | How to run the preview and the shape of `preview/data.js` |
+
+## Layout
+
+| Path | What |
+|---|---|
+| `PRD.md`, `DESIGN.md`, `README.md` | Project documents |
+| `preview/index.html`, `styles.css`, `app.js` | The preview: plain HTML, CSS and JavaScript, hash routing, state in `localStorage` |
+| `preview/fonts/` | Self-hosted font and its licence |
+| `preview/data.js` | Real team data loaded as `window.QA_DATA`. Local only, ignored by git |
+
+## Limits
+
+- **Real team data never leaves the machine.** `preview/data.js` and any `*.xlsx` or `*.xls` hold real names, ticket titles and internal links, and the repository is public. Do not commit them, do not remove them from `.gitignore`, and do not copy their contents into documents, commit messages, issues, examples, test data or requests to outside services. Examples use invented values and `@example.com` addresses.
+- Check `git status` before every commit and confirm neither file type is staged.
+- Secrets stay out of the repository. Supabase keys go in `.env` (ignored); `.env.example` lists names only.
+
+## Working rules
+
+- **`PRD.md` is the source of truth for behaviour.** A change in behaviour updates the PRD in the same change, and the preview and the PRD must agree when the work is done. A decision made on the owner's behalf is recorded in section 13; a question only the owner can answer goes in section 12.
+- **The preview stays dependency-free:** no build step, no framework, no package manager. Run `node --check preview/app.js` after editing it.
+- When the shape of the data stored in `localStorage` changes, raise `STORE_KEY` in `preview/app.js` so old saved state is not loaded into new code.
+- If `preview/data.js` is missing, ask the user for it. Do not rebuild it from names that appear in the PRD.
+- **Verify UI by looking at it.** Serve the preview (`README.md`), then screenshot every changed page and every dialog and form, in their empty, filled and error states, at about 1440, 768 and 390 pixels wide, in light and dark themes, and read the screenshots. Checks through the DOM alone are not enough: a dialog was once reported as passing while its radio buttons were visibly stretched across the form. Check the browser console for errors from the app as well. If no browser tool is available, say that the UI was not checked visually instead of reporting it as verified.
+- The application will be React (Vite + TypeScript) on Supabase, with access control in RLS (PRD sections 9 and 10). Every RLS policy needs a test. When application code is added, add its install, run, test and lint commands to this file.
+
+## Conventions
+
+- Commits follow Conventional Commits: `type(scope): subject` (feat, fix, refactor, docs, test, chore), one logical change per commit. No force-push and no rewriting of pushed history.
+- Markdown prose is not hard-wrapped: one paragraph or one list item per line.
+- Documents and interface text do not use em dashes.
+
+## Language
+
+- Project documents (`PRD.md`, `DESIGN.md`, `README.md`) are written in Indonesian.
+- Text shown in the interface is English.
+- Code, identifiers, commit messages and this file are English.
