@@ -16,8 +16,9 @@
   function noTicket(e) { return e.ticket === NO_TICKET; }
   var TRACK_LABEL = { qa: "QA tasks", automation: "Automation" };
   var TRACK_ONE = { qa: "QA task", automation: "Automation" };
-  var PREFIX_PROJECT = { OGTSK: "OpsGuide", OGBUG: "OpsGuide", RATSK: "Recruitment", AMTSK: "Agent Maker",
-    TLTSK: "WebRPA/TsubameLead", TLBUG: "WebRPA/TsubameLead", ATTSK: "Automation Test", OIBTSK: "Opsguide Inquiry Bot" };
+  // Ticket prefix to project, for guessing the project while a ticket number is typed. The team's real project
+  // names and prefixes come from data.js and are never written in this file.
+  var PREFIX_PROJECT = seedPrefixes(window.QA_DATA);
   var STATUS_CLASS = { "Done": "done", "In Progress": "progress", "Blocked": "blocked", "To Do": "todo", "Pending": "pending" };
   var STATUS_ORDER = ["Done", "In Progress", "To Do", "Pending", "Blocked", "No status"];
   var GROUP_ORDER = ["Blocked", "In Progress", "To Do", "Pending", "Done", null];
@@ -167,6 +168,25 @@
 
   // ---------- store ----------
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) {} }
+  // data.js may list the projects per type of work. Without that list, the projects used by the entries are taken.
+  function seedProjects(src, track) {
+    var list = (src.projects && src.projects[track]) || src.entries.filter(function (e) { return e.track === track; }).map(function (e) { return e.project; }).filter(Boolean);
+    return uniq(list.filter(function (p) { return p !== OFFDAY; }).concat(OFFDAY));
+  }
+  // data.js may map ticket prefixes to projects. Without that map, each prefix gets the project its entries use most.
+  function seedPrefixes(src) {
+    if (!src) return {};
+    if (src.prefixes) return src.prefixes;
+    var count = {}, out = {};
+    src.entries.forEach(function (e) {
+      var m = /^([A-Za-z]+)-\d/.exec(e.ticket || "");
+      if (!m || !e.project || e.project === OFFDAY) return;
+      var k = m[1].toUpperCase(), c = count[k] || (count[k] = {});
+      c[e.project] = (c[e.project] || 0) + 1;
+      if (!out[k] || c[e.project] > c[out[k]]) out[k] = e.project;
+    });
+    return out;
+  }
   function seed() {
     var src = window.QA_DATA;
     var names = uniq(src.entries.map(function (e) { return e.owner; }).concat(src.capacity.map(function (c) { return c.member; }))).filter(Boolean).sort();
@@ -174,14 +194,11 @@
     var id = 1;
     var team = {
       id: "portament", name: "Portament",
-      // Preview assumption: Afad stands in for the QA admin. The real QA admin is set at import.
+      // Preview assumption: the first person by name stands in for the QA admin. The real QA admin is set at import.
       // Access is two independent switches: Admin manages the team, Member logs own work. A person can have both.
-      members: users.map(function (u) { return { userId: u.id, admin: u.name === "Afad", member: true }; }),
+      members: users.map(function (u, i) { return { userId: u.id, admin: i === 0, member: true }; }),
       invites: [],
-      projects: {
-        qa: ["OpsGuide", "WebRPA/TsubameLead", "Recruitment", "Agent Maker", "AI-Business Innovator", "Opsguide Inquiry Bot", "Identify bug", "Assist", "Lain Lain", OFFDAY],
-        automation: ["Automation Test", "Identify bug", "Assist", "Lain Lain", OFFDAY]
-      },
+      projects: { qa: seedProjects(src, "qa"), automation: seedProjects(src, "automation") },
       // Each type of work has its own sprints and sprint length. QA tasks run per month; automation moves to weekly
       // sprints after the split, so its imported sprints stay monthly and only new ones default to a week.
       cadence: { qa: { n: 1, unit: "months" }, automation: { n: 1, unit: "weeks" } },

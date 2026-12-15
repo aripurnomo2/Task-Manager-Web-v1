@@ -62,7 +62,10 @@ window.QA_DATA = {
   ],
   capacity: [
     { sprint: "Sprint7", member: "Nama", workingDays: 23, hoursPerDay: 8, leaveDays: 0 }
-  ]
+  ],
+  // Opsional:
+  projects: { qa: ["Nama project", "OffDay"], automation: ["Automation Test", "OffDay"] },
+  prefixes: { ABC: "Nama project", AUTO: "Automation Test" }
 };
 ```
 
@@ -76,6 +79,8 @@ window.QA_DATA = {
 | Tanggal | `YYYY-MM-DD`; `start` dan `end` task boleh `null` |
 | `title`, `project`, `url`, `est`, `actual`, `notes` | boleh `null` |
 | `noId` | `true` kalau task di spreadsheet tidak punya nomor ticket |
+| `projects` | Opsional. Pilihan project per jenis kerja, sesuai urutan tampil. Kalau tidak ada, diambil dari project yang dipakai di `entries` |
+| `prefixes` | Opsional. Awalan nomor ticket ke nama project, untuk menebak project saat nomor ticket diketik. Kalau tidak ada, tiap awalan memakai project yang paling sering dipakai di `entries` |
 
 ## Data dan privasi
 

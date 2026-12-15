@@ -3,7 +3,7 @@
   - Palette from the owner: red, blue, black. Blue is identity (current nav, links, focus, progress). Red is the single accent, used on the main action of a screen; blocked and destructive states use the same red family because they also ask for attention.
   - Black is the sidebar: the frame around the work, in both themes.
   - Status colors are signals, always paired with a text label and a shape marker.
-  - Atkinson Hyperlegible Next, self-hosted (SIL OFL): drawn so look-alike characters (1 l I, 0 O) stay distinct, which matters for ticket codes like OGTSK-2145. Has tabular figures for the hours columns.
+  - Atkinson Hyperlegible Next, self-hosted (SIL OFL): drawn so look-alike characters (1 l I, 0 O) stay distinct, which matters for ticket codes like BILL-2145. Has tabular figures for the hours columns.
   - Work is shown per ticket: one block per ticket, one compact row per person and environment, so Dev and Prod do not repeat the title.
 */
 @font-face {

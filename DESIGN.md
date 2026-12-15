@@ -29,7 +29,7 @@ Warna status (Done, In Progress, Blocked, To Do, Pending) adalah sinyal, bukan p
 
 ## Tipografi
 
-- **Atkinson Hyperlegible Next** (Braille Institute, SIL OFL 1.1, variable 200 sampai 800, subset latin 34 KB), **di-host sendiri** di `preview/fonts/` bersama `OFL.txt`, dipreload, `font-display: swap`, fallback system-ui. Dipilih karena dirancang untuk keterbacaan: huruf dan angka yang mirip (1 l I, 0 O) dibuat jelas berbeda, penting untuk kode ticket seperti OGTSK-2145 dan ATTSK-100. Punya tabular figures. Pengganti Plus Jakarta Sans atas permintaan pemilik ("lebih enak dibaca dan open source").
+- **Atkinson Hyperlegible Next** (Braille Institute, SIL OFL 1.1, variable 200 sampai 800, subset latin 34 KB), **di-host sendiri** di `preview/fonts/` bersama `OFL.txt`, dipreload, `font-display: swap`, fallback system-ui. Dipilih karena dirancang untuk keterbacaan: huruf dan angka yang mirip (1 l I, 0 O) dibuat jelas berbeda, penting untuk kode ticket seperti BILL-2145 dan AUTO-100. Punya tabular figures. Pengganti Plus Jakarta Sans atas permintaan pemilik ("lebih enak dibaca dan open source").
 - Skala: 13 / 14 / 15 (dasar) / 18 / 22 / 28 / 40.
 - Angka memakai tabular figures supaya kolom jam rata.
 - Kode ticket ditulis semibold dengan font yang sama, bukan monospace.
