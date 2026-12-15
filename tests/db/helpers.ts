@@ -130,3 +130,54 @@ export async function seedSprint(
   if (error) throw new Error(`seedSprint failed: ${error.code} ${error.message}`);
   return data.id as string;
 }
+
+export async function seedTicket(teamId: string, createdBy: string, code: string): Promise<string> {
+  const { data, error } = await service
+    .from("tickets")
+    .insert({ team_id: teamId, code, title: code, created_by: createdBy })
+    .select("id")
+    .single();
+  if (error) throw new Error(`seedTicket failed: ${error.code} ${error.message}`);
+  return data.id as string;
+}
+
+export async function seedEntry(o: Record<string, unknown>): Promise<string> {
+  const { data, error } = await service.from("work_entries").insert(o).select("id").single();
+  if (error) throw new Error(`seedEntry failed: ${error.code} ${error.message}`);
+  return data.id as string;
+}
+
+export type World = {
+  a: TestUser; b: TestUser; d: TestUser; c: TestUser;
+  team: string; otherTeam: string;
+  mA: string; mB: string; mD: string;
+  sprint: string; closedSprint: string; autoSprint: string; otherSprint: string;
+  general: string; offDay: string; autoTest: string;
+  ticket: string;
+};
+
+// Fresh users and teams on every call, so test files stay independent.
+export async function world(): Promise<World> {
+  const [a, b, d, c] = await Promise.all([newUser("wa"), newUser("wb"), newUser("wd"), newUser("wc")]);
+  const team = await seedTeam(a, "Team One");
+  const otherTeam = await seedTeam(c, "Team Two");
+  const mA = (await rows(service.from("team_members").select("id").eq("team_id", team).eq("profile_id", a.id)))[0].id as string;
+  const mB = await seedMember(team, { user: b, name: "Budi" });
+  const mD = await seedMember(team, { user: d, name: "Dewi", admin: true, member: false });
+  const sprint = await seedSprint(team, { name: "Sprint7", start: "2026-12-01", end: "2026-12-31", active: true });
+  const closedSprint = await seedSprint(team, { name: "Sprint6", start: "2026-11-01", end: "2026-11-30", closed: true });
+  const autoSprint = await seedSprint(team, { track: "automation", name: "Sprint8", start: "2026-12-14", end: "2026-12-18", active: true });
+  const otherSprint = await seedSprint(otherTeam, { name: "Sprint7", start: "2026-12-01", end: "2026-12-31", active: true });
+  const [general, offDay, autoTest] = await Promise.all([
+    projectId(team, "General"), projectId(team, "OffDay"), projectId(team, "Automation Test"),
+  ]);
+  const ticket = await seedTicket(team, mA, "BILL-2145");
+  return { a, b, d, c, team, otherTeam, mA, mB, mD, sprint, closedSprint, autoSprint, otherSprint, general, offDay, autoTest, ticket };
+}
+
+export function draft(w: World, over: object = {}) {
+  return {
+    team_id: w.team, ticket_id: w.ticket, sprint_id: w.sprint, owner_id: w.mA, track: "qa",
+    project_id: w.general, environment: "Dev", status: "To Do", ...over,
+  };
+}
