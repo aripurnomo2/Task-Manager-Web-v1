@@ -13,6 +13,10 @@ Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RL
 | `PRD.md` | Apa yang dibangun: pengguna dan hak akses, konsep data, halaman, rumus, migrasi dari spreadsheet, pendekatan teknis, aturan akses, dan daftar keputusan |
 | `DESIGN.md` | Arah tampilan: warna, huruf, tata letak, gerak |
 | `preview/` | Preview yang bisa diklik: `index.html`, `styles.css`, `app.js`, dan font di `fonts/` |
+| `supabase/` | Konfigurasi Supabase lokal (`config.jsonc`) dan migrasi database |
+| `tests/db/` | Tes Vitest yang memanggil API Supabase lokal dengan akun sungguhan |
+| `docs/superpowers/plans/` | Rencana implementasi |
+| `package.json` | Perintah `db:start`, `db:stop`, `db:reset` dan `test` |
 | `AGENTS.md` | Aturan kerja untuk agen AI di repo ini (`CLAUDE.md` hanya menunjuk ke file ini) |
 
 ## Yang akan dibangun

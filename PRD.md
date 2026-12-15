@@ -104,7 +104,7 @@ Semua tabel data punya kolom `team_id`. Nama yang unik (sprint, project, kode ti
 | Kolom | Tipe | Catatan |
 |---|---|---|
 | id | uuid | Sama dengan `auth.users.id` |
-| display_name | text | "Dina", "Raka", ... Diisi dari nama di undangan atau bagian depan email, bisa diubah |
+| display_name | text | "Dina", "Raka", ... Diisi dari nama yang diketik saat daftar, atau bagian depan email kalau kosong, bisa diubah |
 | email | text, unik | |
 
 **team_members** (satu per orang per tim; ini identitas orang di dalam tim)
@@ -371,7 +371,7 @@ Empat fungsi bantu di database, semuanya membaca baris `team_members` yang `prof
 - `capacity`: insert/update hanya kalau `member_id = my_member_id(team_id)` dan `can_log_work` di tim itu.
 - **Sprint tertutup:** insert/update/delete pada `work_entries` ditolak kalau sprint-nya punya `closed_at`, juga untuk pemiliknya sendiri. Insert/update pada `capacity` ditolak kalau bulan itu punya sprint dan semuanya punya `closed_at`. Memindahkan task ke sprint tertutup juga ditolak.
 - `tickets`: insert oleh anggota tim mana pun. Update oleh pembuatnya atau oleh anggota yang punya task di ticket itu. Ticket tidak bisa dihapus selama masih punya task.
-- `sprints`, `projects`, `team_sprint_settings`: insert/update hanya `is_team_admin`. Delete sprint hanya kalau tidak ada task yang merujuk ke sprint itu. Delete project hanya kalau belum dipakai.
+- `sprints`, `projects`, `team_sprint_settings`: insert/update hanya `is_team_admin`. Delete sprint hanya kalau sprint itu tidak aktif dan tidak ada task yang merujuk ke sprint itu. Delete project hanya kalau belum dipakai.
 - **Tes wajib:** setiap policy dites dengan tiga akun: A dan B di tim yang sama, C di tim lain. B tidak bisa mengubah atau menghapus data A. C tidak bisa membaca apa pun dari tim A dan B. Ditambah satu akun Admin saja di tim A: bisa mengelola sprint, tapi insert task dan kapasitas ditolak. Keduanya dites juga lewat API langsung, bukan hanya lewat tampilan.
 - **Tes sambungan anggota:** anggota import D punya task dan belum punya akun. Setelah admin membuat undangan Link email untuk D dan akun dengan email itu Join team: jumlah orang di tim tidak bertambah, akun itu bisa mengubah task D, dan nama D hanya muncul sekali di filter Member. Akun dengan email yang sama tapi tanpa kode tidak bisa melihat atau menerima undangan itu, dan akun dengan kode yang benar tapi email lain juga ditolak. Admin tidak bisa mengisi `profile_id` lewat API langsung. Baris D yang sudah tersambung tidak bisa disambungkan ke akun kedua.
 
@@ -441,3 +441,5 @@ Tidak ada untuk saat ini. Pertanyaan e sampai g sudah dijawab pemilik; jawabanny
 - Warna: merah, biru, hitam (sidebar hitam, biru untuk identitas, merah untuk aksi utama). Huruf: Atkinson Hyperlegible Next, open source (SIL OFL), dipilih karena mudah dibaca. Tidak ada logo, hanya tulisan "QA". (Keputusan pemilik, detail di `DESIGN.md`.)
 - Kode undangan disimpan apa adanya di kolom `code` dan hanya terbaca admin tim lewat RLS, bukan sebagai hash. Bagian 6.10 menampilkan kode dan **Copy invite link** di setiap undangan yang menunggu, dan itu tidak mungkin kalau yang disimpan hash. Alternatifnya hash, dengan link yang hanya tampil sekali saat undangan dibuat dan admin membuat link baru kalau hilang.
 - `view_invite` boleh dipanggil sebelum login, supaya halaman Sign in bisa menyebut tim dan email undangan. Batas 10 kode salah per jam berlaku per akun yang sudah login; sebelum login pengamannya panjang kode (12 karakter acak). Alternatifnya mewajibkan login dulu sebelum undangan terlihat.
+- Project OffDay dikenali dari namanya, jadi namanya dikunci: database menolak mengganti nama OffDay, dan menolak project lain memakai nama itu lewat penggantian nama (huruf besar kecil tidak dibedakan). Aturan tanpa ticket dan tanpa jam tidak bisa dimatikan dengan mengganti nama.
+- Nomor ticket unik per tim tanpa membedakan huruf besar kecil, jadi `BILL-2145` dan `bill-2145` dianggap satu ticket.

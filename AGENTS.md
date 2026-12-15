@@ -17,10 +17,10 @@ A website that replaces the QA team's sprint spreadsheet: each member logs their
 | `PRD.md`, `DESIGN.md`, `README.md` | Project documents |
 | `preview/index.html`, `styles.css`, `app.js` | The preview: plain HTML, CSS and JavaScript, hash routing, state in `localStorage` |
 | `preview/fonts/` | Self-hosted font and its licence |
-| `supabase/` | Local Supabase config (`config.jsonc`) and, later, migrations |
+| `preview/data.js` | Real team data loaded as `window.QA_DATA`. Local only, ignored by git |
+| `supabase/` | Local Supabase config (`config.jsonc`) and migrations |
 | `tests/db/` | Vitest tests that call the local Supabase API with real accounts |
 | `docs/superpowers/plans/` | Implementation plans |
-| `preview/data.js` | Real team data loaded as `window.QA_DATA`. Local only, ignored by git |
 
 ## Commands
 
