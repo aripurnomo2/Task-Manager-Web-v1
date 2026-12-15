@@ -15,7 +15,6 @@ Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RL
 | `preview/` | Preview yang bisa diklik: `index.html`, `styles.css`, `app.js`, dan font di `fonts/` |
 | `supabase/` | Konfigurasi Supabase lokal (`config.jsonc`) dan migrasi database |
 | `tests/db/` | Tes Vitest yang memanggil API Supabase lokal dengan akun sungguhan |
-| `docs/superpowers/plans/` | Rencana implementasi |
 | `package.json` | Perintah `db:start`, `db:stop`, `db:reset` dan `test` |
 | `AGENTS.md` | Aturan kerja untuk agen AI di repo ini (`CLAUDE.md` hanya menunjuk ke file ini) |
 
@@ -148,7 +147,7 @@ Setiap tes membuat akun dan tim sendiri dengan alamat `@example.com`, jadi tes b
 
 ## Data dan privasi
 
-Repo ini publik. `preview/data.js` dan file spreadsheet (`*.xlsx`, `*.xls`) berisi nama orang, judul ticket, dan link internal, jadi keduanya ada di `.gitignore` dan tidak boleh di-commit.
+Repo ini publik. `preview/data.js`, file spreadsheet (`*.xlsx`, `*.xls`) dan file CSV, termasuk hasil export dari aplikasi nanti, berisi nama orang, judul ticket, dan link internal. Semuanya ada di `.gitignore` dan tidak boleh di-commit.
 
 ## Lisensi
 

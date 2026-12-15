@@ -1,16 +1,35 @@
-# Data asli tim (nama orang, judul ticket, link Notion). Jangan masuk repo.
+# Data asli tim (nama orang, judul ticket, link Notion), termasuk export CSV dan XLSX. Jangan masuk repo.
 preview/data.js
 *.xlsx
 *.xls
+*.csv
 
 # Rahasia dan file lokal
 .env
 .env.*
 !.env.example
+
+# Dependensi dan hasil build
 node_modules/
 dist/
-.DS_Store
+coverage/
+*.tsbuildinfo
 
 # Supabase CLI state lokal
 supabase/.temp/
 supabase/.branches/
+
+# Alat dan agen AI pribadi
+.superpowers/
+docs/superpowers/
+.claude/settings.local.json
+.codegraph/
+.playwright-mcp/
+
+# Editor, sistem operasi, dan log
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+*.log

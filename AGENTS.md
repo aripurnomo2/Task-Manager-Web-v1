@@ -21,7 +21,6 @@ A website that replaces the QA team's sprint spreadsheet: each member logs their
 | `preview/data.js` | Real team data loaded as `window.QA_DATA`. Local only, ignored by git |
 | `supabase/` | Local Supabase config (`config.jsonc`) and migrations |
 | `tests/db/` | Vitest tests that call the local Supabase API with real accounts |
-| `docs/superpowers/plans/` | Implementation plans |
 
 ## Commands
 
@@ -35,8 +34,8 @@ Tests need Docker and a running local Supabase.
 
 ## Limits
 
-- **Real team data never leaves the machine.** `preview/data.js` and any `*.xlsx` or `*.xls` hold real names, ticket titles and internal links, and the repository is public. Do not commit them, do not remove them from `.gitignore`, and do not copy their contents into documents, commit messages, issues, examples, test data or requests to outside services. Examples use invented values and `@example.com` addresses.
-- Check `git status` before every commit and confirm neither file type is staged.
+- **Real team data never leaves the machine.** `preview/data.js` and any `*.xlsx`, `*.xls` or `*.csv` (spreadsheets and exports from the app) hold real names, ticket titles and internal links, and the repository is public. Do not commit them, do not remove them from `.gitignore`, and do not copy their contents into documents, commit messages, issues, examples, test data or requests to outside services. Examples use invented values and `@example.com` addresses.
+- Check `git status` before every commit and confirm none of these files is staged.
 - Secrets stay out of the repository. Supabase keys go in `.env` (ignored); `.env.example` lists names only.
 
 ## Working rules
