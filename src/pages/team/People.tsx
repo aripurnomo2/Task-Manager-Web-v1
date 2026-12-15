@@ -85,7 +85,7 @@ export function People({ people, invites, taskCounts, onChanged }: Props) {
                   </td>
                   <td data-label="Email">
                     {p.email ?? (invite
-                      ? <>{invite.email} <span className="muted">(invited, has not joined yet)</span></>
+                      ? <span>{invite.email}<br /><span className="muted">(invited, has not joined yet)</span></span>
                       : <span className="muted">No account yet</span>)}
                   </td>
                   <td data-label="Access">{accessText(p)}</td>
@@ -98,7 +98,7 @@ export function People({ people, invites, taskCounts, onChanged }: Props) {
                         )}
                         <Button small onClick={() => setAccessFor(p)} aria-label={`Edit access for ${p.name}`}>Edit access</Button>
                         {!p.isYou && (
-                          <Button small variant="danger" onClick={() => void remove(p)} aria-label={`Remove ${p.name}`}>Remove</Button>
+                          <Button small variant="danger-outline" onClick={() => void remove(p)} aria-label={`Remove ${p.name}`}>Remove</Button>
                         )}
                       </div>
                     )}
@@ -116,8 +116,9 @@ export function People({ people, invites, taskCounts, onChanged }: Props) {
           taskCount={taskCounts.get(accessFor.memberId) ?? 0}
           onClose={() => setAccessFor(null)}
           onSaved={async () => {
+            // After reload() the team changed, so the page effect refetches with the new access.
             if (accessFor.isYou) await reload();
-            await onChanged();
+            else await onChanged();
           }}
         />
       )}

@@ -114,7 +114,8 @@ test("Link email on a member without an account shows the invited state", async 
   await page.getByRole("textbox", { name: "Email" }).fill(budi);
   await page.getByRole("button", { name: "Create invite" }).click();
   await expect(page.getByText("Invite created for Budi Santoso. Copy its link and send it to them.")).toBeVisible();
-  await expect(row).toContainText(`${budi} (invited, has not joined yet)`);
+  await expect(row).toContainText(budi);
+  await expect(row).toContainText("(invited, has not joined yet)");
   await expect(row.getByRole("button", { name: /Link an email/ })).toHaveCount(0);
   noErrors();
 });

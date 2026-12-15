@@ -186,6 +186,8 @@ describe("Team page", () => {
     await user.click(screen.getByRole("button", { name: "Save access" }));
     await waitFor(() => expect(reload).toHaveBeenCalled());
     expect(setAccess).toHaveBeenCalledWith({}, "m1", { isAdmin: false, isMember: true });
+    // The page refetches only through the team change, so no stale admin-only fetch runs after the save.
+    expect(listInvites).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the access dialog open and shows the error when saving fails", async () => {

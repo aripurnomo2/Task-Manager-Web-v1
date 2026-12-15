@@ -56,3 +56,4 @@ dialog.form-dialog { width: min(520px, calc(100vw - 24px)); }
 .person-cell { display: inline-flex; gap: 10px; align-items: center; }
 .stack-table .row-actions { justify-content: flex-end; }
 .access-set { border: 0; padding: 0; margin: 0 0 8px; }
+.stack-table td[data-label="Email"] { overflow-wrap: anywhere; }
