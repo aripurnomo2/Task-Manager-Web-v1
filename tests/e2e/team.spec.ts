@@ -87,6 +87,7 @@ test("removing a member sends them to Choose a team with the no-access toast", a
   await page.getByRole("dialog", { name: "Remove Eka Putra from Billing QA?" }).getByRole("button", { name: "Remove member" }).click();
   await expect(page.getByText("Eka Putra was removed from Billing QA.")).toBeVisible();
   await expect(page.getByRole("row", { name: /Eka Putra/ })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Eka Putra/ })).toHaveCount(0);
 
   await eka.goto(`/t/${teamId}`);
   await expect(eka.getByText("You no longer have access to that team.")).toBeVisible();
@@ -237,6 +238,7 @@ test("removing a person drops their pending invite, and inviting them again brin
   await page.getByRole("dialog").getByRole("textbox", { name: "Email" }).fill(uniqueEmail("budi"));
   await page.getByRole("dialog").getByRole("button", { name: "Create invite" }).click();
   await expect(budiRow).toContainText("(invited, has not joined yet)");
+  await expect(page.getByRole("heading", { name: "Pending invitations" })).toBeVisible();
   await budiRow.getByRole("button", { name: "Remove Budi Santoso" }).click();
   await page.getByRole("dialog", { name: "Remove Budi Santoso from Billing QA?" }).getByRole("button", { name: "Remove member" }).click();
   await expect(page.getByText("Budi Santoso was removed from Billing QA.")).toBeVisible();
@@ -256,11 +258,12 @@ test("removing a person drops their pending invite, and inviting them again brin
   const task = await db.from("work_entries").insert({ team_id: teamId, sprint_id: sprint.data.id, owner_id: memberRow.data.id, track: "qa" });
   if (task.error) throw task.error;
   await page.reload();
-  await expect(page.getByRole("row", { name: /Eka Putra/ })).toContainText("1");
+  await expect(page.getByRole("row", { name: /Eka Putra/ }).getByRole("cell", { name: "1", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Remove Eka Putra" }).click();
   await page.getByRole("dialog", { name: "Remove Eka Putra from Billing QA?" }).getByRole("button", { name: "Remove member" }).click();
   await expect(page.getByText("Eka Putra was removed from Billing QA.")).toBeVisible();
+  await expect(page.getByRole("row", { name: /Eka Putra/ })).toHaveCount(0);
 
   await page.locator("#invite-name").fill("Eka Renamed");
   await page.locator("#invite-email").fill(ekaEmail);
