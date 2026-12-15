@@ -7,9 +7,9 @@ a, button, select, summary, label[for], .seg label, .check { cursor: pointer; }
 button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 h1, h2, h3 { line-height: 1.25; margin: 0; letter-spacing: -0.01em; }
-h1 { font-size: 1.6rem; font-weight: 700; }
-h2 { font-size: 1.1rem; font-weight: 650; }
-h3 { font-size: 1rem; font-weight: 650; }
+h1 { font-size: 28px; font-weight: 700; }
+h2 { font-size: 18px; font-weight: 650; }
+h3 { font-size: 15px; font-weight: 650; }
 p { margin: 0; }
 ul, ol { margin: 0; padding: 0; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -52,13 +52,13 @@ textarea { min-height: 76px; resize: vertical; }
 .btn-quiet { border-color: transparent; background: transparent; color: var(--muted); }
 .btn-quiet:hover { color: var(--ink); background: var(--surface-2); }
 .btn-danger { color: var(--blocked); }
-.btn-small { min-height: 36px; padding: 0 12px; font-size: .875rem; }
+.btn-small { min-height: 44px; padding: 0 12px; font-size: 14px; }
 .btn-block { width: 100%; }
 .link-btn { font: inherit; color: var(--blue); background: none; border: 0; padding: 0; min-height: 44px; text-decoration: underline; text-underline-offset: 2px; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field > span { font-weight: 600; font-size: .85rem; }
-.hint { color: var(--muted); font-size: .8rem; }
-.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .92rem; }
+.field > span { font-weight: 600; font-size: 14px; }
+.hint { color: var(--muted); font-size: 13px; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
 
 /* Two-option switch built from native radios, so arrow keys and screen readers work as usual. */
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); overflow: hidden; }
@@ -74,10 +74,10 @@ textarea { min-height: 76px; resize: vertical; }
 /* ---------- wordmark ---------- */
 /* No logo: the mark is the letters "QA" set in the identity blue (docs/DESIGN.md). */
 .wordmark { margin-bottom: 28px; }
-.auth-box h1 { font-size: 1.6rem; }
+.auth-box h1 { font-size: 28px; }
 .auth-box > p { color: var(--muted); margin-top: 8px; }
 .auth-panel { margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; gap: 12px; }
-.auth-panel h2 { font-size: 1rem; }
+.auth-panel h2 { font-size: 15px; }
 .people { display: grid; gap: 6px; }
 .person {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px;
@@ -85,11 +85,11 @@ textarea { min-height: 76px; resize: vertical; }
   border: 1px solid var(--line); border-radius: var(--radius-s);
 }
 .person:hover { background: var(--blue-soft); }
-.person small { display: block; color: var(--muted); font-size: .8rem; }
+.person small { display: block; color: var(--muted); font-size: 13px; }
 .auth-box > p.auth-note { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); color: var(--ink); }
 .pw-toggle { justify-self: start; margin-top: -8px; }
 .invite-code { letter-spacing: .04em; white-space: nowrap; }
-.auth-foot { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; font-size: .9rem; }
+.auth-foot { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; font-size: 14px; }
 .team-list { display: grid; gap: 8px; }
 .team-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-s); }
 .team-row b { display: block; }
@@ -98,12 +98,12 @@ textarea { min-height: 76px; resize: vertical; }
 
 .avatar {
   flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--blue-soft); color: var(--blue); font-weight: 700; font-size: .8rem;
+  background: var(--blue-soft); color: var(--blue); font-weight: 700; font-size: 13px;
 }
 
 /* ---------- app layout ---------- */
 /* No logo: the mark is the letters "QA" set in the identity blue (owner's decision, docs/DESIGN.md). */
-.wordmark { display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 1.05rem; min-width: 0; }
+.wordmark { display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 18px; min-width: 0; }
 .wordmark > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wordmark-mark { color: var(--blue); font-weight: 800; letter-spacing: .02em; flex: none; }
 
