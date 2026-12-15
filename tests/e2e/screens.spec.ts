@@ -156,6 +156,7 @@ test("Settings screens", async ({ page }) => {
 });
 
 test("Team screens", async ({ page }) => {
+  test.setTimeout(120_000);
   const noErrors = watchConsole(page);
   const email = uniqueEmail("dina");
   await createAccount(email, "password-123", "Dina Test");
@@ -180,24 +181,51 @@ test("Team screens", async ({ page }) => {
   await page.getByRole("heading", { level: 1, name: "Team" }).waitFor();
   const citra = page.getByRole("row", { name: /Citra Dewi/ });
   await citra.getByRole("button", { name: "Link an email to Citra Dewi" }).click();
-  await page.getByRole("textbox", { name: "Email" }).fill(uniqueEmail("citra"));
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Email" }).fill(uniqueEmail("citra"));
+  await page.getByRole("dialog").getByRole("button", { name: "Create invite" }).click();
   await page.getByText("Invite created for Citra Dewi.").waitFor();
   await page.getByText("Invite created for Citra Dewi.").waitFor({ state: "hidden" });
   await shoot(page, "team-admin");
 
   await page.getByRole("button", { name: "Edit access for Dina Test" }).click();
-  await page.getByRole("checkbox", { name: "Admin" }).uncheck();
+  await page.getByRole("dialog").getByRole("checkbox", { name: "Admin" }).uncheck();
   await page.getByRole("button", { name: "Save access" }).click();
   await page.getByRole("alert").filter({ hasText: "needs at least one admin" }).waitFor();
   await shoot(page, "team-access-dialog-error");
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await page.getByRole("row", { name: /Budi Santoso/ }).getByRole("button", { name: "Link an email to Budi Santoso" }).click();
-  await page.getByRole("textbox", { name: "Email" }).fill("budi");
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Email" }).fill("budi");
+  await page.getByRole("dialog").getByRole("button", { name: "Create invite" }).click();
   await page.getByRole("alert").filter({ hasText: "Enter an email address" }).waitFor();
   await shoot(page, "team-link-dialog");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  // Pending invitations come from the Link email invite above and one plain invite.
+  await page.locator("#invite-name").fill("Fajar Nugroho");
+  await page.locator("#invite-email").fill(uniqueEmail("fajar"));
+  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByText("Invite created for Fajar Nugroho.").waitFor();
+  await page.getByText("Invite created for Fajar Nugroho.").waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Pending invitations" }).scrollIntoViewIfNeeded();
+  await shoot(page, "team-invites");
+
+  await page.locator("#invite-name").fill("budi santoso");
+  await page.locator("#invite-email").fill("not-an-email");
+  await page.getByRole("checkbox", { name: "Member" }).uncheck();
+  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("alert").filter({ hasText: "Enter a valid email." }).waitFor();
+  await shoot(page, "team-invite-error");
+
+  await page.locator("#invite-name").fill("");
+  await page.locator("#invite-email").fill("");
+  await page.getByRole("checkbox", { name: "Member" }).check();
+  await page.locator("#project-name").fill("Checkout");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await page.getByText("Project added: Checkout.").waitFor();
+  await page.getByText("Project added: Checkout.").waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Projects" }).scrollIntoViewIfNeeded();
+  await shoot(page, "team-projects");
 
   noErrors();
 });

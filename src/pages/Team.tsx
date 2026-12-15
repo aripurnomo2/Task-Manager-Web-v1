@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { friendlyError } from "../lib/errors";
 import { listInvites, listPeople, type PendingInvite, type Person } from "../lib/people";
-import { workCounts } from "../lib/planning";
+import { listProjects, workCounts, type Project } from "../lib/planning";
 import { supabase } from "../lib/supabase";
 import { accessWords } from "../lib/teams";
 import { useTeam } from "../team/TeamContext";
@@ -9,10 +9,19 @@ import { PageHeader } from "../ui/PageHeader";
 import { StateView } from "../ui/StateView";
 import { useToast } from "../ui/Toast";
 import { useDocumentTitle } from "../ui/useDocumentTitle";
+import { InviteForm } from "./team/InviteForm";
+import { PendingInvites } from "./team/PendingInvites";
 import { People } from "./team/People";
+import { Projects } from "./team/Projects";
 import { TeamName } from "./team/TeamName";
 
-type Data = { people: Person[]; invites: PendingInvite[]; taskCounts: Map<string, number> };
+type Data = {
+  people: Person[];
+  invites: PendingInvite[];
+  projects: Project[];
+  taskCounts: Map<string, number>;
+  projectCounts: Map<string, number>;
+};
 
 export function Team() {
   const { team } = useTeam();
@@ -23,14 +32,22 @@ export function Team() {
   const [attempt, setAttempt] = useState(0);
 
   const fetchAll = useCallback(async (): Promise<Data> => {
-    const [people, invites, counts] = await Promise.all([
+    const [people, invites, projects, counts] = await Promise.all([
       listPeople(supabase, team.id),
       team.isAdmin ? listInvites(supabase, team.id) : Promise.resolve([]),
+      listProjects(supabase, team.id),
       workCounts(supabase, team.id),
     ]);
     const taskCounts = new Map<string, number>();
-    for (const c of counts) taskCounts.set(c.ownerId, (taskCounts.get(c.ownerId) ?? 0) + c.total);
-    return { people, invites, taskCounts };
+    const projectCounts = new Map<string, number>();
+    for (const c of counts) {
+      taskCounts.set(c.ownerId, (taskCounts.get(c.ownerId) ?? 0) + c.total);
+      if (c.projectId) {
+        const key = `${c.projectId}|${c.track}`;
+        projectCounts.set(key, (projectCounts.get(key) ?? 0) + c.total);
+      }
+    }
+    return { people, invites, projects, taskCounts, projectCounts };
   }, [team.id, team.isAdmin]);
 
   useEffect(() => {
@@ -61,7 +78,9 @@ export function Team() {
       {data ? (
         <>
           <People people={data.people} invites={data.invites} taskCounts={data.taskCounts} onChanged={refresh} />
-          {/* Task 6 adds PendingInvites, InviteForm and Projects here, one line each. */}
+          {team.isAdmin && <PendingInvites invites={data.invites} onChanged={refresh} />}
+          {team.isAdmin && <InviteForm people={data.people} invites={data.invites} onChanged={refresh} />}
+          <Projects projects={data.projects} counts={data.projectCounts} onChanged={refresh} />
         </>
       ) : error ? (
         <StateView state="error" message={error} onRetry={() => { setError(null); setAttempt((n) => n + 1); }} />

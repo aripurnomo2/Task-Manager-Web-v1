@@ -13,10 +13,10 @@ vi.mock("../lib/people", async (orig) => ({
   removeMember: vi.fn(),
   createLinkInvite: vi.fn(),
 }));
-vi.mock("../lib/planning", () => ({ workCounts: vi.fn() }));
+vi.mock("../lib/planning", () => ({ workCounts: vi.fn(), listProjects: vi.fn() }));
 
 import { createLinkInvite, listInvites, listPeople, removeMember, renameTeam, setAccess, type Person } from "../lib/people";
-import { workCounts } from "../lib/planning";
+import { listProjects, workCounts } from "../lib/planning";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
 import { ToastProvider } from "../ui/Toast";
@@ -49,7 +49,8 @@ function mount(isAdmin = true) {
   return router;
 }
 
-const row = (name: string) => screen.getByRole("row", { name: new RegExp(name) });
+// The People table comes first on the page; the invitations table below may repeat a name.
+const row = (name: string) => screen.getAllByRole("row", { name: new RegExp(name) })[0];
 
 beforeEach(() => {
   vi.mocked(listPeople).mockReset().mockResolvedValue([dina, eka, budi]);
@@ -58,6 +59,7 @@ beforeEach(() => {
     { ownerId: "m2", sprintId: "s1", projectId: null, track: "qa", total: 3, notDone: 1 },
     { ownerId: "m2", sprintId: "s2", projectId: null, track: "qa", total: 2, notDone: 0 },
   ]);
+  vi.mocked(listProjects).mockReset().mockResolvedValue([]);
   vi.mocked(renameTeam).mockReset().mockResolvedValue(undefined);
   vi.mocked(setAccess).mockReset().mockResolvedValue(undefined);
   vi.mocked(removeMember).mockReset().mockResolvedValue(undefined);
@@ -71,7 +73,7 @@ describe("Team page", () => {
     expect(await screen.findByText("Eka Putra")).toBeInTheDocument();
     expect(screen.getByText(/You are an admin and member\./)).toBeInTheDocument();
     expect(screen.queryByText(/Only admins can change this page/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Name")).toHaveValue("Billing QA");
+    expect(screen.getByLabelText("Name", { selector: "#team-name" })).toHaveValue("Billing QA");
     expect(within(row("Eka Putra")).getAllByRole("cell")[3]).toHaveTextContent("5");
     expect(within(row("Dina Test")).getByText("You")).toBeInTheDocument();
     expect(within(row("Dina Test")).queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
@@ -104,7 +106,7 @@ describe("Team page", () => {
       { email: "budi@example.com", name: "Budi Santoso", code: "C", memberId: "m3", isAdmin: false, isMember: true },
     ]);
     mount();
-    await screen.findByText("Budi Santoso");
+    await screen.findAllByText("Budi Santoso");
     expect(within(row("Budi Santoso")).getByText(/budi@example.com/)).toHaveTextContent("(invited, has not joined yet)");
     expect(within(row("Budi Santoso")).queryByRole("button", { name: /Link an email/ })).not.toBeInTheDocument();
   });
@@ -113,8 +115,8 @@ describe("Team page", () => {
     const user = userEvent.setup();
     mount();
     await screen.findByText("Eka Putra");
-    await user.clear(screen.getByLabelText("Name"));
-    await user.type(screen.getByLabelText("Name"), "  Payments QA ");
+    await user.clear(screen.getByLabelText("Name", { selector: "#team-name" }));
+    await user.type(screen.getByLabelText("Name", { selector: "#team-name" }), "  Payments QA ");
     await user.click(screen.getByRole("button", { name: "Save name" }));
     await waitFor(() => expect(reload).toHaveBeenCalled());
     expect(renameTeam).toHaveBeenCalledWith({}, "t1", "Payments QA");
@@ -125,7 +127,7 @@ describe("Team page", () => {
     const user = userEvent.setup();
     mount();
     await screen.findByText("Eka Putra");
-    await user.clear(screen.getByLabelText("Name"));
+    await user.clear(screen.getByLabelText("Name", { selector: "#team-name" }));
     await user.click(screen.getByRole("button", { name: "Save name" }));
     expect(screen.getByText("Enter a team name.")).toBeInTheDocument();
     expect(renameTeam).not.toHaveBeenCalled();
@@ -135,7 +137,7 @@ describe("Team page", () => {
     const user = userEvent.setup();
     const router = mount();
     await screen.findByText("Eka Putra");
-    await user.type(screen.getByLabelText("Name"), "x");
+    await user.type(screen.getByLabelText("Name", { selector: "#team-name" }), "x");
     void router.navigate("/t/t1");
     expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
   });
@@ -158,7 +160,7 @@ describe("Team page", () => {
     mount();
     await screen.findByText("Eka Putra");
     await user.click(screen.getByRole("button", { name: "Edit access for Eka Putra" }));
-    await user.click(screen.getByRole("checkbox", { name: "Admin" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Admin" }));
     await user.click(screen.getByRole("button", { name: "Save access" }));
     expect(await screen.findByText("Access saved: Eka Putra is now an admin and member.")).toBeInTheDocument();
     expect(setAccess).toHaveBeenCalledWith({}, "m2", { isAdmin: true, isMember: true });
@@ -170,7 +172,7 @@ describe("Team page", () => {
     mount();
     await screen.findByText("Eka Putra");
     await user.click(screen.getByRole("button", { name: "Edit access for Dina Test" }));
-    await user.click(screen.getByRole("checkbox", { name: "Admin" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Admin" }));
     await user.click(screen.getByRole("button", { name: "Save access" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Billing QA needs at least one admin. Give someone else Admin first.");
     expect(setAccess).not.toHaveBeenCalled();
@@ -182,7 +184,7 @@ describe("Team page", () => {
     mount();
     await screen.findByText("Eka Putra");
     await user.click(screen.getByRole("button", { name: "Edit access for Dina Test" }));
-    await user.click(screen.getByRole("checkbox", { name: "Admin" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Admin" }));
     await user.click(screen.getByRole("button", { name: "Save access" }));
     await waitFor(() => expect(reload).toHaveBeenCalled());
     expect(setAccess).toHaveBeenCalledWith({}, "m1", { isAdmin: false, isMember: true });
@@ -196,7 +198,7 @@ describe("Team page", () => {
     mount();
     await screen.findByText("Eka Putra");
     await user.click(screen.getByRole("button", { name: "Edit access for Eka Putra" }));
-    await user.click(screen.getByRole("checkbox", { name: "Admin" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Admin" }));
     await user.click(screen.getByRole("button", { name: "Save access" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Could not reach the server/);
     expect(screen.getByRole("dialog", { name: "Access for Eka Putra" })).toBeInTheDocument();
@@ -247,8 +249,8 @@ describe("Team page", () => {
     mount();
     await screen.findByText("Eka Putra");
     await user.click(screen.getByRole("button", { name: "Link an email to Budi Santoso" }));
-    await user.type(screen.getByLabelText("Email"), " Budi@Example.com ");
-    await user.click(screen.getByRole("button", { name: "Create invite" }));
+    await user.type(within(screen.getByRole("dialog")).getByLabelText("Email"), " Budi@Example.com ");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Create invite" }));
     expect(await screen.findByText("Invite created for Budi Santoso. Copy its link and send it to them.")).toBeInTheDocument();
     expect(createLinkInvite).toHaveBeenCalledWith({}, "t1", budi, "budi@example.com");
   });

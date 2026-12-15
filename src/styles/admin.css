@@ -57,3 +57,7 @@ dialog.form-dialog { width: min(520px, calc(100vw - 24px)); }
 .stack-table .row-actions { justify-content: flex-end; }
 .access-set { border: 0; padding: 0; margin: 0 0 8px; }
 .stack-table td[data-label="Email"] { overflow-wrap: anywhere; }
+
+.subsection { margin-top: 18px; }
+.subsection > h3 { margin-bottom: 8px; }
+.subsection > .form-error { margin: 8px 0 0; }

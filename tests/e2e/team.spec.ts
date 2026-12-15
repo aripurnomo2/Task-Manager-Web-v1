@@ -29,7 +29,7 @@ test("an admin renames the team and the sidebar follows", async ({ page }) => {
   await createAccount(email, "password-123", "Dina Test");
   await openTeam(page, email);
 
-  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Payments QA");
+  await page.locator("#team-name").fill("Payments QA");
   await page.getByRole("button", { name: "Save name" }).click();
   await expect(page.getByText("Team name saved.")).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Team and navigation" })).toContainText("Payments QA");
@@ -47,24 +47,24 @@ test("the last admin cannot drop Admin; with a second admin the page turns read 
   await expect(page.getByText("Eka Putra")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit access for Dina Test" }).click();
-  await page.getByRole("checkbox", { name: "Admin" }).uncheck();
+  await page.getByRole("dialog").getByRole("checkbox", { name: "Admin" }).uncheck();
   await page.getByRole("button", { name: "Save access" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "needs at least one admin" })).toHaveText("Billing QA needs at least one admin. Give someone else Admin first.");
   await page.getByRole("button", { name: "Cancel" }).click();
 
   await page.getByRole("button", { name: "Edit access for Eka Putra" }).click();
-  await page.getByRole("checkbox", { name: "Admin" }).check();
+  await page.getByRole("dialog").getByRole("checkbox", { name: "Admin" }).check();
   await page.getByRole("button", { name: "Save access" }).click();
   await expect(page.getByText("Access saved: Eka Putra is now an admin and member.")).toBeVisible();
   await expect(nav(page).getByRole("link", { name: "Sprints" })).toBeVisible();
 
   await page.getByRole("button", { name: "Edit access for Dina Test" }).click();
-  await page.getByRole("checkbox", { name: "Admin" }).uncheck();
+  await page.getByRole("dialog").getByRole("checkbox", { name: "Admin" }).uncheck();
   await page.getByRole("button", { name: "Save access" }).click();
   await expect(page.getByText("Access saved: Dina Test is now a member.")).toBeVisible();
   await expect(page.getByText("Only admins can change this page.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Edit access/ })).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
+  await expect(page.locator("#team-name")).toHaveCount(0);
   await expect(nav(page).getByRole("link", { name: "Sprints" })).toHaveCount(0);
   noErrors();
 });
@@ -104,18 +104,119 @@ test("Link email on a member without an account shows the invited state", async 
   if (error) throw error;
   await page.reload();
 
-  const row = page.getByRole("row", { name: /Budi Santoso/ });
+  const row = page.getByRole("row", { name: /Budi Santoso/ }).first();
   await expect(row).toContainText("No account yet");
   await row.getByRole("button", { name: "Link an email to Budi Santoso" }).click();
-  await page.getByRole("textbox", { name: "Email" }).fill("not-an-email");
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Email" }).fill("not-an-email");
+  await page.getByRole("dialog").getByRole("button", { name: "Create invite" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Enter an email address" })).toBeVisible();
   const budi = uniqueEmail("budi");
-  await page.getByRole("textbox", { name: "Email" }).fill(budi);
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Email" }).fill(budi);
+  await page.getByRole("dialog").getByRole("button", { name: "Create invite" }).click();
   await expect(page.getByText("Invite created for Budi Santoso. Copy its link and send it to them.")).toBeVisible();
   await expect(row).toContainText(budi);
   await expect(row).toContainText("(invited, has not joined yet)");
   await expect(row.getByRole("button", { name: /Link an email/ })).toHaveCount(0);
+  noErrors();
+});
+
+test("an admin invites someone, copies the link, and they join with it", async ({ page, browser, baseURL }) => {
+  const noErrors = watchConsole(page);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await openTeam(page, email);
+  const ekaEmail = uniqueEmail("eka");
+  await createAccount(ekaEmail, "password-123", "Eka Putra");
+
+  await page.locator("#invite-name").fill("Eka Putra");
+  await page.locator("#invite-email").fill(`  ${ekaEmail.toUpperCase()} `);
+  await page.getByRole("button", { name: "Create invite" }).click();
+  await expect(page.getByText("Invite created for Eka Putra. Copy its link and send it to them.")).toBeVisible();
+  const invited = page.getByRole("row", { name: /Eka Putra/ });
+  await expect(page.getByRole("heading", { name: "Pending invitations" })).toBeVisible();
+
+  // The same email again is refused before any request.
+  await page.locator("#invite-name").fill("Eka Two");
+  await page.locator("#invite-email").fill(ekaEmail);
+  await page.getByRole("button", { name: "Create invite" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "already has an invite" })).toHaveText("This email already has an invite.");
+  await page.locator("#invite-name").fill("");
+  await page.locator("#invite-email").fill("");
+
+  await invited.getByRole("button", { name: "Copy the invite link for Eka Putra" }).click();
+  await expect(page.getByText("Invite link copied. Send it to Eka Putra.")).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(/\/join\/[A-Z0-9]{12}$/);
+
+  const other = await browser.newContext({ baseURL });
+  const eka = await other.newPage();
+  await eka.goto(link);
+  await eka.getByLabel("Work email").fill(ekaEmail);
+  await eka.getByLabel("Password", { exact: true }).fill("password-123");
+  await eka.getByRole("button", { name: "Sign in" }).click();
+  await eka.getByRole("button", { name: "Join team" }).click();
+  await eka.getByRole("heading", { level: 1, name: "Dashboard" }).waitFor();
+  await other.close();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Pending invitations" })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Eka Putra/ })).toContainText(ekaEmail);
+  noErrors();
+});
+
+test("cancelling an invite removes it from the list", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await openTeam(page, email);
+  await page.locator("#invite-name").fill("Citra Dewi");
+  await page.locator("#invite-email").fill(uniqueEmail("citra"));
+  await page.getByRole("button", { name: "Create invite" }).click();
+  await expect(page.getByText("Invite created for Citra Dewi.")).toBeVisible();
+  await page.getByRole("row", { name: /Citra Dewi/ }).getByRole("button", { name: "Cancel invite" }).click();
+  await expect(page.getByText("Invite cancelled.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pending invitations" })).toHaveCount(0);
+  noErrors();
+});
+
+test("projects: add one and remove it; a project with a task shows In use", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  const userId = await createAccount(email, "password-123", "Dina Test");
+  const teamId = await openTeam(page, email);
+  const qa = page.getByRole("heading", { name: "QA tasks" }).locator("xpath=following-sibling::div[1]");
+
+  await page.locator("#project-name").fill("Payments");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await expect(page.getByText("Project added: Payments.")).toBeVisible();
+  await expect(qa.getByRole("row", { name: /Payments/ })).toBeVisible();
+
+  await page.locator("#project-name").fill("payments ");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await expect(page.getByText("This project already exists for QA tasks.")).toBeVisible();
+  await page.locator("#project-name").fill("");
+
+  await qa.getByRole("button", { name: "Remove Payments from QA tasks" }).click();
+  await page.getByRole("dialog", { name: "Remove the project Payments?" }).getByRole("button", { name: "Remove project" }).click();
+  await expect(page.getByText("Project removed: Payments.")).toBeVisible();
+  await expect(qa.getByRole("row", { name: /Payments/ })).toHaveCount(0);
+
+  // A project with a task: seeded by the service role, which skips the required-field rule.
+  const db = serviceClient();
+  const project = await db.from("projects").insert({ team_id: teamId, name: "Checkout", tracks: ["qa"] }).select("id").single();
+  if (project.error) throw project.error;
+  const member = await db.from("team_members").select("id").eq("team_id", teamId).eq("profile_id", userId).single();
+  if (member.error) throw member.error;
+  const sprint = await db.from("sprints").insert({ team_id: teamId, track: "qa", name: "Sprint 1", start_date: "2026-12-01", end_date: "2026-12-31", default_working_days: 20, is_active: true }).select("id").single();
+  if (sprint.error) throw sprint.error;
+  const task = await db.from("work_entries").insert({ team_id: teamId, sprint_id: sprint.data.id, owner_id: member.data.id, track: "qa", project_id: project.data.id });
+  if (task.error) throw task.error;
+  await page.reload();
+  const checkout = qa.getByRole("row", { name: /Checkout/ });
+  await expect(checkout).toContainText("In use");
+  await expect(checkout.getByRole("button")).toHaveCount(0);
+  await expect(qa.getByRole("row", { name: /OffDay/ })).toContainText("OffDay (no ticket, 0 hours)");
+  await expect(qa.getByRole("row", { name: /OffDay/ }).getByRole("button")).toHaveCount(0);
   noErrors();
 });

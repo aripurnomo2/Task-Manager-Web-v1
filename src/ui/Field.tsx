@@ -4,9 +4,11 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "aria-describedby"
   label: string;
   error?: string;
   hint?: string;
+  /** Marks the field invalid when the message is shown elsewhere. */
+  invalid?: boolean;
 };
 
-export function TextField({ label, error, hint, id, className, ...input }: FieldProps) {
+export function TextField({ label, error, hint, invalid, id, className, ...input }: FieldProps) {
   const auto = useId();
   const inputId = id ?? auto;
   const hintId = `${inputId}-hint`;
@@ -15,7 +17,7 @@ export function TextField({ label, error, hint, id, className, ...input }: Field
   return (
     <div className={`field${className ? ` ${className}` : ""}`}>
       <label htmlFor={inputId}>{label}</label>
-      <input {...input} id={inputId} aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
+      <input {...input} id={inputId} aria-invalid={error || invalid ? true : undefined} aria-describedby={describedBy} />
       {hint && <span className="hint" id={hintId}>{hint}</span>}
       {error && <span className="field-error" id={errorId}>{error}</span>}
     </div>
