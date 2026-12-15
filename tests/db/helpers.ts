@@ -72,3 +72,20 @@ export async function seedMember(
   if (error) throw new Error(`seedMember failed: ${error.code} ${error.message}`);
   return data.id as string;
 }
+
+export async function invite(
+  admin: TestUser,
+  teamId: string,
+  o: { name: string; email: string; admin?: boolean; member?: boolean; memberId?: string },
+): Promise<string> {
+  const { data, error } = await admin.client.rpc("create_invite", {
+    p_team: teamId,
+    p_name: o.name,
+    p_email: o.email,
+    p_is_admin: o.admin ?? false,
+    p_is_member: o.member ?? true,
+    p_member: o.memberId ?? null,
+  });
+  if (error) throw new Error(`create_invite failed: ${error.code} ${error.message}`);
+  return data as string;
+}
