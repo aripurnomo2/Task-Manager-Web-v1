@@ -10,7 +10,8 @@ import { CreateAccount } from "./pages/CreateAccount";
 import { JoinLink } from "./pages/JoinLink";
 import { NotFound } from "./pages/NotFound";
 import { SignIn } from "./pages/SignIn";
-import { TeamStub } from "./pages/Stubs";
+import { Placeholder } from "./pages/Placeholder";
+import { TeamLayout } from "./team/TeamLayout";
 import { StateView } from "./ui/StateView";
 import { UnsavedProvider } from "./ui/unsaved";
 
@@ -44,7 +45,21 @@ export const router = createBrowserRouter([
       { path: "/create-account", element: <CreateAccount /> },
       { path: "/join/:code", element: <JoinLink /> },
       { path: "/teams", element: <RequireAuth><ChooseTeam /></RequireAuth> },
-      { path: "/t/:teamId/*", element: <RequireAuth><TeamStub /></RequireAuth> },
+      {
+        path: "/t/:teamId",
+        element: <RequireAuth><TeamLayout /></RequireAuth>,
+        children: [
+          { index: true, element: <Placeholder title="Dashboard" /> },
+          { path: "my-work", element: <Placeholder title="My work" /> },
+          { path: "qa", element: <Placeholder title="QA tasks" /> },
+          { path: "automation", element: <Placeholder title="Automation" /> },
+          { path: "capacity", element: <Placeholder title="Capacity" /> },
+          { path: "export", element: <Placeholder title="Export" /> },
+          { path: "sprints", element: <Placeholder title="Sprints" /> },
+          { path: "team", element: <Placeholder title="Team" /> },
+          { path: "settings", element: <Placeholder title="Settings" /> },
+        ],
+      },
       { path: "*", element: <NotFound /> },
     ],
   },

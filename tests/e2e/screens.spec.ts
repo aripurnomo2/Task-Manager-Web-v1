@@ -106,3 +106,24 @@ test("Choose a team screens", async ({ page }) => {
   await shoot(page, "teams-join-error");
   noErrors();
 });
+
+test("Team shell screens", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await signInUi(page, email, "password-123");
+  await page.getByLabel("Team name").fill("Billing QA");
+  await page.getByRole("button", { name: "Create team" }).click();
+  await page.getByRole("heading", { level: 1, name: "Dashboard" }).waitFor();
+  await shoot(page, "shell-dashboard");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("complementary", { name: "Team and navigation" }).waitFor();
+  await page.waitForTimeout(300);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({ path: `test-results/screens/shell-drawer-390-${colorScheme}.png` });
+  }
+  noErrors();
+});

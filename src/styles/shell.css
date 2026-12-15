@@ -1,0 +1,48 @@
+/* Team shell (src/team): sidebar, mobile bar, drawer and page frame. Ported from preview/styles.css. */
+
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+.mobilebar { display: none; }
+.scrim { display: none; }
+.content { min-width: 0; }
+.content > main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 96px; }
+main:focus { outline: none; }
+
+.sidebar {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px; padding: 16px 12px;
+  background: var(--side); border-right: 1px solid var(--line);
+}
+/* Team row: name on the left, Switch on the right. The wordmark's own bottom margin is for the auth pages. */
+.team-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 12px; border-bottom: 1px solid var(--line); }
+.team-head .wordmark, .mobilebar .wordmark { margin-bottom: 0; }
+.team-head .btn { flex: none; }
+.nav-list { list-style: none; display: grid; gap: 2px; }
+.nav-list + .nav-list { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.nav-list a {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 10px;
+  color: var(--ink); text-decoration: none; font-weight: 500; border-radius: var(--radius-s);
+}
+.nav-list a:hover { background: var(--surface-2); }
+.nav-list a:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.nav-list a[aria-current="page"] { background: var(--blue-soft); color: var(--blue); font-weight: 700; box-shadow: inset 3px 0 0 var(--blue); }
+.sidebar-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.me { display: flex; align-items: center; gap: 10px; padding: 4px; min-width: 0; }
+.me b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-foot .btn { flex: none; }
+
+@media (max-width: 899px) {
+  .layout { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .mobilebar {
+    display: flex; position: sticky; top: 0; z-index: 20; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 14px; background: var(--side); border-bottom: 1px solid var(--line);
+  }
+  .sidebar {
+    position: fixed; z-index: 40; left: 0; top: 0; width: min(300px, 86vw); height: 100dvh;
+    transform: translateX(-100%); visibility: hidden; transition: transform .2s ease-out, visibility 0s linear .2s;
+    box-shadow: 0 0 40px rgb(0 0 0 / .25); /* elevation: the drawer covers the page */
+  }
+  .sidebar.open { transform: none; visibility: visible; transition: transform .2s ease-out; }
+  .scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 30; border: 0; background: rgb(10 20 24 / .45); }
+  .content > main { padding: 16px 14px 96px; }
+  .page-head { margin: -16px -14px 16px; padding: 14px; grid-template-columns: minmax(0, 1fr); }
+}

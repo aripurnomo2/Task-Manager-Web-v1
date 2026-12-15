@@ -1,0 +1,97 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { expect, test } from "@playwright/test";
+import { createAccount, serviceClient, signInUi, uniqueEmail, watchConsole } from "./support";
+
+const ALL_ITEMS = ["Dashboard", "My work", "QA tasks", "Automation", "Capacity", "Export", "Sprints", "Team", "Settings"];
+
+async function signedIn(email: string): Promise<SupabaseClient> {
+  const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const login = await db.auth.signInWithPassword({ email, password: "password-123" });
+  if (login.error) throw login.error;
+  return db;
+}
+
+/** An admin-and-member who owns a team, plus a second account that joined it as a plain member. */
+async function teamWithMember() {
+  const adminEmail = uniqueEmail("admin");
+  await createAccount(adminEmail, "password-123", "Admin One");
+  const admin = await signedIn(adminEmail);
+  const team = await admin.rpc("create_team", { p_name: "Billing QA" });
+  if (team.error) throw team.error;
+
+  const memberEmail = uniqueEmail("member");
+  const memberId = await createAccount(memberEmail, "password-123", "Member Two");
+  const invite = await admin.rpc("create_invite", { p_team: team.data, p_name: "Member Two", p_email: memberEmail });
+  if (invite.error) throw invite.error;
+  const member = await signedIn(memberEmail);
+  const accepted = await member.rpc("accept_invite", { p_code: invite.data });
+  if (accepted.error) throw accepted.error;
+  return { teamId: team.data as string, adminEmail, memberEmail, memberId };
+}
+
+const sidebarItems = (page: import("@playwright/test").Page) =>
+  page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents();
+
+test("an admin and member sees every item, and the current one is marked", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const { teamId, adminEmail } = await teamWithMember();
+  await signInUi(page, adminEmail, "password-123");
+  await expect(page).toHaveURL(new RegExp(`/t/${teamId}$`));
+  expect(await sidebarItems(page)).toEqual(ALL_ITEMS);
+  await expect(page.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await expect(page.getByText("This page is not built yet.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Capacity" }).click();
+  await expect(page).toHaveURL(new RegExp(`/t/${teamId}/capacity$`));
+  await expect(page.getByRole("heading", { level: 1, name: "Capacity" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Capacity" })).toHaveAttribute("aria-current", "page");
+  noErrors();
+});
+
+test("a member without admin access does not see Sprints", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const { memberEmail } = await teamWithMember();
+  await signInUi(page, memberEmail, "password-123");
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  expect(await sidebarItems(page)).toEqual(ALL_ITEMS.filter((item) => item !== "Sprints"));
+  noErrors();
+});
+
+test("a removed member who reloads the team lands on Choose a team with a message", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const { teamId, memberEmail, memberId } = await teamWithMember();
+  await signInUi(page, memberEmail, "password-123");
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+
+  const removed = await serviceClient().from("team_members").update({ active: false }).eq("team_id", teamId).eq("profile_id", memberId);
+  if (removed.error) throw removed.error;
+  await page.reload();
+  await expect(page).toHaveURL(/\/teams$/);
+  await expect(page.getByText("You no longer have access to that team.")).toBeVisible();
+  noErrors();
+});
+
+test("the drawer opens, closes with Escape and closes when a link is followed at 390 px", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { adminEmail, teamId } = await teamWithMember();
+  await signInUi(page, adminEmail, "password-123");
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  const side = page.getByRole("complementary", { name: "Team and navigation" });
+  await expect(side).toBeHidden();
+  await menu.click();
+  await expect(side).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(side).toBeHidden();
+  await expect(menu).toBeFocused();
+
+  await menu.click();
+  await side.getByRole("link", { name: "Export" }).click();
+  await expect(page).toHaveURL(new RegExp(`/t/${teamId}/export$`));
+  await expect(side).toBeHidden();
+  noErrors();
+});
