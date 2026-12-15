@@ -192,6 +192,19 @@ describe("Team page", () => {
     expect(listInvites).toHaveBeenCalledTimes(1);
   });
 
+  it("refetches the page when an admin drops only their own Member access", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByText("Eka Putra");
+    await user.click(screen.getByRole("button", { name: "Edit access for Dina Test" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Member" }));
+    await user.click(screen.getByRole("button", { name: "Save access" }));
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(setAccess).toHaveBeenCalledWith({}, "m1", { isAdmin: true, isMember: false });
+    await waitFor(() => expect(listPeople).toHaveBeenCalledTimes(2));
+    expect(listInvites).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps the access dialog open and shows the error when saving fails", async () => {
     vi.mocked(setAccess).mockRejectedValue(new TypeError("Failed to fetch"));
     const user = userEvent.setup();

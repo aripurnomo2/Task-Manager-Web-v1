@@ -115,10 +115,11 @@ export function People({ people, invites, taskCounts, onChanged }: Props) {
           people={people}
           taskCount={taskCounts.get(accessFor.memberId) ?? 0}
           onClose={() => setAccessFor(null)}
-          onSaved={async () => {
-            // After reload() the team changed, so the page effect refetches with the new access.
+          onSaved={async (saved) => {
+            // reload() refetches the page only when team.isAdmin changes, so refresh the lists here
+            // unless the admin just gave up Admin (the page then must not run an admin-only fetch).
             if (accessFor.isYou) await reload();
-            else await onChanged();
+            if (!accessFor.isYou || saved.isAdmin) await onChanged();
           }}
         />
       )}
@@ -141,7 +142,7 @@ function AccessDialog({ person, people, taskCount, onClose, onSaved }: {
   people: Person[];
   taskCount: number;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (saved: { isAdmin: boolean; isMember: boolean }) => Promise<void>;
 }) {
   const { team } = useTeam();
   const toast = useToast();
@@ -169,7 +170,7 @@ function AccessDialog({ person, people, taskCount, onClose, onSaved }: {
       await setAccess(supabase, person.memberId, { isAdmin, isMember });
       toast(`Access saved: ${person.name} is now ${accessWords({ isAdmin, isMember })}.`);
       onClose();
-      await onSaved();
+      await onSaved({ isAdmin, isMember });
     } catch (e) {
       setError(friendlyError(e));
       lock.current = false;
