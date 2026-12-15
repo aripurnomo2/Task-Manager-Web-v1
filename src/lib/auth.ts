@@ -65,6 +65,8 @@ export async function signOut(db: SupabaseClient): Promise<void> {
   const { error } = await db.auth.signOut();
   if (!error) return;
   // The revoke request failed (offline): supabase-js keeps the session, so clear this device anyway.
+  // The local scope removes the session before its own revoke request, so it can report the same
+  // network error after it has already signed this device out; only a session that remains is a failure.
   const local = await db.auth.signOut({ scope: "local" });
-  if (local.error) throw local.error;
+  if (local.error && (await db.auth.getSession()).data.session) throw local.error;
 }

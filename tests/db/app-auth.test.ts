@@ -75,8 +75,22 @@ describe("auth module", () => {
     expect((await db.auth.getSession()).data.session).toBeNull();
   });
 
-  it("throws when even the local sign-out fails", async () => {
+  it("does not report an error when the local sign-out cleared the session but could not reach the server", async () => {
     const db = anonClient();
+    await signUp(db, "Gone", uniqueEmail("gone"), "password-123");
+    const real = db.auth.signOut.bind(db.auth);
+    // Offline, the local scope removes the session first, then returns the failed revoke request's error.
+    db.auth.signOut = (async (options) => {
+      if (options?.scope === "local") await real(options);
+      return { error: new Error("offline") };
+    }) as typeof db.auth.signOut;
+    await expect(signOut(db)).resolves.toBeUndefined();
+    expect((await db.auth.getSession()).data.session).toBeNull();
+  });
+
+  it("throws when even the local sign-out fails and the session remains", async () => {
+    const db = anonClient();
+    await signUp(db, "Stuck", uniqueEmail("stuck"), "password-123");
     db.auth.signOut = (async () => ({ error: new Error("offline") })) as typeof db.auth.signOut;
     await expect(signOut(db)).rejects.toThrow("offline");
   });

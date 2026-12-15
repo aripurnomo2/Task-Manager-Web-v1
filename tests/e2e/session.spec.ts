@@ -114,6 +114,9 @@ test("Sign out still ends the session on this device when the server cannot be r
   await page.route("**/auth/v1/logout**", (route) => route.abort());
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  // Read once: a retrying assertion would pass as soon as the toast times out.
+  await page.waitForTimeout(500);
+  expect(await page.locator(".toast-region").innerText()).toBe("");
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
