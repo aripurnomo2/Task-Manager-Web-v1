@@ -7,6 +7,7 @@ import { useTeam } from "../team/TeamContext";
 import { TextField } from "../ui/Field";
 import { FormDialog } from "../ui/FormDialog";
 import { useToast } from "../ui/Toast";
+import { useUnsavedChanges } from "../ui/unsaved";
 
 type Props = {
   track: Track;
@@ -38,6 +39,8 @@ export function SprintDialog({ track, sprint, sprints, length, onDone, onClose, 
   const [invalid, setInvalid] = useState<Invalid>({});
   const [pending, setPending] = useState(false);
   const lock = useRef(false);
+  const dirty = name !== initial.name || startDate !== initial.startDate || endDate !== initial.endDate || days !== String(initial.workingDays);
+  const markClean = useUnsavedChanges(dirty);
 
   const label = track === "automation" ? "automation" : "QA task";
   const ordered = Boolean(startDate && endDate && endDate >= startDate);
@@ -87,13 +90,14 @@ export function SprintDialog({ track, sprint, sprints, length, onDone, onClose, 
       if (e instanceof UserError || code === "23505" || code === "23503") await onStale();
       return;
     }
+    markClean();
     toast(sprint ? `Changes saved: ${clean}.` : `Sprint created: ${clean}.`);
     await onDone();
   }
 
   const title = sprint ? `Edit ${sprint.name}` : track === "automation" ? "New automation sprint" : "New QA task sprint";
   return (
-    <FormDialog open title={title} submitLabel={sprint ? "Save changes" : "Create sprint"} pending={pending} error={error} onSubmit={() => void submit()} onClose={onClose}>
+    <FormDialog open title={title} submitLabel={sprint ? "Save changes" : "Create sprint"} pending={pending} error={error} onSubmit={() => void submit()} onClose={() => { markClean(); onClose(); }}>
       <div className="form-grid">
         <TextField
           id={FIELD_IDS.name} className="span-4" label="Name" name="name" autoComplete="off" value={name} invalid={invalid.name}

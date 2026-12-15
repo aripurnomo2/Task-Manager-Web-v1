@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/supabase", () => ({ supabase: {} }));
@@ -8,7 +9,9 @@ vi.mock("../lib/planning", () => ({ createSprint: vi.fn(), updateSprint: vi.fn()
 import { UserError } from "../lib/errors";
 import { createSprint, updateSprint, type Sprint } from "../lib/planning";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
+import { ConfirmProvider } from "../ui/ConfirmDialog";
 import { ToastProvider } from "../ui/Toast";
+import { UnsavedProvider } from "../ui/unsaved";
 import { SprintDialog } from "./SprintDialog";
 
 const PROFILE = { id: "u1", displayName: "Dina Test", email: "dina@example.com" };
@@ -24,16 +27,20 @@ const onStale = vi.fn();
 
 function mount(o: { track?: "qa" | "automation"; sprint?: Sprint | null; sprints?: Sprint[] } = {}) {
   const team: TeamValue["team"] = { id: "t1", name: "Billing QA", people: 3, isAdmin: true, isMember: true, memberId: "m1" };
-  render(
-    <ToastProvider>
-      <TeamContext.Provider value={{ team, profile: PROFILE, reload: vi.fn() }}>
-        <SprintDialog
-          track={o.track ?? "qa"} sprint={o.sprint ?? null} sprints={o.sprints ?? EXISTING}
-          length={{ count: 1, unit: "months" }} onDone={onDone} onClose={onClose} onStale={onStale}
-        />
-      </TeamContext.Provider>
-    </ToastProvider>,
+  const dialog = (
+    <TeamContext.Provider value={{ team, profile: PROFILE, reload: vi.fn() }}>
+      <SprintDialog
+        track={o.track ?? "qa"} sprint={o.sprint ?? null} sprints={o.sprints ?? EXISTING}
+        length={{ count: 1, unit: "months" }} onDone={onDone} onClose={onClose} onStale={onStale}
+      />
+    </TeamContext.Provider>
   );
+  const router = createMemoryRouter([{
+    element: <ConfirmProvider><ToastProvider><UnsavedProvider><Outlet /></UnsavedProvider></ToastProvider></ConfirmProvider>,
+    children: [{ path: "/", element: dialog }, { path: "/other", element: <p>other page</p> }],
+  }]);
+  render(<RouterProvider router={router} />);
+  return router;
 }
 
 const name = () => screen.getByLabelText("Name") as HTMLInputElement;
@@ -189,5 +196,37 @@ describe("SprintDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
     expect(name()).toHaveValue("Sprint3");
     expect(onStale).not.toHaveBeenCalled();
+  });
+
+  it("asks before leaving with a changed field", async () => {
+    const router = mount();
+    await userEvent.type(name(), "x");
+    void router.navigate("/other");
+    expect(await screen.findByRole("heading", { name: "Leave without saving?" })).toBeInTheDocument();
+    expect(screen.queryByText("other page")).not.toBeInTheDocument();
+  });
+
+  it("does not ask when nothing was changed", async () => {
+    const router = mount();
+    await router.navigate("/other");
+    expect(await screen.findByText("other page")).toBeInTheDocument();
+  });
+
+  it("does not ask after saving", async () => {
+    const router = mount();
+    await userEvent.type(name(), "x");
+    await submit();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    await router.navigate("/other");
+    expect(await screen.findByText("other page")).toBeInTheDocument();
+  });
+
+  it("does not ask after Cancel", async () => {
+    const router = mount();
+    await userEvent.type(name(), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalled();
+    await router.navigate("/other");
+    expect(await screen.findByText("other page")).toBeInTheDocument();
   });
 });
