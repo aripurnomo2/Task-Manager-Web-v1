@@ -127,3 +127,29 @@ test("Team shell screens", async ({ page }) => {
   }
   noErrors();
 });
+
+test("Settings screens", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await signInUi(page, email, "password-123");
+  await page.getByLabel("Team name").fill("Billing QA");
+  await page.getByRole("button", { name: "Create team" }).click();
+  await page.getByRole("heading", { level: 1, name: "Dashboard" }).waitFor();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("heading", { level: 1, name: "Settings" }).waitFor();
+  await shoot(page, "settings-filled");
+
+  await page.getByLabel("Name").fill("");
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await page.getByText("Enter your name. It shows on your tasks.").waitFor();
+  await shoot(page, "settings-name-error");
+
+  await page.getByLabel("Name").fill("Dina Test");
+  await page.getByLabel("Current password").fill("password-123");
+  await page.getByLabel("New password").fill("short");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await page.getByRole("alert").filter({ hasText: "at least 8" }).waitFor();
+  await shoot(page, "settings-password-error");
+  noErrors();
+});

@@ -19,6 +19,8 @@ export async function updateDisplayName(db: SupabaseClient, name: string): Promi
   const { data: sess } = await db.auth.getSession();
   const id = sess.session?.user.id;
   if (!id) throw new UserError("Sign in to continue.");
-  const { error } = await db.from("profiles").update({ display_name: clean }).eq("id", id);
+  // Select the row back: RLS or a missing row makes the update match nothing without an error.
+  const { data, error } = await db.from("profiles").update({ display_name: clean }).eq("id", id).select("id");
   if (error) throw error;
+  if (!data?.length) throw new UserError("Your name could not be saved. Try again.");
 }

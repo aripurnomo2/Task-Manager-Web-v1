@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { applyTheme } from "../lib/prefs";
 import { supabase } from "../lib/supabase";
 
 type SessionState = { session: Session | null; loading: boolean };
@@ -14,7 +15,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // onAuthStateChange reports INITIAL_SESSION first, then every sign-in, sign-out and token refresh.
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setState({ session, loading: false }));
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // The saved theme belongs to the account, so the sign-in page goes back to the device setting.
+      if (event === "SIGNED_OUT") applyTheme("system");
+      setState({ session, loading: false });
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 

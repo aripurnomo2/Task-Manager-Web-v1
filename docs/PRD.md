@@ -418,6 +418,7 @@ Tidak ada untuk saat ini. Pertanyaan e sampai g sudah dijawab pemilik; jawabanny
 - Login lewat email dan password, tanpa Google (tidak ada akun Google kantor) dan tanpa link login lewat email. (Jawaban b, diperbarui oleh jawaban f.)
 - OffDay tetap project, tanpa ticket dan 0 jam. (Jawaban c.)
 - Siapa pun yang login boleh membuat tim. (Jawaban d.)
+- Theme dan "Task lists open with" di Settings disimpan per akun di browser (`localStorage`), jadi tidak ikut pindah ke perangkat lain; nama disimpan di database.
 - Daftar task dikelompokkan per ticket. Status dan jam aktual milik sendiri bisa diubah langsung di daftar, lalu disimpan sekaligus.
 - Konfirmasi memakai dialog aplikasi dengan tombol yang menyebut aksinya.
 - Anggota tim tidak dibuat atau dihapus langsung lewat API. Orang masuk hanya lewat undangan, dan mengeluarkan orang berarti `active = false` supaya task lamanya tetap ada. Syarat "minimal satu admin" hanya menghitung admin aktif yang sudah punya akun, karena anggota tanpa akun tidak bisa login dan tidak bisa mengelola tim. Baris yang dibuat skrip import dikecualikan.
