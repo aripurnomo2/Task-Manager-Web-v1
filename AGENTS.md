@@ -8,7 +8,7 @@ A website that replaces the QA team's sprint spreadsheet: each member logs their
 |---|---|
 | `docs/PRD.md` | What to build. Users and access (section 4), data model (5), pages (6), formulas (7), spreadsheet migration (8), technical approach (9), access rules (10), open questions (12), decisions (13) |
 | `docs/DESIGN.md` | Colours, type, layout, motion, and the reason behind each choice |
-| `README.md` | How to run the preview and the shape of `preview/data.js` |
+| `README.md` | Setup, running the app and the tests, and the shape of `preview/data.js` |
 
 ## Layout
 
@@ -20,15 +20,16 @@ A website that replaces the QA team's sprint spreadsheet: each member logs their
 | `preview/fonts/` | Self-hosted font and its licence |
 | `preview/data.js` | Real team data loaded as `window.QA_DATA`. Local only, ignored by git |
 | `index.html`, `vite.config.ts`, `tsconfig*.json`, `eslint.config.js` | App entry and tooling for the React app (Vite + TypeScript) |
-| `src/` | The React app: `main.tsx`, `App.tsx`, `styles/` (tokens and base CSS ported from the preview), `test/setup.ts`, tests next to the code (`*.test.tsx`) |
+| `src/` | The React app: `main.tsx`, `App.tsx`, `routes.tsx`, and the folders `lib/` (Supabase calls and helpers), `ui/` (shared components), `auth/` (session and route guard), `pages/` (one file per page), `team/` (team shell and sidebar), `styles/` (tokens and base CSS ported from the preview). `test/setup.ts` is the Vitest setup; tests sit next to the code (`*.test.ts`, `*.test.tsx`) |
 | `public/` | Static files served as-is: the self-hosted font in `public/fonts/` |
 | `scripts/` | Small Node scripts, e.g. `env-local.mjs` |
 | `supabase/` | Local Supabase config (`config.jsonc`) and migrations |
 | `tests/db/` | Vitest tests that call the local Supabase API with real accounts |
+| `tests/e2e/`, `playwright.config.ts` | Playwright flows in a real browser against the local Supabase, and the screenshot sheets they save |
 
 ## Commands
 
-Tests need Docker and a running local Supabase. `npm test` needs the local Supabase; `npm run test:e2e` needs it too, plus `npm run env:local` and Chromium (`npx playwright install chromium`).
+Everything that touches the database needs Docker and a running local Supabase: `npm test`, `npm run test:db`, `npm run test:e2e` and `npm run dev`. `npm run test:app` does not need it. `npm run test:e2e` also needs `npm run env:local` and Chromium (`npx playwright install chromium`).
 
 - `npm install`
 - `npm run db:start`: start local Supabase
@@ -56,7 +57,7 @@ Tests need Docker and a running local Supabase. `npm test` needs the local Supab
 - **The preview stays dependency-free:** no build step, no framework, no package manager. Run `node --check preview/app.js` after editing it.
 - When the shape of the data stored in `localStorage` changes, raise `STORE_KEY` in `preview/app.js` so old saved state is not loaded into new code.
 - If `preview/data.js` is missing, ask the user for it. Do not rebuild it from names that appear in the PRD.
-- **Verify UI by looking at it.** Serve the preview (`README.md`), then screenshot every changed page and every dialog and form, in their empty, filled and error states, at about 1440, 768 and 390 pixels wide, in light and dark themes, and read the screenshots. Checks through the DOM alone are not enough: a dialog was once reported as passing while its radio buttons were visibly stretched across the form. Check the browser console for errors from the app as well. If no browser tool is available, say that the UI was not checked visually instead of reporting it as verified.
+- **Verify UI by looking at it.** For the app, run `npm run test:e2e` (or `npm run dev` and a browser tool). The e2e run saves screenshots in `test-results/screens/`, six per state (1440, 768 and 390 px, light and dark); combine the six images of one state with `montage` into one sheet and read the sheet. For preview work, serve the preview (`README.md`). Either way, screenshot every changed page and every dialog and form, in their empty, filled and error states, at about 1440, 768 and 390 pixels wide, in light and dark themes, and read the screenshots. Checks through the DOM alone are not enough: a dialog was once reported as passing while its radio buttons were visibly stretched across the form. Check the browser console for errors from the app as well. If no browser tool is available, say that the UI was not checked visually instead of reporting it as verified.
 - The app is React (Vite + TypeScript) on Supabase, with access control in RLS (PRD sections 9 and 10); its commands are listed under Commands. Every RLS policy needs a test. When a command is added or changed, update that list.
 
 ## Conventions

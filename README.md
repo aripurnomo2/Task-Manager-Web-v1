@@ -170,7 +170,7 @@ npm run dev
 
 Lalu buka `http://127.0.0.1:5173`. `npm run env:local` menulis `.env.local` (alamat dan kunci Supabase lokal) dan cukup dijalankan sekali, atau lagi setelah `db:reset`. File itu tidak masuk git.
 
-Perintah lain: `npm run build`, `npm run typecheck`, `npm run lint`, `npm run test:app` (tes komponen), `npm run test:db` (tes database) dan `npm run test:e2e` (tes alur di browser lewat Playwright; Supabase lokal harus menyala, tangkapan layar masuk `test-results/screens/`).
+Perintah lain, termasuk build, lint, dan semua jenis tes, ada di tabel "Perintah lain untuk aplikasi" di bagian sebelumnya.
 
 ## Data dan privasi
 
