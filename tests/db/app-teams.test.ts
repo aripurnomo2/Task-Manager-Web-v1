@@ -13,6 +13,19 @@ describe("teams module", () => {
     expect(await getMembership(u.client, id)).toMatchObject({ id, name: "Billing QA", isAdmin: true, memberId: expect.any(String) });
   });
 
+  it("treats a team id that is not a UUID as no membership", async () => {
+    const u = await newUser("badid");
+    expect(await getMembership(u.client, "not-a-uuid")).toBeNull();
+  });
+
+  it("treats a malformed-id error from the server as no membership", async () => {
+    const failing = {
+      auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: "u1" } } } }) },
+      from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ eq: () => Promise.resolve({ data: null, error: { code: "22P02" } }) }) }) }) }),
+    } as unknown as Parameters<typeof getMembership>[0];
+    expect(await getMembership(failing, "00000000-0000-0000-0000-000000000000")).toBeNull();
+  });
+
   it("refuses a blank team name", async () => {
     const u = await newUser("blank");
     await expect(createTeam(u.client, "   ")).rejects.toThrow(new UserError("Enter a team name."));

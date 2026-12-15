@@ -102,3 +102,19 @@ test("double-clicking Create team makes exactly one team", async ({ page }) => {
   expect(max).toBe(1);
   noErrors();
 });
+
+test("Sign out still ends the session on this device when the server cannot be reached", async ({ page }) => {
+  const email = uniqueEmail("offline");
+  await createAccount(email, "password-123", "Off Line");
+  await signInUi(page, email, "password-123");
+  await page.getByLabel("Team name").fill("Billing QA");
+  await page.getByRole("button", { name: "Create team" }).click();
+  await page.getByRole("heading", { level: 1, name: "Dashboard" }).waitFor();
+
+  await page.route("**/auth/v1/logout**", (route) => route.abort());
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});

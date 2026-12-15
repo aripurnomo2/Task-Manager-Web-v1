@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 import { friendlyError } from "../lib/errors";
-import { applyTheme, loadPrefs } from "../lib/prefs";
 import { getProfile, type Profile } from "../lib/profile";
 import { supabase } from "../lib/supabase";
 import { getMembership, type Membership } from "../lib/teams";
@@ -45,11 +44,6 @@ export function TeamLayout() {
     );
     return () => { live = false; };
   }, [fetchAll, gone, attempt]);
-
-  const profileId = loaded?.profile.id;
-  useEffect(() => {
-    if (profileId) applyTheme(loadPrefs(profileId).theme);
-  }, [profileId]);
 
   const reload = useCallback(async () => {
     const result = await fetchAll();

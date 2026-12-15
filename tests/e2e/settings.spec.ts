@@ -74,3 +74,18 @@ test("unsaved edits ask before leaving", async ({ page }) => {
   await page.getByRole("heading", { level: 1, name: "Dashboard" }).waitFor();
   noErrors();
 });
+
+test("Choose a team greets with the renamed name", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await openSettings(page, email);
+
+  await page.getByLabel("Name").fill("Dina Renamed");
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Switch team" }).click();
+  await expect(page.getByText("Signed in as Dina Renamed.")).toBeVisible();
+  noErrors();
+});

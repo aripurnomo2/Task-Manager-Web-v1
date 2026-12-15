@@ -53,4 +53,18 @@ describe("useConfirm", () => {
     expect(results).toEqual([false]);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("returns focus to the element that opened it, however it closes", async () => {
+    setup();
+    for (const close of ["Cancel", "Remove"]) {
+      const opener = screen.getByRole("button", { name: "Open" });
+      await userEvent.click(opener);
+      await userEvent.click(screen.getByRole("button", { name: close }));
+      expect(opener).toHaveFocus();
+    }
+    const opener = screen.getByRole("button", { name: "Open" });
+    await userEvent.click(opener);
+    await userEvent.keyboard("{Escape}");
+    expect(opener).toHaveFocus();
+  });
 });

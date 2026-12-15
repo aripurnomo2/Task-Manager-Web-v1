@@ -11,6 +11,7 @@ export const AUTH_COPY = {
   badEmail: "Enter your email address.",
   rateLimited: "Too many attempts. Wait a few minutes and try again.",
   wrongCurrent: "Your current password is not right.",
+  samePassword: "Use a new password that is different from your current one.",
 } as const;
 
 const fail = (message: string): AuthResult => ({ ok: false, message });
@@ -18,6 +19,7 @@ const fail = (message: string): AuthResult => ({ ok: false, message });
 function authMessage(error: { code?: string; status?: number }): string {
   if (error.code === "invalid_credentials") return AUTH_COPY.wrongLogin;
   if (error.code === "user_already_exists" || error.code === "email_exists") return AUTH_COPY.alreadyRegistered;
+  if (error.code === "same_password") return AUTH_COPY.samePassword;
   if (error.status === 429 || error.code === "over_request_rate_limit") return AUTH_COPY.rateLimited;
   return friendlyError(error);
 }
@@ -60,5 +62,9 @@ export async function changePassword(db: SupabaseClient, email: string, current:
 }
 
 export async function signOut(db: SupabaseClient): Promise<void> {
-  await db.auth.signOut();
+  const { error } = await db.auth.signOut();
+  if (!error) return;
+  // The revoke request failed (offline): supabase-js keeps the session, so clear this device anyway.
+  const local = await db.auth.signOut({ scope: "local" });
+  if (local.error) throw local.error;
 }

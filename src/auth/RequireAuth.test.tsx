@@ -16,6 +16,7 @@ vi.mock("../lib/supabase", () => ({
   },
 }));
 
+import { loadPrefs, savePrefs } from "../lib/prefs";
 import { RequireAuth } from "./RequireAuth";
 import { SessionProvider } from "./SessionProvider";
 
@@ -41,6 +42,8 @@ function mount(entry: string) {
 
 beforeEach(() => {
   listener = () => {};
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
 });
 
 describe("RequireAuth", () => {
@@ -74,5 +77,17 @@ describe("RequireAuth", () => {
     mount("/teams?invite=AB12CD34EF56&x=1");
     act(() => listener("INITIAL_SESSION", null));
     expect(screen.getByText("at /sign-in?invite=AB12CD34EF56")).toBeInTheDocument();
+  });
+
+  it("applies the saved theme of the account as soon as the session is known, and resets it on sign-out", () => {
+    savePrefs("u1", { ...loadPrefs("u1"), theme: "dark" });
+    mount("/teams");
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    act(() => listener("INITIAL_SESSION", fakeSession));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    act(() => listener("SIGNED_OUT", null));
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    act(() => listener("SIGNED_IN", fakeSession));
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });

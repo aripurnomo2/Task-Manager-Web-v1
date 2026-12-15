@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUTH_COPY, changePassword, signIn, signUp } from "../../src/lib/auth";
+import { AUTH_COPY, changePassword, signIn, signOut, signUp } from "../../src/lib/auth";
 import { anonClient, rows, service, uniqueEmail } from "./helpers";
 
 describe("auth module", () => {
@@ -53,5 +53,31 @@ describe("auth module", () => {
     expect(await signIn(anonClient(), email, "password-123")).toEqual({ ok: true });
     expect(await changePassword(db, email, "password-123", "new-password-1")).toEqual({ ok: true });
     expect(await signIn(anonClient(), email, "new-password-1")).toEqual({ ok: true });
+  });
+
+  it("refuses a new password equal to the current one", async () => {
+    const email = uniqueEmail("same");
+    const db = anonClient();
+    await signUp(db, "Same", email, "password-123");
+    expect(await changePassword(db, email, "password-123", "password-123")).toEqual({
+      ok: false,
+      message: "Use a new password that is different from your current one.",
+    });
+  });
+
+  it("signs out on this device when the server cannot be reached", async () => {
+    const db = anonClient();
+    await signUp(db, "Out", uniqueEmail("out"), "password-123");
+    const real = db.auth.signOut.bind(db.auth);
+    db.auth.signOut = (async (options) =>
+      options?.scope === "local" ? real(options) : { error: new Error("offline") }) as typeof db.auth.signOut;
+    await signOut(db);
+    expect((await db.auth.getSession()).data.session).toBeNull();
+  });
+
+  it("throws when even the local sign-out fails", async () => {
+    const db = anonClient();
+    db.auth.signOut = (async () => ({ error: new Error("offline") })) as typeof db.auth.signOut;
+    await expect(signOut(db)).rejects.toThrow("offline");
   });
 });

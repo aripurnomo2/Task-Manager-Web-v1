@@ -57,8 +57,18 @@ export async function listMyTeams(db: SupabaseClient): Promise<MyTeam[]> {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A team id that is not a UUID, or that PostgREST rejects as malformed (22P02), is no membership. */
 export async function getMembership(db: SupabaseClient, teamId: string): Promise<Membership | null> {
-  const [row] = await myRows(db, teamId);
+  if (!UUID.test(teamId)) return null;
+  let row: MemberRow | undefined;
+  try {
+    [row] = await myRows(db, teamId);
+  } catch (e) {
+    if ((e as { code?: string })?.code === "22P02") return null;
+    throw e;
+  }
   if (!row) return null;
   const counts = await countPeople(db, [teamId]);
   return {

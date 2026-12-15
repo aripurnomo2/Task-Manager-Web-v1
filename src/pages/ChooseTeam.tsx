@@ -4,6 +4,7 @@ import { useSession } from "../auth/SessionProvider";
 import { useInvite } from "../auth/useInvite";
 import { signOut } from "../lib/auth";
 import { friendlyError } from "../lib/errors";
+import { getProfile } from "../lib/profile";
 import { supabase } from "../lib/supabase";
 import {
   accessText, accessWords, acceptInvite, createTeam, declineInvite, inviteMessage, listMyTeams,
@@ -79,6 +80,8 @@ export function ChooseTeam() {
   const [params] = useSearchParams();
   const { session } = useSession();
   const [teams, setTeams] = useState<MyTeam[] | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [leaveError, setLeaveError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [pasted, setPasted] = useState<string | null>(null);
@@ -93,8 +96,9 @@ export function ChooseTeam() {
 
   useEffect(() => {
     let live = true;
-    listMyTeams(supabase).then(
-      (list) => { if (live) setTeams(list); },
+    // The profile holds the current name (Settings edits it); a failure only costs the greeting its name.
+    Promise.all([listMyTeams(supabase), getProfile(supabase).then((p) => p.displayName, () => "")]).then(
+      ([list, displayName]) => { if (live) { setProfileName(displayName); setTeams(list); } },
       (e) => { if (live) setLoadError(friendlyError(e)); },
     );
     return () => { live = false; };
@@ -108,7 +112,7 @@ export function ChooseTeam() {
   if (!teams) return <StateView state="loading" />;
 
   const myEmail = (session?.user.email ?? "").toLowerCase();
-  const name = String(session?.user.user_metadata?.name ?? "") || session?.user.email || "";
+  const name = profileName || session?.user.email || "";
   const cards = [fromLink, fromForm].flatMap(({ code, view }) =>
     code && view.state === "found" && !dismissed.includes(code) ? [{ code, info: view.info }] : [],
   ).filter((card, i, all) => all.findIndex((c) => c.code === card.code) === i);
@@ -132,8 +136,13 @@ export function ChooseTeam() {
   }
 
   async function leave() {
-    await signOut(supabase);
-    navigate("/sign-in");
+    setLeaveError("");
+    try {
+      await signOut(supabase);
+      navigate("/sign-in");
+    } catch (e) {
+      setLeaveError(friendlyError(e));
+    }
   }
 
   return (
@@ -210,6 +219,7 @@ export function ChooseTeam() {
 
         <div className="auth-foot">
           <button type="button" className="link-btn" onClick={leave}>Sign out</button>
+          <p className="form-error" role="alert">{leaveError}</p>
         </div>
       </div>
     </main>

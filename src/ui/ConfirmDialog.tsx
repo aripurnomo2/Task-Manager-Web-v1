@@ -51,8 +51,13 @@ function ConfirmDialog({ options, onSettle }: { options: ConfirmOptions; onSettl
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
+    // Read before showModal moves focus into the dialog.
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!el.open) el.showModal();
     cancel.current?.focus();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
 
   return (

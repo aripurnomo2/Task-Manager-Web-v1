@@ -13,6 +13,7 @@ vi.mock("../auth/SessionProvider", () => ({
   }),
 }));
 vi.mock("../lib/auth", async (orig) => ({ ...(await orig<typeof import("../lib/auth")>()), signOut: vi.fn() }));
+vi.mock("../lib/profile", () => ({ getProfile: vi.fn() }));
 vi.mock("../lib/teams", async (orig) => ({
   ...(await orig<typeof import("../lib/teams")>()),
   listMyTeams: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock("../lib/teams", async (orig) => ({
 
 import { UserError } from "../lib/errors";
 import { signOut } from "../lib/auth";
+import { getProfile } from "../lib/profile";
 import { acceptInvite, createTeam, declineInvite, inviteMessage, listMyTeams, viewInvite } from "../lib/teams";
 import { ToastProvider } from "../ui/Toast";
 import { ChooseTeam } from "./ChooseTeam";
@@ -46,7 +48,8 @@ function mount(entry = "/teams") {
 
 beforeEach(() => {
   state.email = "dina@example.com";
-  for (const fn of [listMyTeams, createTeam, viewInvite, acceptInvite, declineInvite, signOut]) vi.mocked(fn).mockReset();
+  for (const fn of [listMyTeams, createTeam, viewInvite, acceptInvite, declineInvite, signOut, getProfile]) vi.mocked(fn).mockReset();
+  vi.mocked(getProfile).mockResolvedValue({ id: "u1", displayName: "Dina Renamed", email: "dina@example.com" });
   vi.mocked(listMyTeams).mockResolvedValue([]);
 });
 
@@ -170,5 +173,25 @@ describe("ChooseTeam", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
     expect(signOut).toHaveBeenCalled();
+  });
+
+  it("greets with the profile name, not the sign-up name", async () => {
+    mount();
+    expect(await screen.findByText("Signed in as Dina Renamed. Each team only sees its own data.")).toBeInTheDocument();
+  });
+
+  it("greets with the email when the profile cannot be loaded", async () => {
+    vi.mocked(getProfile).mockRejectedValue(new Error("boom"));
+    mount();
+    expect(await screen.findByText("Signed in as dina@example.com. Each team only sees its own data.")).toBeInTheDocument();
+  });
+
+  it("shows why sign out failed and stays on the page", async () => {
+    vi.mocked(signOut).mockRejectedValue(new TypeError("Failed to fetch"));
+    const router = mount();
+    await screen.findByText(/You are not in a team yet/);
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText("Could not reach the server. Check your connection and try again.")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/teams");
   });
 });

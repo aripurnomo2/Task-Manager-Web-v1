@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { createAccount, shoot, signInUi, uniqueEmail, watchConsole } from "./support";
 
 test("Sign in screens", async ({ page }) => {
@@ -120,7 +120,8 @@ test("Team shell screens", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("complementary", { name: "Team and navigation" }).waitFor();
-  await page.waitForTimeout(300);
+  // The slide class goes away once the 0.2 s slide has run.
+  await expect(page.locator("#sidebar")).not.toHaveClass(/slide/);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.screenshot({ path: `test-results/screens/shell-drawer-390-${colorScheme}.png` });
