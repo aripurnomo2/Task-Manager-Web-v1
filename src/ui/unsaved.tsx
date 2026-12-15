@@ -1,0 +1,78 @@
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useBlocker } from "react-router";
+import { useConfirm } from "./ConfirmDialog";
+
+type Registry = { setDirty: (id: string, dirty: boolean) => void; isDirty: () => boolean };
+const UnsavedContext = createContext<Registry | null>(null);
+
+const LEAVE = {
+  title: "Leave without saving?",
+  body: "Your changes on this page are not saved.",
+  confirmLabel: "Discard and leave",
+  destructive: true,
+} as const;
+
+/** Must sit inside the data router (it uses useBlocker) and inside ConfirmProvider. */
+export function UnsavedProvider({ children }: { children: ReactNode }) {
+  const confirm = useConfirm();
+  const dirtyIds = useRef(new Set<string>());
+  const [dirty, setDirtyState] = useState(false);
+
+  const registry = useMemo<Registry>(() => ({
+    setDirty(id, value) {
+      if (value) dirtyIds.current.add(id);
+      else dirtyIds.current.delete(id);
+      setDirtyState(dirtyIds.current.size > 0);
+    },
+    isDirty: () => dirtyIds.current.size > 0,
+  }), []);
+
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    dirtyIds.current.size > 0 && currentLocation.pathname !== nextLocation.pathname);
+
+  useEffect(() => {
+    if (blocker.state !== "blocked") return;
+    let live = true;
+    void confirm(LEAVE).then((leave) => {
+      if (!live) return;
+      if (leave) blocker.proceed();
+      else blocker.reset();
+    });
+    return () => { live = false; };
+  }, [blocker, confirm]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  return <UnsavedContext.Provider value={registry}>{children}</UnsavedContext.Provider>;
+}
+
+function useRegistry(): Registry {
+  const registry = useContext(UnsavedContext);
+  if (!registry) throw new Error("Unsaved-changes hooks need an UnsavedProvider.");
+  return registry;
+}
+
+/** Call with true while the page has unsaved changes. */
+export function useUnsavedChanges(dirty: boolean): void {
+  const { setDirty } = useRegistry();
+  const id = useId();
+  useEffect(() => {
+    setDirty(id, dirty);
+    return () => setDirty(id, false);
+  }, [dirty, id, setDirty]);
+}
+
+/** Resolves true at once when nothing is dirty, otherwise asks whether to discard. */
+export function useDiscardGuard(): () => Promise<boolean> {
+  const { isDirty } = useRegistry();
+  const confirm = useConfirm();
+  return useCallback(() => (isDirty() ? confirm(LEAVE) : Promise.resolve(true)), [isDirty, confirm]);
+}
