@@ -1621,6 +1621,8 @@
   function updateWorkingDaysHint() {
     var n = weekdaysBetween(sprintForm.start.value, sprintForm.end.value);
     $("working-days-hint").textContent = n + " weekdays between the dates. Lower it for public holidays.";
+    var ordered = sprintForm.start.value && sprintForm.end.value && sprintForm.end.value >= sprintForm.start.value;
+    $("sprint-capacity-month").textContent = ordered ? "Capacity month: " + monthLabel(monthOf({ start: sprintForm.start.value, end: sprintForm.end.value })) + "." : "";
     return n;
   }
   function saveSprint(ev) {

@@ -1,6 +1,6 @@
 # QA Task Manager
 
-A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The database schema (`supabase/`) and its tests (`tests/db/`) exist, and the app foundation (sign in, teams, sidebar, Settings; other pages are placeholders) is built; the rest is the plan (`docs/PRD.md`), the visual direction (`docs/DESIGN.md`) and a clickable static preview (`preview/`).
+A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The database schema (`supabase/`) and its tests (`tests/db/`) exist, and the app foundation (sign in, teams, sidebar, Settings, Team and Sprints; other pages are placeholders) is built; the rest is the plan (`docs/PRD.md`), the visual direction (`docs/DESIGN.md`) and a clickable static preview (`preview/`).
 
 ## Read first
 

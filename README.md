@@ -4,7 +4,7 @@ Rencana dan preview untuk website pencatat pekerjaan tim QA per sprint, penggant
 
 ## Status
 
-Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya sudah punya Sign in, Create an account, link undangan, Choose a team, sidebar tim dan halaman Settings. Halaman lain (Dashboard, daftar task, Capacity, Sprints, Team, Export) masih berupa placeholder dan akan menyusul. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `docs/PRD.md` masih draft untuk direview (revisi 6).
+Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya sudah punya Sign in, Create an account, link undangan, Choose a team, sidebar tim, halaman Settings, halaman Team (nama tim, orang dan hak akses, undangan, project) dan halaman Sprints (panjang sprint, buat, ubah, aktifkan, tutup, buka lagi, hapus). Halaman lain (Dashboard, daftar task, Capacity, Export) masih berupa placeholder dan akan menyusul. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `docs/PRD.md` masih draft untuk direview (revisi 6).
 
 ## Isi repo
 
