@@ -50,7 +50,7 @@ test("the last admin cannot drop Admin; with a second admin the page turns read 
   await page.getByRole("dialog").getByRole("checkbox", { name: "Admin" }).uncheck();
   await page.getByRole("button", { name: "Save access" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "needs at least one admin" })).toHaveText("Billing QA needs at least one admin. Give someone else Admin first.");
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await page.getByRole("button", { name: "Edit access for Eka Putra" }).click();
   await page.getByRole("dialog").getByRole("checkbox", { name: "Admin" }).check();
