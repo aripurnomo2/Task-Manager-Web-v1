@@ -76,6 +76,7 @@ Di tim Portament, admin adalah **admin QA** (lead QA), bukan admin perusahaan. S
 - **Anggota tanpa akun.** Orang di tim dan akun login adalah dua hal yang terpisah. Anggota hasil import sudah ada di tim (dengan task dan kapasitasnya) sebelum punya akun. Admin menyambungkannya lewat **Link email** di halaman Team: admin mengisi email orang itu dan mengirimkan link undangannya, lalu saat orang itu membuka link, login dengan email tersebut, dan memilih Join team, akunnya tersambung ke anggota yang sudah ada. Tidak ada orang kedua yang dibuat, dan semua task lamanya langsung jadi miliknya. Satu anggota hanya bisa tersambung ke satu akun, dan sambungan itu tidak bisa dipindah ke akun lain.
 - Tim selalu punya minimal satu admin. Hak Admin dari admin terakhir tidak bisa dicabut, dan admin terakhir tidak bisa dikeluarkan.
 - Anggota yang dikeluarkan kehilangan akses, tapi task lamanya tetap ada di tim supaya angka sprint lama tidak berubah.
+- Orang yang sudah dikeluarkan bisa diundang lagi dengan email yang sama. Saat ia memilih Join team, barisnya yang lama aktif kembali dengan hak akses dari undangan baru, dan task lamanya kembali jadi miliknya; tidak ada orang kedua yang dibuat. Undangan Link email milik anggota yang dikeluarkan ikut dibatalkan.
 
 Aturan "hanya milik sendiri" dan "hanya tim sendiri" ditegakkan di database (Row Level Security Supabase), tidak hanya disembunyikan di tampilan.
 
@@ -372,6 +373,13 @@ Empat fungsi bantu di database, semuanya membaca baris `team_members` yang `prof
 - **Sprint tertutup:** insert/update/delete pada `work_entries` ditolak kalau sprint-nya punya `closed_at`, juga untuk pemiliknya sendiri. Insert/update pada `capacity` ditolak kalau bulan itu punya sprint dan semuanya punya `closed_at`. Memindahkan task ke sprint tertutup juga ditolak.
 - `tickets`: insert oleh anggota tim mana pun. Update oleh pembuatnya atau oleh anggota yang punya task di ticket itu. Ticket tidak bisa dihapus selama masih punya task.
 - `sprints`, `projects`, `team_sprint_settings`: insert/update hanya `is_team_admin`. Delete sprint hanya kalau sprint itu tidak aktif dan tidak ada task yang merujuk ke sprint itu. Delete project hanya kalau belum dipakai.
+- **Aturan tambahan untuk halaman Team dan Sprints** (migrasi `20261215000800_team_pages.sql`, tiap aturan dites):
+  - `create_invite` hanya menolak email yang dimiliki anggota **aktif**, jadi orang yang sudah dikeluarkan bisa diundang lagi.
+  - `accept_invite`: kalau akun itu sudah punya baris **tidak aktif** di tim dan undangannya tanpa `member_id`, baris itu menjadi aktif dengan hak akses dari undangan, undangannya dihapus, dan hasilnya `joined`. Baris yang aktif, atau undangan dengan `member_id`, tetap `already_member`.
+  - Saat `team_members.active` berubah dari true ke false, undangan Link email anggota itu (`team_invites.member_id`) dihapus dalam pernyataan yang sama (trigger).
+  - Project OffDay tidak bisa dihapus selama timnya ada ("The OffDay project cannot be removed.") dan harus tetap punya kedua jenis pekerjaan ("The OffDay project is used for both QA tasks and automation."). Namanya dicocokkan tanpa membedakan huruf besar kecil.
+  - Jenis pekerjaan (`tracks`) tidak bisa dicabut dari project selama masih ada task project itu dengan jenis tersebut ("This project still has tasks for that type of work.").
+  - Fungsi `team_work_counts(p_team)` (security invoker, hanya `authenticated`) mengembalikan jumlah task dan jumlah yang belum Done per pemilik, sprint, project dan jenis pekerjaan; RLS membatasi hasilnya ke tim sendiri.
 - **Tes wajib:** setiap policy dites dengan tiga akun: A dan B di tim yang sama, C di tim lain. B tidak bisa mengubah atau menghapus data A. C tidak bisa membaca apa pun dari tim A dan B. Ditambah satu akun Admin saja di tim A: bisa mengelola sprint, tapi insert task dan kapasitas ditolak. Keduanya dites juga lewat API langsung, bukan hanya lewat tampilan.
 - **Tes sambungan anggota:** anggota import D punya task dan belum punya akun. Setelah admin membuat undangan Link email untuk D dan akun dengan email itu Join team: jumlah orang di tim tidak bertambah, akun itu bisa mengubah task D, dan nama D hanya muncul sekali di filter Member. Akun dengan email yang sama tapi tanpa kode tidak bisa melihat atau menerima undangan itu, dan akun dengan kode yang benar tapi email lain juga ditolak. Admin tidak bisa mengisi `profile_id` lewat API langsung. Baris D yang sudah tersambung tidak bisa disambungkan ke akun kedua.
 
@@ -446,3 +454,9 @@ Tidak ada untuk saat ini. Pertanyaan e sampai g sudah dijawab pemilik; jawabanny
 - Nomor ticket unik per tim tanpa membedakan huruf besar kecil, jadi `BILL-2145` dan `bill-2145` dianggap satu ticket.
 - Hak mengubah ticket (judul dan link) tetap ada pada pembuat ticket dan orang yang punya task di ticket itu, juga setelah hak Member-nya dicabut dan ia tinggal Admin (keputusan pemilik). Task lamanya sendiri tetap tidak bisa ia ubah.
 - Link undangan berbentuk `<alamat website>/join/<kode>`.
+- Orang yang dikeluarkan lalu diundang lagi mendapat baris lamanya kembali (bersama task-nya) dengan hak akses dari undangan baru, bukan baris baru, supaya riwayat sprint lama tetap satu orang.
+- Mengeluarkan anggota membatalkan undangan Link email miliknya, supaya link lama tidak bisa dipakai menyambungkan akun ke anggota yang sudah keluar.
+- OffDay tidak bisa dihapus dan harus tetap berlaku untuk QA dan Automation, karena aturan off day dan pilihan project di kedua jenis pekerjaan bergantung padanya.
+- Jenis pekerjaan yang masih dipakai task tidak bisa dicabut dari project, supaya task lama tidak berada di project yang tidak lagi mengizinkannya.
+- Jumlah task untuk halaman Team dan Sprints dihitung oleh fungsi database `team_work_counts`, karena API hanya mengembalikan paling banyak 1000 baris, jadi jumlah tidak bisa dihitung dengan mengambil semua task.
+- Menutup sprint yang sedang aktif tidak mengubah statusnya: sprint itu tetap aktif dan jadi bawaan sampai admin mengaktifkan sprint lain.
