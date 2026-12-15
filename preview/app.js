@@ -1864,7 +1864,7 @@
       case "new-sprint": openSprintDialog(null, el.dataset.track); break;
       case "edit-sprint": if (s) openSprintDialog(s); break;
       case "activate-sprint": {
-        var str = sprintTrack(s), was = sprints(str).filter(function (x) { return x.active; })[0];
+        var str = sprintTrack(s), was = sprints(str).filter(function (x) { return x.active && !x.closed; })[0];
         var doIt = function () { sprints(str).forEach(function (x) { x.active = x === s; }); setCurrentSprint(str, s.name); save(); render(); toast(s.name + " is now the active " + (str === "automation" ? "automation " : "") + "sprint."); };
         if (!was) { doIt(); break; }
         ask({ title: "Make " + s.name + " the active sprint?", body: "Everyone opens " + s.name + " first. " + was.name + " stays open until you close it.", confirm: "Make " + s.name + " active" }).then(function (ok) { if (ok) doIt(); });
@@ -1874,7 +1874,7 @@
         var open = work(t.entries).filter(function (x) { return x.track === sprintTrack(s) && x.sprint === s.name && x.status !== "Done"; }).length;
         ask({ title: "Close " + s.name + "?", body: "Tasks and capacity become read only." + (open ? " " + plural(open, "task is", "tasks are") + " not done; owners can add them to the next sprint." : ""), confirm: "Close " + s.name }).then(function (ok) {
           if (!ok) return;
-          s.closed = true; s.active = false; save(); render(); toast(s.name + " is closed.");
+          s.closed = true; save(); render(); toast(s.name + " is closed.");
         });
         break;
       }
