@@ -63,6 +63,8 @@ test("an off day has no ticket and no hours", async () => {
 test("dates, hours and links are checked", async () => {
   expect(await code(w.a.client.from("work_entries").insert(draft(w, { start_date: "2026-12-10", end_date: "2026-12-09" })))).toBe("23514");
   expect(await code(w.a.client.from("work_entries").insert(draft(w, { actual_hours: -1 })))).toBe("23514");
+  expect(await code(w.a.client.from("work_entries").insert(draft(w, { actual_hours: "NaN" })))).toBe("23514");
+  expect(await code(w.a.client.from("work_entries").insert(draft(w, { est_hours: "Infinity" })))).toBe("23514");
   expect(await code(w.a.client.from("work_entries").insert(draft(w, { links: ["example.com/sheet"] })))).toBe("23514");
   expect(await code(w.a.client.from("work_entries").insert(draft(w, { links: ["https://example.com/sheet"] })))).toBeNull();
 });
@@ -104,6 +106,7 @@ test("a sprint, project or ticket that has tasks cannot be deleted", async () =>
 test("tickets: any member adds one, and only people who work on it change it", async () => {
   const t = (await rows(w.b.client.from("tickets").insert({ team_id: w.team, code: "MOB-211", title: "First", created_by: w.mB }).select("id")))[0].id;
   expect(await code(w.b.client.from("tickets").insert({ team_id: w.team, code: "MOB-211", created_by: w.mB }))).toBe("23505");
+  expect(await code(w.b.client.from("tickets").insert({ team_id: w.team, code: "mob-211", created_by: w.mB }))).toBe("23505");
   expect(await code(w.b.client.from("tickets").insert({ team_id: w.team, code: "MOB-212", created_by: w.mA }))).toBe("42501");
   expect(await code(w.b.client.from("tickets").update({ url: "not a link" }).eq("id", t))).toBe("23514");
   expect(await rows(w.a.client.from("tickets").update({ title: "Changed" }).eq("id", t).select())).toEqual([]);
@@ -121,6 +124,30 @@ test("save_inline_edits saves every change or none", async () => {
   const mine3 = await add(w.a, draft(w));
   expect(await code(w.a.client.rpc("save_inline_edits", { p_edits: [edit(mine3), edit(theirs)] }))).toBe("42501");
   expect((await get(mine3)).status).toBe("To Do");
+});
+
+test("save_inline_edits changes only the columns that are sent, and refuses bad values and duplicates", async () => {
+  const id = await add(w.a, draft(w, { actual_hours: 2 }));
+  await w.a.client.rpc("save_inline_edits", { p_edits: [{ id, status: "Done" }] });
+  expect(await get(id)).toMatchObject({ status: "Done", actual_hours: 2 });
+  await w.a.client.rpc("save_inline_edits", { p_edits: [{ id, actual_hours: 3 }] });
+  expect(await get(id)).toMatchObject({ status: "Done", actual_hours: 3 });
+  expect(await code(w.a.client.rpc("save_inline_edits", { p_edits: [{ id, actual_hours: 4 }, { id, status: "Blocked" }] }))).toBe("23514");
+  expect(await get(id)).toMatchObject({ status: "Done", actual_hours: 3 });
+  expect(await code(w.a.client.rpc("save_inline_edits", { p_edits: [{ id, actual_hours: "NaN" }] }))).toBe("23514");
+  expect((await get(id)).actual_hours).toBe(3);
+});
+
+test("a member who neither made a ticket nor works on it cannot delete it", async () => {
+  const t = await seedTicket(w.team, w.mA, "DEL-1");
+  expect(await rows(w.b.client.from("tickets").delete().eq("id", t).select())).toEqual([]);
+  expect((await rows(service.from("tickets").select("id").eq("id", t))).length).toBe(1);
+});
+
+test("a removed member who is still signed in cannot add a task", async () => {
+  const u = await newUser("hana"); const m = await seedMember(w.team, { user: u, name: "hana", active: false });
+  expect(await code(u.client.from("work_entries").insert(draft(w, { owner_id: m })))).toBe("42501");
+  expect(await code(w.c.client.from("work_entries").insert(draft(w)))).toBe("42501");
 });
 
 test("updated_at moves on every change", async () => {

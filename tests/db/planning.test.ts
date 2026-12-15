@@ -70,3 +70,42 @@ test("data rules for sprints, sprint length and projects", async () => {
   expect(await code(a.client.from("projects").insert({ team_id: team, name: "general", tracks: ["qa"] }))).toBe("23505");
   expect(await code(a.client.from("projects").insert({ team_id: team, name: "Empty", tracks: [] }))).toBe("23514");
 });
+
+test("an admin without member access manages sprints, projects and sprint length", async () => {
+  const d = await newUser("dewi");
+  await seedMember(team, { user: d, name: "dewi", admin: true, member: false });
+  const s = (await rows(d.client.from("sprints").insert(sprint({ name: "D1", start_date: "2027-03-01", end_date: "2027-03-31" })).select("id")))[0].id;
+  expect((await rows(d.client.from("sprints").update({ name: "D1b" }).eq("id", s).select())).length).toBe(1);
+  const p = (await rows(d.client.from("projects").insert({ team_id: team, name: "Reports", tracks: ["qa"] }).select("id")))[0].id;
+  expect((await rows(d.client.from("projects").update({ active: false }).eq("id", p).select())).length).toBe(1);
+  expect((await rows(d.client.from("team_sprint_settings").update({ length_count: 2 }).eq("team_id", team).eq("track", "automation").select())).length).toBe(1);
+});
+
+test("a member who is not an admin cannot update or delete sprints and projects, or add sprint length", async () => {
+  const s = (await rows(a.client.from("sprints").insert(sprint({ name: "Guarded", start_date: "2027-04-01", end_date: "2027-04-30" })).select("id")))[0].id;
+  const p = (await rows(a.client.from("projects").insert({ team_id: team, name: "Guarded", tracks: ["qa"] }).select("id")))[0].id;
+  expect(await rows(b.client.from("sprints").update({ name: "Hacked" }).eq("id", s).select())).toEqual([]);
+  expect(await rows(b.client.from("sprints").delete().eq("id", s).select())).toEqual([]);
+  expect(await rows(b.client.from("projects").update({ name: "Hacked" }).eq("id", p).select())).toEqual([]);
+  expect(await rows(b.client.from("projects").delete().eq("id", p).select())).toEqual([]);
+  expect(await code(b.client.from("team_sprint_settings").insert({ team_id: team, track: "qa", length_count: 1, length_unit: "weeks" }))).toBe("42501");
+  expect((await rows(service.from("sprints").select("name").eq("id", s)))[0].name).toBe("Guarded");
+  expect((await rows(service.from("projects").select("name").eq("id", p)))[0].name).toBe("Guarded");
+});
+
+test("hours in a sprint's default working days are finite and not negative", async () => {
+  expect(await code(a.client.from("sprints").insert(sprint({ name: "Nan", start_date: "2027-05-01", end_date: "2027-05-31", default_working_days: "NaN" })))).toBe("23514");
+  expect(await code(a.client.from("sprints").insert(sprint({ name: "Neg", start_date: "2027-05-01", end_date: "2027-05-31", default_working_days: -5 })))).toBe("23514");
+});
+
+test("the OffDay project cannot be renamed away, and no project can take its name", async () => {
+  const list = await rows(a.client.from("projects").select("id,name").eq("team_id", team));
+  const id = (n: string) => list.find((p) => p.name === n).id as string;
+  expect(await code(a.client.from("projects").update({ name: "Off Day" }).eq("id", id("OffDay")))).toBe("23514");
+  expect(await code(a.client.from("projects").update({ name: "OffDay" }).eq("id", id("General")))).toBe("23514");
+  expect(await code(a.client.from("projects").update({ name: "offday" }).eq("id", id("General")))).toBe("23514");
+  expect(await code(a.client.from("projects").update({ name: "offDAY", active: true }).eq("id", id("OffDay")))).toBe("23514");
+  expect(await code(a.client.from("projects").insert({ team_id: team, name: "OFFDAY", tracks: ["qa"] }))).toBe("23505");
+  expect(await code(a.client.from("projects").update({ name: "General Work" }).eq("id", id("General")))).toBeNull();
+  expect(await code(a.client.from("projects").update({ active: true }).eq("id", id("OffDay")))).toBeNull();
+});
