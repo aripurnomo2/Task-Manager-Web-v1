@@ -1587,8 +1587,8 @@
       var lastDay = new Date(Date.UTC(y, m + n + 1, 0)).getUTCDate();
       end = d === 1 ? new Date(Date.UTC(y, m + n, 0)) : new Date(Date.UTC(y, m + n, Math.min(d, lastDay) - 1));
     } else if (c.unit === "weeks") {
-      // Weeks run Monday to Friday: start on the next Monday (for a new team, this week's Monday), end on the last Friday.
-      if (!last) start.setUTCDate(start.getUTCDate() - (dow === 0 ? 6 : dow - 1));
+      // Weeks run Monday to Friday: start on the next Monday (for a new team on a weekday, this week's Monday), end on the last Friday.
+      if (!last && dow !== 0 && dow !== 6) start.setUTCDate(start.getUTCDate() - (dow - 1));
       else if (dow !== 1) start.setUTCDate(start.getUTCDate() + ((8 - dow) % 7));
       end = new Date(start); end.setUTCDate(end.getUTCDate() + 7 * n - 3);
     } else {

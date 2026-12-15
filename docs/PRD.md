@@ -460,3 +460,4 @@ Tidak ada untuk saat ini. Pertanyaan e sampai g sudah dijawab pemilik; jawabanny
 - Jenis pekerjaan yang masih dipakai task tidak bisa dicabut dari project, supaya task lama tidak berada di project yang tidak lagi mengizinkannya.
 - Jumlah task untuk halaman Team dan Sprints dihitung oleh fungsi database `team_work_counts`, karena API hanya mengembalikan paling banyak 1000 baris, jadi jumlah tidak bisa dihitung dengan mengambil semua task.
 - Menutup sprint yang sedang aktif tidak mengubah statusnya: sprint itu tetap aktif dan jadi bawaan sampai admin mengaktifkan sprint lain.
+- Untuk tim baru tanpa sprint, sprint pertama dengan panjang dalam minggu mulai di hari Senin pekan ini bila hari ini hari kerja, dan di hari Senin berikutnya bila hari ini Sabtu atau Minggu.
