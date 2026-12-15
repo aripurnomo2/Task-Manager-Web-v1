@@ -124,6 +124,8 @@ export const updateSprint = (db: SupabaseClient, sprintId: string, input: Sprint
 
 export async function makeActive(db: SupabaseClient, sprintId: string): Promise<void> {
   const { error } = await db.rpc("set_active_sprint", { p_sprint: sprintId });
+  // The function refuses a sprint it cannot see, which for an admin means it was deleted elsewhere.
+  if (error?.code === "42501") throw new UserError(STALE);
   if (error) throw error;
 }
 
@@ -162,6 +164,8 @@ export async function addProject(db: SupabaseClient, teamId: string, name: strin
     .from("projects")
     .update({ tracks: [...existing.tracks, track] })
     .eq("id", existing.id)
+    .contains("tracks", existing.tracks)
+    .containedBy("tracks", existing.tracks)
     .select("id");
   if (error) throw error;
   if (!data?.length) throw new UserError(STALE);
@@ -169,13 +173,22 @@ export async function addProject(db: SupabaseClient, teamId: string, name: strin
 
 export async function removeProjectFromTrack(db: SupabaseClient, project: Project, track: Track): Promise<void> {
   const q = db.from("projects");
+  // Both writes match only the row as it was read (exactly these tracks), so a row another admin changed
+  // in the meantime matches nothing and the list is reported as stale.
   const { data, error } =
     project.tracks.length > 1
       ? await q
           .update({ tracks: project.tracks.filter((t) => t !== track) })
           .eq("id", project.id)
+          .contains("tracks", project.tracks)
+          .containedBy("tracks", project.tracks)
           .select("id")
-      : await q.delete().eq("id", project.id).select("id");
+      : await q
+          .delete()
+          .eq("id", project.id)
+          .contains("tracks", project.tracks)
+          .containedBy("tracks", project.tracks)
+          .select("id");
   if (error) throw error;
   if (!data?.length) throw new UserError(STALE);
 }
