@@ -89,3 +89,44 @@ export async function invite(
   if (error) throw new Error(`create_invite failed: ${error.code} ${error.message}`);
   return data as string;
 }
+
+export async function projectId(teamId: string, name: string): Promise<string> {
+  const { data, error } = await service.from("projects").select("id").eq("team_id", teamId).eq("name", name).single();
+  if (error) throw new Error(`projectId failed: ${error.code} ${error.message}`);
+  return data.id as string;
+}
+
+export async function seedProject(
+  teamId: string,
+  o: { name: string; tracks?: ("qa" | "automation")[]; active?: boolean },
+): Promise<string> {
+  const { data, error } = await service
+    .from("projects")
+    .insert({ team_id: teamId, name: o.name, tracks: o.tracks ?? ["qa"], active: o.active ?? true })
+    .select("id")
+    .single();
+  if (error) throw new Error(`seedProject failed: ${error.code} ${error.message}`);
+  return data.id as string;
+}
+
+export async function seedSprint(
+  teamId: string,
+  o: { track?: "qa" | "automation"; name: string; start: string; end: string; active?: boolean; closed?: boolean },
+): Promise<string> {
+  const { data, error } = await service
+    .from("sprints")
+    .insert({
+      team_id: teamId,
+      track: o.track ?? "qa",
+      name: o.name,
+      start_date: o.start,
+      end_date: o.end,
+      default_working_days: 20,
+      is_active: o.active ?? false,
+      closed_at: o.closed ? new Date().toISOString() : null,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(`seedSprint failed: ${error.code} ${error.message}`);
+  return data.id as string;
+}

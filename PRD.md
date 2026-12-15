@@ -140,6 +140,7 @@ Semua tabel data punya kolom `team_id`. Nama yang unik (sprint, project, kode ti
 | default_working_days | numeric | Isian awal untuk kapasitas member. Di form, terisi otomatis dari jumlah hari kerja (Senin sampai Jumat) di antara tanggal, bisa dikurangi untuk libur nasional |
 | is_active | boolean | Tepat satu sprint aktif per tim **per track** (unique partial index pada team_id, track). Sprint aktif jadi pilihan default untuk semua anggota |
 | closed_at | timestamptz, opsional | Kalau terisi, sprint terkunci: task dan kapasitasnya read-only sampai dibuka lagi |
+| capacity_month | date, dihitung | Tanggal 1 bulan yang memuat hari Senin sampai Jumat terbanyak di antara tanggal sprint (bulan yang lebih akhir kalau seri). Dihitung dari tanggal sprint, tidak diisi tangan |
 
 **team_sprint_settings** (satu baris per tim per track)
 | Kolom | Tipe | Catatan |
@@ -154,7 +155,7 @@ Semua tabel data punya kolom `team_id`. Nama yang unik (sprint, project, kode ti
 | id | uuid | |
 | team_id | fk teams | |
 | name | text, unik per tim | "Billing Portal". Daftar project tim Portament diambil dari spreadsheet saat import dan tidak ditulis di dokumen ini (di preview: `projects` di `preview/data.js`). Tim baru mulai dengan "General" dan "OffDay" (QA task), "Automation Test" dan "OffDay" (Automation) |
-| ticket_prefix | text, opsional | Awalan nomor ticket, misalnya "BILL" untuk BILL-2145. Dipakai untuk menebak project saat nomor ticket diketik. Awalan tim Portament ikut diambil saat import (di preview: `prefixes` di `preview/data.js`) |
+| ticket_prefixes | text array | Awalan nomor ticket milik project ini, boleh lebih dari satu, misalnya "BILL" untuk BILL-2145. Dipakai untuk menebak project saat nomor ticket diketik. Awalan tim Portament ikut diambil saat import (di preview: `prefixes` di `preview/data.js`) |
 | tracks | array enum (qa, automation) | Jenis kegiatan yang boleh memakai project ini |
 | active | boolean | Project yang sudah dipakai tidak bisa dihapus, hanya dinonaktifkan |
 
@@ -402,6 +403,8 @@ Tidak ada untuk saat ini. Pertanyaan e sampai g sudah dijawab pemilik; jawabanny
 - Pilihan sprint pindah dari sidebar ke kepala halaman.
 - Penguncian sprint lama diputuskan per sprint lewat tombol Close/Reopen oleh admin. Hasil import: Sprint 1 sampai 6 closed.
 - Make active tidak otomatis menutup sprint sebelumnya. Menutup adalah langkah terpisah.
+- Satu project bisa punya lebih dari satu awalan ticket (`ticket_prefixes`, array), karena data tim Portament punya project dengan dua awalan.
+- Make active berjalan lewat satu fungsi (`set_active_sprint`) yang memindahkan tanda aktif dalam satu transaksi, supaya selalu ada tepat satu sprint aktif per jenis dan tidak ada celah di antara dua perintah terpisah. Sprint pertama di sebuah jenis otomatis aktif.
 - Sidebar menjadi panel geser di layar di bawah 900px.
 - Cuti dan kapasitas diisi oleh masing-masing anggota untuk dirinya sendiri.
 - Admin hanya mengelola tim, sprint, dan project, tidak bisa mengubah pekerjaan orang lain.
