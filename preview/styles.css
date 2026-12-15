@@ -1,5 +1,5 @@
 /*
-  Direction: DESIGN.md (dial ENERGY 1 / RHYTHM 2 / MOTION 2, response-only transitions).
+  Direction: docs/DESIGN.md (dial ENERGY 1 / RHYTHM 2 / MOTION 2, response-only transitions).
   - Palette from the owner: red, blue, black. Blue is identity (current nav, links, focus, progress). Red is the single accent, used on the main action of a screen; blocked and destructive states use the same red family because they also ask for attention.
   - Black is the sidebar: the frame around the work, in both themes.
   - Status colors are signals, always paired with a text label and a shape marker.
@@ -178,7 +178,7 @@ textarea { min-height: 76px; resize: vertical; }
 }
 
 /* ---------- app layout ---------- */
-/* No logo: the mark is the letters "QA" set in the identity blue (owner's decision, DESIGN.md). */
+/* No logo: the mark is the letters "QA" set in the identity blue (owner's decision, docs/DESIGN.md). */
 .wordmark { display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 1.05rem; min-width: 0; }
 .wordmark > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wordmark-mark { color: var(--blue); font-weight: 800; letter-spacing: .02em; flex: none; }

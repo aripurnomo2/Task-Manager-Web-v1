@@ -4,14 +4,14 @@ Rencana dan preview untuk website pencatat pekerjaan tim QA per sprint, penggant
 
 ## Status
 
-Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya belum dibuat. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `PRD.md` masih draft untuk direview (revisi 6).
+Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya belum dibuat. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `docs/PRD.md` masih draft untuk direview (revisi 6).
 
 ## Isi repo
 
 | Path | Isi |
 |---|---|
-| `PRD.md` | Apa yang dibangun: pengguna dan hak akses, konsep data, halaman, rumus, migrasi dari spreadsheet, pendekatan teknis, aturan akses, dan daftar keputusan |
-| `DESIGN.md` | Arah tampilan: warna, huruf, tata letak, gerak |
+| `docs/PRD.md` | Apa yang dibangun: pengguna dan hak akses, konsep data, halaman, rumus, migrasi dari spreadsheet, pendekatan teknis, aturan akses, dan daftar keputusan |
+| `docs/DESIGN.md` | Arah tampilan: warna, huruf, tata letak, gerak |
 | `preview/` | Preview yang bisa diklik: `index.html`, `styles.css`, `app.js`, dan font di `fonts/` |
 | `supabase/` | Konfigurasi Supabase lokal (`config.jsonc`) dan migrasi database |
 | `tests/db/` | Tes Vitest yang memanggil API Supabase lokal dengan akun sungguhan |
@@ -28,7 +28,7 @@ Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RL
 - Export ke CSV dan XLSX.
 - Login dengan email dan password.
 
-Rencana teknisnya: website React (Vite + TypeScript) yang langsung memakai Supabase, dengan aturan akses di RLS. Alasannya ada di `PRD.md` bagian 9.
+Rencana teknisnya: website React (Vite + TypeScript) yang langsung memakai Supabase, dengan aturan akses di RLS. Alasannya ada di `docs/PRD.md` bagian 9.
 
 ## Persiapan
 

@@ -1,20 +1,21 @@
 # QA Task Manager
 
-A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The project is at the planning stage. The database schema (`supabase/`) and its tests (`tests/db/`) exist, but the application does not; the rest is the plan (`PRD.md`), the visual direction (`DESIGN.md`) and a clickable static preview (`preview/`).
+A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The project is at the planning stage. The database schema (`supabase/`) and its tests (`tests/db/`) exist, but the application does not; the rest is the plan (`docs/PRD.md`), the visual direction (`docs/DESIGN.md`) and a clickable static preview (`preview/`).
 
 ## Read first
 
 | File | Read it for |
 |---|---|
-| `PRD.md` | What to build. Users and access (section 4), data model (5), pages (6), formulas (7), spreadsheet migration (8), technical approach (9), access rules (10), open questions (12), decisions (13) |
-| `DESIGN.md` | Colours, type, layout, motion, and the reason behind each choice |
+| `docs/PRD.md` | What to build. Users and access (section 4), data model (5), pages (6), formulas (7), spreadsheet migration (8), technical approach (9), access rules (10), open questions (12), decisions (13) |
+| `docs/DESIGN.md` | Colours, type, layout, motion, and the reason behind each choice |
 | `README.md` | How to run the preview and the shape of `preview/data.js` |
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `PRD.md`, `DESIGN.md`, `README.md` | Project documents |
+| `README.md` | Setup, how to run, and the shape of `preview/data.js` |
+| `docs/PRD.md`, `docs/DESIGN.md` | Project documents: product requirements and visual direction |
 | `preview/index.html`, `styles.css`, `app.js` | The preview: plain HTML, CSS and JavaScript, hash routing, state in `localStorage` |
 | `preview/fonts/` | Self-hosted font and its licence |
 | `preview/data.js` | Real team data loaded as `window.QA_DATA`. Local only, ignored by git |
@@ -40,7 +41,7 @@ Tests need Docker and a running local Supabase.
 
 ## Working rules
 
-- **`PRD.md` is the source of truth for behaviour.** A change in behaviour updates the PRD in the same change, and the preview and the PRD must agree when the work is done. A decision made on the owner's behalf is recorded in section 13; a question only the owner can answer goes in section 12.
+- **`docs/PRD.md` is the source of truth for behaviour.** A change in behaviour updates the PRD in the same change, and the preview and the PRD must agree when the work is done. A decision made on the owner's behalf is recorded in section 13; a question only the owner can answer goes in section 12.
 - **The preview stays dependency-free:** no build step, no framework, no package manager. Run `node --check preview/app.js` after editing it.
 - When the shape of the data stored in `localStorage` changes, raise `STORE_KEY` in `preview/app.js` so old saved state is not loaded into new code.
 - If `preview/data.js` is missing, ask the user for it. Do not rebuild it from names that appear in the PRD.
@@ -55,6 +56,6 @@ Tests need Docker and a running local Supabase.
 
 ## Language
 
-- Project documents (`PRD.md`, `DESIGN.md`, `README.md`) are written in Indonesian.
+- Project documents (`docs/PRD.md`, `docs/DESIGN.md`, `README.md`) are written in Indonesian.
 - Text shown in the interface is English.
 - Code, identifiers, commit messages and this file are English.
