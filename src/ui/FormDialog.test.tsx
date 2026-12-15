@@ -32,6 +32,18 @@ describe("FormDialog", () => {
     expect(screen.getByLabelText("Name")).toHaveFocus();
   });
 
+  it("skips disabled fields when focusing", async () => {
+    render(
+      <FormDialog open title="T" submitLabel="Save" onSubmit={vi.fn()} onClose={vi.fn()}>
+        <fieldset disabled>
+          <input aria-label="Locked" />
+        </fieldset>
+        <input aria-label="Open field" />
+      </FormDialog>,
+    );
+    expect(screen.getByLabelText("Open field")).toHaveFocus();
+  });
+
   it("closes on Escape and returns focus to the opener", async () => {
     render(<Harness onSubmit={vi.fn()} />);
     await open();
@@ -48,7 +60,7 @@ describe("FormDialog", () => {
     expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
   });
 
-  it("submits once from the button and from Enter", async () => {
+  it("submits from the button and from Enter", async () => {
     const onSubmit = vi.fn();
     render(<Harness onSubmit={onSubmit} />);
     await open();
@@ -71,6 +83,9 @@ describe("FormDialog", () => {
     render(<Harness error="Name is taken." onSubmit={vi.fn()} />);
     await open();
     expect(screen.getByRole("alert")).toHaveTextContent("Name is taken.");
+    expect(screen.getByRole("alert")).toHaveClass("form-error");
+    // The confirm dialog rule `dialog.confirm .dialog-body p` would turn the error grey.
+    expect(screen.getByRole("dialog")).not.toHaveClass("confirm");
   });
 });
 

@@ -24,7 +24,9 @@ export function FormDialog({ open, title, submitLabel, pending, error, onSubmit,
     // Read before showModal moves focus into the dialog.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!el.open) el.showModal();
-    form.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus();
+    const fields = form.current?.querySelectorAll<HTMLElement>("input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])");
+    // A field inside a disabled fieldset is disabled too, but has no [disabled] itself.
+    Array.from(fields ?? []).find((field) => !field.matches(":disabled"))?.focus();
     return () => {
       if (el.open) el.close();
       if (opener?.isConnected) opener.focus();
@@ -40,7 +42,7 @@ export function FormDialog({ open, title, submitLabel, pending, error, onSubmit,
   return (
     <dialog
       ref={dialog}
-      className="confirm"
+      className="form-dialog"
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
