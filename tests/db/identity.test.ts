@@ -72,3 +72,11 @@ test("a removed member loses access while still signed in", async () => {
   expect(await rows(gone.client.from("teams").select("id").eq("id", team))).toEqual([]);
   expect(await rows(gone.client.from("team_members").select("id").eq("team_id", team))).toEqual([]);
 });
+
+test("an admin without an account does not count as the last admin", async () => {
+  const d = await newUser("tika"); const t = await seedTeam(d, "Team Three");
+  await seedMember(t, { name: "ghost", admin: true });
+  const own = (await rows(service.from("team_members").select("id").eq("team_id", t).eq("profile_id", d.id)))[0].id;
+  expect(await code(d.client.from("team_members").update({ is_admin: false }).eq("id", own))).toBe("23514");
+  expect(await code(d.client.from("team_members").update({ active: false }).eq("id", own))).toBe("23514");
+});

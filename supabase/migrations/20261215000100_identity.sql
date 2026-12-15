@@ -154,6 +154,8 @@ begin
     if not exists (
       select 1 from public.team_members tm
       where tm.team_id = old.team_id and tm.id <> old.id and tm.is_admin and tm.active
+        -- Through the API an admin without an account cannot manage anything, so it does not count.
+        and (auth.uid() is null or tm.profile_id is not null)
     ) then
       raise exception 'A team needs at least one admin.' using errcode = '23514';
     end if;
