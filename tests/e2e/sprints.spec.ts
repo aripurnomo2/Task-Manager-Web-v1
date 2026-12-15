@@ -93,7 +93,7 @@ test("an admin makes a sprint active, closes it, reopens it and deletes another"
 });
 
 test("a sprint that got a task after the page loaded cannot be deleted", async ({ page }) => {
-  const noErrors = watchConsole(page, ["status of 409"]);
+  const noErrors = watchConsole(page, [{ text: "status of 409", url: "/rest/v1/sprints" }]);
   const email = uniqueEmail("dina");
   await createAccount(email, "password-123", "Dina Test");
   await signInUi(page, email, "password-123");

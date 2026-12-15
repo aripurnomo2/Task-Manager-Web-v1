@@ -129,7 +129,7 @@ function TrackSection({ track, heading, newLabel, noun, empty, data, onChanged, 
   const confirm = useConfirm();
   const busy = useRef(false);
   const list = data.sprints.filter((s) => s.track === track);
-  const active = list.find((s) => s.isActive);
+  const active = list.find((s) => s.isActive && !s.closed);
   const today = localToday();
 
   /** Runs one action; after it, and after a refusal, reloads so the table shows what is true now. */
@@ -290,6 +290,7 @@ function LengthForm({ track, noun, saved, sprints, today, onSaved }: {
       setPending(false);
       return;
     }
+    setCount(String(read.count));
     markClean();
     toast(`${noun} sprint length saved: ${lengthText(read)}.`);
     lock.current = false;

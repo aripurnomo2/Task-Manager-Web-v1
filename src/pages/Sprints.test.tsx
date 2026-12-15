@@ -153,6 +153,21 @@ describe("Sprints", () => {
     expect(await screen.findByText("other page")).toBeInTheDocument();
   });
 
+  it("leaves without a prompt after saving a length typed as 03", async () => {
+    const user = userEvent.setup();
+    const router = mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    const number = within(section("QA task sprints")).getByRole("spinbutton", { name: "Number" });
+    await user.clear(number);
+    await user.type(number, "03");
+    vi.mocked(getSprintLengths).mockResolvedValue({ qa: { count: 3, unit: "months" }, automation: { count: 2, unit: "weeks" } });
+    await user.click(within(section("QA task sprints")).getByRole("button", { name: "Save length" }));
+    await screen.findByText("QA task sprint length saved: 3 months.");
+    expect(number).toHaveValue(3);
+    await router.navigate("/other");
+    expect(await screen.findByText("other page")).toBeInTheDocument();
+  });
+
   it("asks before leaving with an unsaved length", async () => {
     const user = userEvent.setup();
     const router = mount();
@@ -186,6 +201,16 @@ describe("Sprints", () => {
     await user.click(within(section("Automation sprints")).getByRole("button", { name: /Make active/ }));
     await waitFor(() => expect(makeActive).toHaveBeenCalledWith({}, "a1"));
     expect(await screen.findByText("Auto1 is now the active automation sprint.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("Make active skips the confirm when the active sprint is already closed", async () => {
+    const user = userEvent.setup();
+    vi.mocked(listSprints).mockResolvedValue(LIST.map((s) => (s.id === "s3" ? { ...s, closed: true } : s)));
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint2")).getByRole("button", { name: /Make active/ }));
+    await waitFor(() => expect(makeActive).toHaveBeenCalledWith({}, "s2"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

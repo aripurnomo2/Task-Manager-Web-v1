@@ -31,14 +31,14 @@ export async function signInUi(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
-/** Fails the test when the app logs a console error or throws. Call before navigating. `allowed` lists message texts a test provokes on purpose (the browser logs every failed request). */
-export function watchConsole(page: Page, allowed: string[] = []): () => void {
+/** Fails the test when the app logs a console error or throws. Call before navigating. `allowed` lists message texts and request URLs a test provokes on purpose (the browser logs every failed request). */
+export function watchConsole(page: Page, allowed: { text: string; url: string }[] = []): () => void {
   const problems: string[] = [];
   // The browser logs a rejected sign-in (HTTP 400 from the token endpoint) as a console error; the page already shows that to the user.
   page.on("console", (msg) => {
     if (msg.type() !== "error") return;
     const expected = msg.text().includes("status of 400") && msg.location().url.includes("/auth/v1/token");
-    if (!expected && !allowed.some((text) => msg.text().includes(text))) problems.push(msg.text());
+    if (!expected && !allowed.some((a) => msg.text().includes(a.text) && msg.location().url.includes(a.url))) problems.push(msg.text());
   });
   page.on("pageerror", (err) => problems.push(err.message));
   return () => expect(problems, "console errors").toEqual([]);
