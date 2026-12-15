@@ -141,6 +141,19 @@ describe("InviteForm", () => {
     expect(createInvite).not.toHaveBeenCalled();
   });
 
+  it("points the invalid fields at the shared error message", async () => {
+    const user = userEvent.setup();
+    mount(<InviteForm {...props} />);
+    await user.click(screen.getByRole("button", { name: "Create invite" }));
+    const alert = screen.getByRole("alert");
+    for (const name of ["Name", "Email"]) {
+      const field = screen.getByRole("textbox", { name });
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAttribute("aria-describedby", alert.id);
+    }
+    expect(alert.id).not.toBe("");
+  });
+
   it("matches a no-account name loosely: trimmed and in another letter case", async () => {
     const user = userEvent.setup();
     mount(<InviteForm {...props} />);

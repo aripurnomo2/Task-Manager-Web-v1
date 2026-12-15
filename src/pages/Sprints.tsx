@@ -321,7 +321,7 @@ function LengthForm({ track, noun, saved, sprints, today, onSaved }: {
           <input
             id={`len-${track}-number`}
             type="number" min={1} max={LENGTH_LIMITS[unit].max} step={1} inputMode="numeric"
-            aria-label="Number" aria-describedby={hintId} aria-invalid={error ? true : undefined}
+            aria-label="Number" aria-describedby={error ? `${errorId} ${hintId}` : hintId} aria-invalid={error ? true : undefined}
             value={count}
             onChange={(e) => { setCount(e.target.value); setError(""); }}
           />

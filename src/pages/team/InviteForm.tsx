@@ -92,9 +92,9 @@ export function InviteForm({ people, invites, onChanged }: Props) {
     <section className="subsection" aria-labelledby="invite-heading">
       <h3 id="invite-heading">Invite someone</h3>
       <form className="inline-form" noValidate onSubmit={submit}>
-        <TextField id="invite-name" label="Name" name="name" autoComplete="off" value={name} invalid={problems.name}
+        <TextField id="invite-name" label="Name" name="name" autoComplete="off" value={name} invalid={problems.name} alertId="invite-error"
           onChange={(e) => { setName(e.target.value); clear(); }} />
-        <TextField id="invite-email" label="Email" name="email" type="email" autoComplete="off" value={email} invalid={problems.email}
+        <TextField id="invite-email" label="Email" name="email" type="email" autoComplete="off" value={email} invalid={problems.email} alertId="invite-error"
           onChange={(e) => { setEmail(e.target.value); clear(); }} />
         <fieldset className="access-pick">
           <legend>Access</legend>
@@ -102,7 +102,7 @@ export function InviteForm({ people, invites, onChanged }: Props) {
           <label className="check"><input id="invite-member" type="checkbox" checked={isMember} onChange={(e) => { setIsMember(e.target.checked); clear(); }} /> Member</label>
         </fieldset>
         <Button type="submit" variant="blue" pending={pending}>Create invite</Button>
-        {problems.message && <p className="form-error" role="alert">{problems.message}</p>}
+        {problems.message && <p className="form-error" id="invite-error" role="alert">{problems.message}</p>}
       </form>
     </section>
   );

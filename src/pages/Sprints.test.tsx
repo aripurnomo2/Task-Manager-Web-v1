@@ -161,6 +161,9 @@ describe("Sprints", () => {
     await user.click(qa.getByRole("button", { name: "Save length" }));
     expect(qa.getByText("Enter a whole number from 1 to 12 months.")).toBeInTheDocument();
     expect(saveSprintLength).not.toHaveBeenCalled();
+    const described = (number.getAttribute("aria-describedby") ?? "").split(" ");
+    expect(described).toContain(qa.getByRole("alert").id);
+    expect(described).toContain(qa.getByText("Existing sprints keep their dates.").id);
   });
 
   it("saves a valid length, toasts, and stops warning about unsaved changes", async () => {

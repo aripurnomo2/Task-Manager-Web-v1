@@ -6,14 +6,16 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "aria-describedby"
   hint?: string;
   /** Marks the field invalid when the message is shown elsewhere. */
   invalid?: boolean;
+  /** Id of that message, so the invalid field is described by it. */
+  alertId?: string;
 };
 
-export function TextField({ label, error, hint, invalid, id, className, ...input }: FieldProps) {
+export function TextField({ label, error, hint, invalid, alertId, id, className, ...input }: FieldProps) {
   const auto = useId();
   const inputId = id ?? auto;
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
-  const describedBy = [hint ? hintId : "", error ? errorId : ""].filter(Boolean).join(" ") || undefined;
+  const describedBy = [hint ? hintId : "", error ? errorId : "", invalid && alertId ? alertId : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div className={`field${className ? ` ${className}` : ""}`}>
       <label htmlFor={inputId}>{label}</label>
