@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
-import { createAccount, shoot, signInUi, uniqueEmail, watchConsole } from "./support";
+import { createAccount, serviceClient, shoot, signInUi, uniqueEmail, watchConsole } from "./support";
 
 test("Sign in screens", async ({ page }) => {
   const noErrors = watchConsole(page);
@@ -152,5 +152,76 @@ test("Settings screens", async ({ page }) => {
   await page.getByRole("button", { name: "Change password" }).click();
   await page.getByRole("alert").filter({ hasText: "at least 8" }).waitFor();
   await shoot(page, "settings-password-error");
+  noErrors();
+});
+
+test("Team screens", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await signInUi(page, email, "password-123");
+  await page.getByLabel("Team name").fill("Billing QA");
+  await page.getByRole("button", { name: "Create team" }).click();
+  await page.getByRole("heading", { level: 1, name: "Dashboard" }).waitFor();
+  const teamId = page.url().split("/t/")[1];
+
+  // A member with an account, a member without one, and one who is invited but has not joined.
+  const ekaEmail = uniqueEmail("eka");
+  const ekaId = await createAccount(ekaEmail, "password-123", "Eka Putra");
+  const db = serviceClient();
+  const seeded = await db.from("team_members").insert([
+    { team_id: teamId, profile_id: ekaId, name: "Eka Putra", is_admin: false, is_member: true },
+    { team_id: teamId, profile_id: null, name: "Budi Santoso", is_admin: false, is_member: true },
+    { team_id: teamId, profile_id: null, name: "Citra Dewi", is_admin: false, is_member: true },
+  ]);
+  if (seeded.error) throw seeded.error;
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Team" }).click();
+  await page.getByRole("heading", { level: 1, name: "Team" }).waitFor();
+  const citra = page.getByRole("row", { name: /Citra Dewi/ });
+  await citra.getByRole("button", { name: "Link an email to Citra Dewi" }).click();
+  await page.getByRole("textbox", { name: "Email" }).fill(uniqueEmail("citra"));
+  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByText("Invite created for Citra Dewi.").waitFor();
+  await page.getByText("Invite created for Citra Dewi.").waitFor({ state: "hidden" });
+  await shoot(page, "team-admin");
+
+  await page.getByRole("button", { name: "Edit access for Dina Test" }).click();
+  await page.getByRole("checkbox", { name: "Admin" }).uncheck();
+  await page.getByRole("button", { name: "Save access" }).click();
+  await page.getByRole("alert").filter({ hasText: "needs at least one admin" }).waitFor();
+  await shoot(page, "team-access-dialog-error");
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  await page.getByRole("row", { name: /Budi Santoso/ }).getByRole("button", { name: "Link an email to Budi Santoso" }).click();
+  await page.getByRole("textbox", { name: "Email" }).fill("budi");
+  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("alert").filter({ hasText: "Enter an email address" }).waitFor();
+  await shoot(page, "team-link-dialog");
+
+  noErrors();
+});
+
+test("Team screen for a member", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const owner = uniqueEmail("dina");
+  const ownerId = await createAccount(owner, "password-123", "Dina Test");
+  const db = serviceClient();
+  const team = await db.from("teams").insert({ name: "Billing QA", created_by: ownerId }).select("id").single();
+  if (team.error) throw team.error;
+  const ekaEmail = uniqueEmail("eka");
+  const ekaId = await createAccount(ekaEmail, "password-123", "Eka Putra");
+  const seeded = await db.from("team_members").insert([
+    { team_id: team.data.id, profile_id: ownerId, name: "Dina Test", is_admin: true, is_member: true },
+    { team_id: team.data.id, profile_id: ekaId, name: "Eka Putra", is_admin: false, is_member: true },
+    { team_id: team.data.id, profile_id: null, name: "Budi Santoso", is_admin: false, is_member: true },
+  ]);
+  if (seeded.error) throw seeded.error;
+  await signInUi(page, ekaEmail, "password-123");
+  await page.waitForURL(/\/t\/|\/teams/);
+  await page.goto(`/t/${team.data.id}/team`);
+  await page.getByRole("heading", { level: 1, name: "Team" }).waitFor();
+  await page.getByText("Budi Santoso").waitFor();
+  await shoot(page, "team-member");
   noErrors();
 });
