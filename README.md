@@ -4,7 +4,7 @@ Rencana dan preview untuk website pencatat pekerjaan tim QA per sprint, penggant
 
 ## Status
 
-Tahap perencanaan. Aplikasinya belum dibuat. Repo ini berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan sebelum mulai membangun. `PRD.md` masih draft untuk direview (revisi 6).
+Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya belum dibuat. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `PRD.md` masih draft untuk direview (revisi 6).
 
 ## Isi repo
 
@@ -81,6 +81,19 @@ window.QA_DATA = {
 | `noId` | `true` kalau task di spreadsheet tidak punya nomor ticket |
 | `projects` | Opsional. Pilihan project per jenis kerja, sesuai urutan tampil. Kalau tidak ada, diambil dari project yang dipakai di `entries` |
 | `prefixes` | Opsional. Awalan nomor ticket ke nama project, untuk menebak project saat nomor ticket diketik. Kalau tidak ada, tiap awalan memakai project yang paling sering dipakai di `entries` |
+
+## Menjalankan tes database
+
+Syarat: Docker yang sedang berjalan dan Node.js. Perintahnya sama di Bash, Fish dan Zsh.
+
+```
+npm install
+npm run db:start
+npm test
+npm run db:stop
+```
+
+`npm run db:start` menyalakan Supabase lokal lewat Docker dan menerapkan migrasi. Tes memakai URL dan kunci dari `npx supabase status` saat berjalan. Untuk memulai dari database kosong, jalankan `npm run db:reset` sebelum `npm test`.
 
 ## Data dan privasi
 

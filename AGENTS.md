@@ -1,6 +1,6 @@
 # QA Task Manager
 
-A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The project is at the planning stage. There is no application code yet, only the plan (`PRD.md`), the visual direction (`DESIGN.md`) and a clickable static preview (`preview/`).
+A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The project is at the planning stage. The database schema (`supabase/`) and its tests (`tests/db/`) exist, but the application does not; the rest is the plan (`PRD.md`), the visual direction (`DESIGN.md`) and a clickable static preview (`preview/`).
 
 ## Read first
 
