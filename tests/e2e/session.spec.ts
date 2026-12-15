@@ -83,11 +83,22 @@ test("double-clicking Create team makes exactly one team", async ({ page }) => {
   const userId = await createAccount(email, "password-123", "Double Clicker");
   await signInUi(page, email, "password-123");
   await expect(page).toHaveURL(/\/teams$/);
+  let createRequests = 0;
+  page.on("request", (req) => { if (req.url().includes("/rpc/create_team")) createRequests += 1; });
   await page.getByLabel("Team name").fill("Billing QA");
   await page.getByRole("button", { name: "Create team" }).dblclick();
   await expect(page).toHaveURL(/\/t\/[0-9a-f-]{36}$/);
-  const rows = await serviceClient().from("team_members").select("team_id").eq("profile_id", userId);
-  if (rows.error) throw rows.error;
-  expect(rows.data).toHaveLength(1);
+  await page.waitForLoadState("networkidle");
+  expect(createRequests).toBe(1);
+  // Hold the count over a short window so a late second request would still be caught.
+  const db = serviceClient();
+  let max = 0;
+  for (let i = 0; i < 5; i++) {
+    const rows = await db.from("team_members").select("team_id").eq("profile_id", userId);
+    if (rows.error) throw rows.error;
+    max = Math.max(max, rows.data.length);
+    await page.waitForTimeout(100);
+  }
+  expect(max).toBe(1);
   noErrors();
 });

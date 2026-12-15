@@ -57,7 +57,7 @@ Tests need Docker and a running local Supabase. `npm test` needs the local Supab
 - When the shape of the data stored in `localStorage` changes, raise `STORE_KEY` in `preview/app.js` so old saved state is not loaded into new code.
 - If `preview/data.js` is missing, ask the user for it. Do not rebuild it from names that appear in the PRD.
 - **Verify UI by looking at it.** Serve the preview (`README.md`), then screenshot every changed page and every dialog and form, in their empty, filled and error states, at about 1440, 768 and 390 pixels wide, in light and dark themes, and read the screenshots. Checks through the DOM alone are not enough: a dialog was once reported as passing while its radio buttons were visibly stretched across the form. Check the browser console for errors from the app as well. If no browser tool is available, say that the UI was not checked visually instead of reporting it as verified.
-- The application will be React (Vite + TypeScript) on Supabase, with access control in RLS (PRD sections 9 and 10). Every RLS policy needs a test. When application code is added, add its install, run, test and lint commands to this file.
+- The app is React (Vite + TypeScript) on Supabase, with access control in RLS (PRD sections 9 and 10); its commands are listed under Commands. Every RLS policy needs a test. When a command is added or changed, update that list.
 
 ## Conventions
 
