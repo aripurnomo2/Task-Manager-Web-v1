@@ -30,18 +30,45 @@ Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RL
 
 Rencana teknisnya: website React (Vite + TypeScript) yang langsung memakai Supabase, dengan aturan akses di RLS. Alasannya ada di `PRD.md` bagian 9.
 
+## Persiapan
+
+Semua perintah di README ini sama di Bash, Fish, dan Zsh. Jalankan dari folder repo.
+
+| Untuk | Yang dibutuhkan |
+|---|---|
+| Preview | Python 3 (hanya untuk server statis) dan browser |
+| Database lokal dan tes | Node.js dan npm (repo ini dites dengan Node 26), Docker yang sedang berjalan |
+
+1. Clone repo, lalu masuk ke foldernya:
+
+   ```
+   git clone https://github.com/aripurnomo2/Task-Manager-Web-v1.git
+   cd Task-Manager-Web-v1
+   ```
+
+2. Pasang dependensi (sekali saja, dan setiap `package.json` berubah). Supabase CLI ikut terpasang di sini, jadi tidak perlu dipasang global:
+
+   ```
+   npm install
+   ```
+
+   Preview tidak membutuhkan langkah ini.
+
+Belum ada file `.env` yang perlu diisi. Tes membaca URL dan kunci Supabase lokal langsung dari `npx supabase status` saat berjalan, dan `.env.example` hanya berisi nama variabel.
+
 ## Menjalankan preview
 
 Preview adalah HTML, CSS, dan JavaScript biasa, tanpa build dan tanpa dependensi. Ia membutuhkan `preview/data.js`, yang **tidak ada di repo ini** karena berisi data asli tim. Tanpa file itu preview hanya menampilkan "Could not load sprint data".
 
 1. Taruh `data.js` di folder `preview/`. Minta ke anggota tim, atau buat sendiri dengan bentuk di bawah.
-2. Jalankan server statis dari folder repo (perintahnya sama di Bash, Fish, dan Zsh; port lain juga boleh):
+2. Jalankan server statis dari folder repo (port lain juga boleh):
 
    ```
    python3 -m http.server 8766 --bind 127.0.0.1
    ```
 
 3. Buka `http://127.0.0.1:8766/preview/`.
+4. Hentikan server dengan Ctrl+C di terminal tempat ia berjalan.
 
 Yang perlu diketahui saat mencoba:
 
@@ -86,18 +113,38 @@ window.QA_DATA = {
 | `projects` | Opsional. Pilihan project per jenis kerja, sesuai urutan tampil. Kalau tidak ada, diambil dari project yang dipakai di `entries` |
 | `prefixes` | Opsional. Awalan nomor ticket ke nama project, untuk menebak project saat nomor ticket diketik. Kalau tidak ada, tiap awalan memakai project yang paling sering dipakai di `entries` |
 
-## Menjalankan tes database
+## Menjalankan database lokal dan tes
 
-Syarat: Docker yang sedang berjalan dan Node.js. Perintahnya sama di Bash, Fish dan Zsh.
+Database lokal adalah Supabase lengkap (Postgres, Auth, API) yang berjalan di Docker, dengan semua migrasi di `supabase/migrations/`. Tidak ada yang terhubung ke Supabase di internet.
+
+| Perintah | Yang terjadi |
+|---|---|
+| `npm run db:start` | Menyalakan Supabase lokal dan menerapkan migrasi. Pertama kali bisa beberapa menit karena image Docker diunduh |
+| `npm test` | Menjalankan semua tes database (Vitest). Supabase lokal harus sudah menyala |
+| `npm run db:reset` | Menghapus isi database lokal lalu membangunnya ulang dari migrasi. Jalankan setelah menambah atau mengubah migrasi |
+| `npm run db:stop` | Mematikan Supabase lokal. Datanya tetap tersimpan sampai `db:reset` berikutnya |
+| `npx supabase status` | Menampilkan alamat dan kunci Supabase lokal |
+
+Urutan biasa:
 
 ```
-npm install
 npm run db:start
 npm test
 npm run db:stop
 ```
 
-`npm run db:start` menyalakan Supabase lokal lewat Docker dan menerapkan migrasi. Tes memakai URL dan kunci dari `npx supabase status` saat berjalan. Untuk memulai dari database kosong, jalankan `npm run db:reset` sebelum `npm test`.
+Saat Supabase lokal menyala, isi tabelnya bisa dilihat di Supabase Studio: `http://127.0.0.1:54323`. API-nya ada di `http://127.0.0.1:54321`.
+
+Setiap tes membuat akun dan tim sendiri dengan alamat `@example.com`, jadi tes bisa dijalankan berulang kali tanpa reset. Data tes itu menumpuk di database lokal; `npm run db:reset` membersihkannya.
+
+### Kalau ada masalah
+
+| Gejala | Penyebab dan jalan keluar |
+|---|---|
+| `Local Supabase is not running. Run npm run db:start.` | Supabase lokal belum menyala, atau baru sebagian. Jalankan `npm run db:start`, lalu ulangi `npm test` |
+| `db:start` gagal karena Docker | Docker belum berjalan. Nyalakan Docker, lalu ulangi |
+| `db:start` gagal karena port sudah dipakai | Port 54321 sampai 54327 dipakai program lain, misalnya Supabase lokal dari project lain. Matikan program itu dulu |
+| Tes gagal setelah menarik migrasi baru | Database lokal masih memakai skema lama. Jalankan `npm run db:reset` |
 
 ## Data dan privasi
 
