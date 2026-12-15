@@ -51,6 +51,15 @@ describe("people module", () => {
     await expect(removeMember(a.client, "00000000-0000-0000-0000-000000000000")).rejects.toThrow(new UserError(STALE));
   });
 
+  it("refuses to take Admin from the last admin with 23514, not the stale message", async () => {
+    const a = await newUser("la");
+    const team = await seedTeam(a);
+    const me = (await listPeople(a.client, team))[0];
+    const err = await setAccess(a.client, me.memberId, { isAdmin: false, isMember: true }).catch((e) => e);
+    expect(err).not.toBeInstanceOf(UserError);
+    expect(err.code).toBe("23514");
+  });
+
   it("creates, lists newest first, and cancels invites", async () => {
     const a = await newUser("iv");
     const team = await seedTeam(a);

@@ -1,6 +1,6 @@
 // tests/db/team-pages.test.ts
 import { beforeAll, expect, test } from "vitest";
-import { anonClient, code, invite, rows, seedEntry, seedMember, seedProject, service, world, type World } from "./helpers";
+import { anonClient, code, uniqueEmail, invite, rows, seedEntry, seedMember, seedProject, service, world, type World } from "./helpers";
 
 let w: World;
 beforeAll(async () => { w = await world(); });
@@ -53,7 +53,7 @@ test("an active member still cannot be invited, and an inactive row with a membe
 
 test("an active account accepting an invite is already_member", async () => {
   const x = await world();
-  const c = await invite(x.a, x.team, { name: "Dewi", email: "someone-else@example.com" });
+  const c = await invite(x.a, x.team, { name: "Dewi", email: uniqueEmail("someone-else") });
   await service.from("team_invites").update({ email: x.b.email }).eq("code", c);
   expect((await x.b.client.rpc("accept_invite", { p_code: c })).data).toBe("already_member");
 });
@@ -61,21 +61,22 @@ test("an active account accepting an invite is already_member", async () => {
 test("removing a member cancels their Link email invite", async () => {
   const x = await world();
   const noAcc = await seedMember(x.team, { name: "Nama Saja" });
-  await invite(x.a, x.team, { name: "Nama Saja", email: "nama-saja@example.com", memberId: noAcc });
+  await invite(x.a, x.team, { name: "Nama Saja", email: uniqueEmail("nama-saja"), memberId: noAcc });
   const other = await seedMember(x.team, { name: "Lain" });
-  await invite(x.a, x.team, { name: "Lain", email: "lain@example.com", memberId: other });
-  await invite(x.a, x.team, { name: "Plain", email: "plain@example.com" });
+  await invite(x.a, x.team, { name: "Lain", email: uniqueEmail("lain"), memberId: other });
+  const plain = uniqueEmail("plain");
+  await invite(x.a, x.team, { name: "Plain", email: plain });
   expect(await rows(service.from("team_invites").select("email").eq("member_id", noAcc))).toHaveLength(1);
   expect(await code(x.a.client.from("team_members").update({ active: false }).eq("id", noAcc))).toBeNull();
   expect(await rows(service.from("team_invites").select("email").eq("member_id", noAcc))).toEqual([]);
   expect(await rows(service.from("team_invites").select("email").eq("member_id", other))).toHaveLength(1);
-  expect(await rows(service.from("team_invites").select("email").eq("email", "plain@example.com"))).toHaveLength(1);
+  expect(await rows(service.from("team_invites").select("email").eq("email", plain))).toHaveLength(1);
 });
 
 test("a Link email invite cannot be made for a removed member", async () => {
   const x = await world();
   const noAcc = await seedMember(x.team, { name: "Sudah Keluar", active: false });
-  await expect(invite(x.a, x.team, { name: "Sudah Keluar", email: "gone@example.com", memberId: noAcc })).rejects.toThrow(/23514/);
+  await expect(invite(x.a, x.team, { name: "Sudah Keluar", email: uniqueEmail("gone"), memberId: noAcc })).rejects.toThrow(/23514/);
 });
 
 test("the OffDay project cannot be removed, but deleting the team still works", async () => {

@@ -67,7 +67,7 @@ export async function getSprintLengths(db: SupabaseClient, teamId: string): Prom
     .eq("team_id", teamId);
   if (error) throw error;
   const out: Record<Track, SprintLength> = {
-    qa: { count: 1, unit: "weeks" },
+    qa: { count: 1, unit: "months" },
     automation: { count: 1, unit: "weeks" },
   };
   for (const r of data ?? []) out[r.track as Track] = { count: r.length_count, unit: r.length_unit as LengthUnit };

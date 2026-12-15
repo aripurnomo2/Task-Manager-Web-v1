@@ -4,7 +4,7 @@ import {
   addProject, closeSprint, createSprint, deleteSprint, getSprintLengths, listProjects, listSprints,
   makeActive, removeProjectFromTrack, reopenSprint, saveSprintLength, updateSprint, workCounts,
 } from "../../src/lib/planning";
-import { draft, newUser, seedEntry, seedProject, seedSprint, seedTeam, seedTicket, world } from "./helpers";
+import { draft, newUser, seedEntry, seedProject, seedSprint, seedTeam, seedTicket, service, world } from "./helpers";
 
 const STALE = "This was changed by someone else. Reload the page and try again.";
 
@@ -56,13 +56,28 @@ describe("planning module", () => {
     for (const call of calls) await expect(call()).rejects.toThrow(new UserError(STALE));
   });
 
-  it("saves sprint lengths with an upsert and keeps the seeded default for the other track", async () => {
+  it("starts with the seeded lengths, then saves and updates a length", async () => {
     const { a, id } = await team();
+    expect(await getSprintLengths(a.client, id)).toEqual({
+      qa: { count: 1, unit: "months" },
+      automation: { count: 1, unit: "weeks" },
+    });
     await saveSprintLength(a.client, id, "qa", { count: 2, unit: "weeks" });
     await saveSprintLength(a.client, id, "qa", { count: 3, unit: "weeks" });
     const lengths = await getSprintLengths(a.client, id);
     expect(lengths.qa).toEqual({ count: 3, unit: "weeks" });
     expect(lengths.automation).toEqual({ count: 1, unit: "weeks" });
+  });
+
+  it("falls back to the defaults and inserts when a length row is missing", async () => {
+    const { a, id } = await team();
+    await service.from("team_sprint_settings").delete().eq("team_id", id);
+    expect(await getSprintLengths(a.client, id)).toEqual({
+      qa: { count: 1, unit: "months" },
+      automation: { count: 1, unit: "weeks" },
+    });
+    await saveSprintLength(a.client, id, "automation", { count: 2, unit: "weeks" });
+    expect((await getSprintLengths(a.client, id)).automation).toEqual({ count: 2, unit: "weeks" });
   });
 
   it("lists projects sorted ignoring case", async () => {
