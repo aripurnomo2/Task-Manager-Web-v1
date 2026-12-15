@@ -15,6 +15,11 @@ describe("friendlyError", () => {
   it("maps 23505", () => {
     expect(friendlyError({ code: "23505", message: "duplicate key value" })).toBe("This already exists.");
   });
+  it("maps 23503", () => {
+    expect(friendlyError({ code: "23503", message: "violates foreign key constraint" })).toBe(
+      "This is still in use, so it cannot be removed.",
+    );
+  });
   it("maps a fetch TypeError", () => {
     expect(friendlyError(new TypeError("fetch failed"))).toBe(
       "Could not reach the server. Check your connection and try again.",
