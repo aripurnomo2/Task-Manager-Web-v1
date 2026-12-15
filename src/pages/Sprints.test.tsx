@@ -97,6 +97,32 @@ describe("Sprints", () => {
     expect(within(dialog).getByLabelText("Start date")).toHaveValue("2020-02-01");
   });
 
+  it("closes the Edit dialog with the stale message when the sprint is gone after the refresh", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateSprint).mockRejectedValue(new UserError("This was changed by someone else. Reload the page and try again."));
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint3")).getByRole("button", { name: "Edit Sprint3" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Sprint3" });
+    vi.mocked(listSprints).mockResolvedValue(LIST.filter((s) => s.id !== "s3"));
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("This was changed by someone else. Reload the page and try again.")).toBeInTheDocument();
+    expect(within(section("QA task sprints")).queryByText("Sprint3")).not.toBeInTheDocument();
+  });
+
+  it("keeps the Edit dialog open when the sprint is still there after a stale refusal", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateSprint).mockRejectedValue(new UserError("This was changed by someone else. Reload the page and try again."));
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint3")).getByRole("button", { name: "Edit Sprint3" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Sprint3" });
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("This was changed by someone else.");
+    expect(screen.getByRole("dialog", { name: "Edit Sprint3" })).toBeInTheDocument();
+  });
+
   it("tells a member that only admins manage sprints, and loads nothing", async () => {
     mount(false);
     expect(await screen.findByText("Only team admins manage sprints")).toBeInTheDocument();

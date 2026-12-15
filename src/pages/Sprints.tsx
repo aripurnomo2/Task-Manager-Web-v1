@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { friendlyError } from "../lib/errors";
+import { STALE } from "../lib/people";
 import {
   closeSprint, deleteSprint, getSprintLengths, listSprints, makeActive, reopenSprint, saveSprintLength, workCounts,
   type Sprint, type Track,
@@ -77,6 +78,20 @@ export function Sprints() {
     }
   }, [fetchAll, toast]);
 
+  // After a stale refusal: reload, and if the sprint being edited is gone, close the dialog (it could never save).
+  const onDialogStale = async () => {
+    try {
+      const fresh = await fetchAll();
+      setData(fresh);
+      if (dialog?.sprint && !fresh.sprints.some((s) => s.id === dialog.sprint?.id)) {
+        setDialog(null);
+        toast(STALE);
+      }
+    } catch (e) {
+      toast(friendlyError(e));
+    }
+  };
+
   const header = (
     <PageHeader
       crumbs={[{ label: team.name, to: `/t/${team.id}` }, { label: "Sprints" }]}
@@ -116,7 +131,7 @@ export function Sprints() {
               length={data.lengths[dialog.track]}
               onDone={async () => { setDialog(null); await refresh(); }}
               onClose={() => setDialog(null)}
-              onStale={refresh}
+              onStale={onDialogStale}
             />
           )}
         </>
