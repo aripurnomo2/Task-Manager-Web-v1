@@ -62,9 +62,20 @@ test("removing a member cancels their Link email invite", async () => {
   const x = await world();
   const noAcc = await seedMember(x.team, { name: "Nama Saja" });
   await invite(x.a, x.team, { name: "Nama Saja", email: "nama-saja@example.com", memberId: noAcc });
+  const other = await seedMember(x.team, { name: "Lain" });
+  await invite(x.a, x.team, { name: "Lain", email: "lain@example.com", memberId: other });
+  await invite(x.a, x.team, { name: "Plain", email: "plain@example.com" });
   expect(await rows(service.from("team_invites").select("email").eq("member_id", noAcc))).toHaveLength(1);
   expect(await code(x.a.client.from("team_members").update({ active: false }).eq("id", noAcc))).toBeNull();
   expect(await rows(service.from("team_invites").select("email").eq("member_id", noAcc))).toEqual([]);
+  expect(await rows(service.from("team_invites").select("email").eq("member_id", other))).toHaveLength(1);
+  expect(await rows(service.from("team_invites").select("email").eq("email", "plain@example.com"))).toHaveLength(1);
+});
+
+test("a Link email invite cannot be made for a removed member", async () => {
+  const x = await world();
+  const noAcc = await seedMember(x.team, { name: "Sudah Keluar", active: false });
+  await expect(invite(x.a, x.team, { name: "Sudah Keluar", email: "gone@example.com", memberId: noAcc })).rejects.toThrow(/23514/);
 });
 
 test("the OffDay project cannot be removed, but deleting the team still works", async () => {
@@ -86,9 +97,16 @@ test("the OffDay project must keep both types of work", async () => {
 
 test("the OffDay rules match the name in any letter case", async () => {
   const x = await world();
-  await service.from("projects").update({ name: "offday" }).eq("id", x.offDay);
-  expect(await code(x.a.client.from("projects").delete().eq("id", x.offDay))).toBe("23514");
-  expect(await code(x.a.client.from("projects").update({ tracks: ["automation"] }).eq("id", x.offDay))).toBe("23514");
+  // A team made directly has no seeded OffDay, so a lower-case variant can exist.
+  const t = await rows(service.from("teams").insert({ name: "Case Team" }).select("id"));
+  const team = t[0].id as string;
+  await seedMember(team, { user: x.a, name: "Dina", admin: true });
+  const p = await seedProject(team, { name: "offday", tracks: ["qa", "automation"] });
+  const del = await x.a.client.from("projects").delete().eq("id", p);
+  expect(del.error?.message).toBe("The OffDay project cannot be removed.");
+  const upd = await x.a.client.from("projects").update({ tracks: ["automation"] }).eq("id", p);
+  expect(upd.error?.message).toBe("The OffDay project is used for both QA tasks and automation.");
+  expect(await rows(service.from("projects").select("id").eq("id", p))).toHaveLength(1);
 });
 
 test("a type of work still used by a task cannot be taken off a project", async () => {

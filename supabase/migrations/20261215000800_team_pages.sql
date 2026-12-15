@@ -57,7 +57,7 @@ begin
   if p_member is not null then
     select tm.is_admin, tm.is_member into v_admin, v_member
     from public.team_members tm
-    where tm.id = p_member and tm.team_id = p_team and tm.profile_id is null;
+    where tm.id = p_member and tm.team_id = p_team and tm.profile_id is null and tm.active;
     if not found then
       raise exception 'The member must be in this team and have no account yet.' using errcode = '23514';
     end if;
@@ -194,7 +194,7 @@ as $$
 begin
   if exists (
     select 1 from public.work_entries w
-    where w.project_id = old.id and w.track = any (old.tracks) and not (w.track = any (new.tracks))
+    where w.project_id = old.id and not (w.track = any (new.tracks))
   ) then
     raise exception 'This project still has tasks for that type of work.' using errcode = '23514';
   end if;
