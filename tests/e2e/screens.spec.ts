@@ -299,6 +299,16 @@ test("Sprints screens", async ({ page }) => {
   await qa.getByRole("button", { name: "Save length" }).click();
   await page.getByText("QA task sprint length saved: 1 month.").waitFor();
 
+  await page.getByRole("button", { name: "New QA task sprint" }).click();
+  const dialog = page.getByRole("dialog", { name: "New QA task sprint" });
+  await dialog.getByLabel("Name").waitFor();
+  await shoot(page, "sprint-dialog-new");
+  await dialog.getByLabel("Name").fill("Sprint2");
+  await dialog.getByLabel("End date").fill("2020-01-01");
+  await dialog.getByRole("button", { name: "Create sprint" }).click();
+  await dialog.getByRole("alert").waitFor();
+  await shoot(page, "sprint-dialog-error");
+
   noErrors();
 });
 

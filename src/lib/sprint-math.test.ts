@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  capacityMonth,
   fmtDate,
   fmtRange,
   lengthHint,
@@ -137,5 +138,17 @@ describe("localToday", () => {
   it("uses the local calendar date, not the UTC one", () => {
     expect(localToday(new Date(2026, 11, 31, 23, 30))).toBe("2026-12-31");
     expect(localToday(new Date(2026, 0, 5, 0, 10))).toBe("2026-01-05");
+  });
+});
+
+describe("capacityMonth", () => {
+  it.each([
+    ["inside one month", "2026-12-01", "2026-12-31", "2026-12-01"],
+    ["the month with more weekdays", "2026-11-23", "2026-12-11", "2026-12-01"],
+    ["a tie goes to the later month", "2026-11-30", "2026-12-01", "2026-12-01"],
+    ["across the year end", "2026-12-28", "2027-01-15", "2027-01-01"],
+    ["only a weekend: the start month", "2026-12-05", "2026-12-06", "2026-12-01"],
+  ])("%s", (_name, start, end, expected) => {
+    expect(capacityMonth(start, end)).toBe(expected);
   });
 });

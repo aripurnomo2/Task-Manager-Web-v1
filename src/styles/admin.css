@@ -66,3 +66,12 @@ dialog.form-dialog { width: min(520px, calc(100vw - 24px)); }
 .sprint-section .cadence-form { margin-bottom: 14px; }
 .sprint-section > p.muted { margin: 0; }
 .sprint-section + .section-note { margin-top: 14px; }
+
+/* Sprint dialog: four columns, dates side by side; one column on narrow screens so native date inputs never overflow. */
+.form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.form-grid .span-2 { grid-column: span 2; }
+.form-grid .span-4 { grid-column: 1 / -1; }
+.form-grid input { width: 100%; min-width: 0; }
+@media (max-width: 560px) {
+  .form-grid .span-2 { grid-column: 1 / -1; }
+}

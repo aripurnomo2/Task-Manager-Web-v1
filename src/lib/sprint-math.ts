@@ -43,6 +43,20 @@ export function weekdaysBetween(start: string, end: string): number {
   return n;
 }
 
+/** First day of the month holding most Monday to Friday days of the range; the later month on a tie. Mirrors the database's sprint_capacity_month. */
+export function capacityMonth(start: string, end: string): string {
+  const counts = new Map<string, number>();
+  for (const d = parseISO(start), last = parseISO(end); d <= last; addDays(d, 1)) {
+    if (isWeekend(d)) continue;
+    const key = `${toISO(d).slice(0, 7)}-01`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  let best = `${start.slice(0, 7)}-01`;
+  let top = 0;
+  for (const [month, n] of counts) if (n > top || (n === top && month > best)) { best = month; top = n; }
+  return best;
+}
+
 export function readLength(raw: string, unit: LengthUnit): SprintLength | { error: string } {
   const { many, max } = LENGTH_LIMITS[unit];
   const text = raw.trim();

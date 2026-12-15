@@ -17,6 +17,7 @@ import { StateView } from "../ui/StateView";
 import { useToast } from "../ui/Toast";
 import { useDocumentTitle } from "../ui/useDocumentTitle";
 import { useUnsavedChanges } from "../ui/unsaved";
+import { SprintDialog } from "./SprintDialog";
 
 type Counts = Map<string, { total: number; notDone: number }>;
 type Data = { sprints: Sprint[]; lengths: Record<Track, SprintLength>; counts: Counts };
@@ -29,19 +30,20 @@ const UNITS: LengthUnit[] = ["days", "weeks", "months"];
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 type Handlers = {
-  /** Task 8 plugs the sprint dialog in here: open it empty for a new sprint of this type. */
-  onNew?: (track: Track) => void;
-  /** Task 8 plugs the sprint dialog in here: open it filled with this sprint. */
-  onEdit?: (sprint: Sprint) => void;
+  onNew: (track: Track) => void;
+  onEdit: (sprint: Sprint) => void;
 };
 
-export function Sprints(handlers: Handlers) {
+type DialogState = { track: Track; sprint: Sprint | null };
+
+export function Sprints() {
   const { team } = useTeam();
   const toast = useToast();
   useDocumentTitle(`Sprints - ${team.name} - QA Task Manager`);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [dialog, setDialog] = useState<DialogState | null>(null);
 
   const fetchAll = useCallback(async (): Promise<Data> => {
     const [sprints, lengths, work] = await Promise.all([
@@ -101,9 +103,22 @@ export function Sprints(handlers: Handlers) {
       {data ? (
         <>
           {TRACKS.map((t) => (
-            <TrackSection key={t.track} {...t} data={data} onChanged={refresh} {...handlers} />
+            <TrackSection key={t.track} {...t} data={data} onChanged={refresh}
+              onNew={(track) => setDialog({ track, sprint: null })} onEdit={(sprint) => setDialog({ track: sprint.track, sprint })} />
           ))}
           <p className="section-note">Active is the sprint everyone sees first. Closed sprints are read only until reopened.</p>
+          {dialog && (
+            <SprintDialog
+              key={dialog.sprint?.id ?? `new-${dialog.track}`}
+              track={dialog.track}
+              sprint={dialog.sprint}
+              sprints={data.sprints.filter((s) => s.track === dialog.track)}
+              length={data.lengths[dialog.track]}
+              onDone={async () => { setDialog(null); await refresh(); }}
+              onClose={() => setDialog(null)}
+              onStale={refresh}
+            />
+          )}
         </>
       ) : error ? (
         <StateView state="error" message={error} onRetry={() => { setError(null); setAttempt((n) => n + 1); }} />
@@ -192,7 +207,7 @@ function TrackSection({ track, heading, newLabel, noun, empty, data, onChanged, 
     <section className="section sprint-section" aria-labelledby={`${track}-sprints-heading`}>
       <div className="section-head">
         <h2 id={`${track}-sprints-heading`}>{heading}</h2>
-        <Button variant="blue" onClick={() => onNew?.(track)}>{newLabel}</Button>
+        <Button variant="blue" onClick={() => onNew(track)}>{newLabel}</Button>
       </div>
       <LengthForm track={track} noun={noun} saved={data.lengths[track]} sprints={list} today={today} onSaved={onChanged} />
       {list.length === 0 ? (
@@ -224,7 +239,7 @@ function TrackSection({ track, heading, newLabel, noun, empty, data, onChanged, 
                     <td data-label="Capacity month">{monthLabel(s.capacityMonth)}</td>
                     <td data-label="">
                       <div className="row-actions">
-                        {!s.closed && <Button small onClick={() => onEdit?.(s)} aria-label={`Edit ${s.name}`}>Edit</Button>}
+                        {!s.closed && <Button small onClick={() => onEdit(s)} aria-label={`Edit ${s.name}`}>Edit</Button>}
                         {!s.closed && !s.isActive && <Button small onClick={() => void activate(s)} aria-label={`Make active ${s.name}`}>Make active</Button>}
                         {!s.closed && <Button small onClick={() => void close(s)} aria-label={`Close ${s.name}`}>Close</Button>}
                         {s.closed && <Button small onClick={() => void reopen(s)} aria-label={`Reopen ${s.name}`}>Reopen</Button>}

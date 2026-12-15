@@ -13,11 +13,13 @@ vi.mock("../lib/planning", () => ({
   reopenSprint: vi.fn(),
   deleteSprint: vi.fn(),
   workCounts: vi.fn(),
+  createSprint: vi.fn(),
+  updateSprint: vi.fn(),
 }));
 
 import { UserError } from "../lib/errors";
 import {
-  closeSprint, deleteSprint, getSprintLengths, listSprints, makeActive, reopenSprint, saveSprintLength, workCounts,
+  closeSprint, createSprint, updateSprint, deleteSprint, getSprintLengths, listSprints, makeActive, reopenSprint, saveSprintLength, workCounts,
   type Sprint,
 } from "../lib/planning";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
@@ -70,6 +72,31 @@ beforeEach(() => {
 });
 
 describe("Sprints", () => {
+  it("New opens the sprint dialog, saves, closes it and reloads the list", async () => {
+    const user = userEvent.setup();
+    vi.mocked(createSprint).mockResolvedValue("n1");
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(screen.getByRole("button", { name: "New QA task sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "New QA task sprint" });
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("Sprint4");
+    await user.click(within(dialog).getByRole("button", { name: "Create sprint" }));
+    expect(await screen.findByText("Sprint created: Sprint4.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(listSprints).toHaveBeenCalledTimes(2);
+  });
+
+  it("Edit opens the dialog with the sprint's values", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateSprint).mockResolvedValue(undefined);
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint2")).getByRole("button", { name: "Edit Sprint2" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Sprint2" });
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("Sprint2");
+    expect(within(dialog).getByLabelText("Start date")).toHaveValue("2020-02-01");
+  });
+
   it("tells a member that only admins manage sprints, and loads nothing", async () => {
     mount(false);
     expect(await screen.findByText("Only team admins manage sprints")).toBeInTheDocument();

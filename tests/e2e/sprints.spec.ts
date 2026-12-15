@@ -123,3 +123,28 @@ test("a sprint that got a task after the page loaded cannot be deleted", async (
   await expect(row("Sprint2")).toContainText("1");
   noErrors();
 });
+
+test("a new team creates its first QA task sprint from the defaults, then renames it", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await openSprints(page, email);
+  const row = (name: string) => page.getByRole("row", { name: new RegExp(name) });
+
+  await page.getByRole("button", { name: "New QA task sprint" }).click();
+  const dialog = page.getByRole("dialog", { name: "New QA task sprint" });
+  await expect(dialog.getByLabel("Name")).toHaveValue("Sprint1");
+  await expect(dialog.getByLabel("Name")).toBeFocused();
+  await dialog.getByRole("button", { name: "Create sprint" }).click();
+  await expect(page.getByText("Sprint created: Sprint1.")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(row("Sprint1")).toContainText("Active");
+
+  await row("Sprint1").getByRole("button", { name: "Edit Sprint1" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit Sprint1" });
+  await edit.getByLabel("Name").fill("Release 1");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved: Release 1.")).toBeVisible();
+  await expect(row("Release 1")).toContainText("Active");
+  noErrors();
+});
