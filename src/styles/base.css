@@ -56,7 +56,8 @@ textarea { min-height: 76px; resize: vertical; }
 .btn-block { width: 100%; }
 .link-btn { font: inherit; color: var(--blue); background: none; border: 0; padding: 0; min-height: 44px; text-decoration: underline; text-underline-offset: 2px; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field > span { font-weight: 600; font-size: 14px; }
+/* First span only: the label in preview markup. Hint and error spans keep their own styles. */
+.field > span:first-child { font-weight: 600; font-size: 14px; }
 .hint { color: var(--muted); font-size: 13px; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
 

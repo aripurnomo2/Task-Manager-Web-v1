@@ -60,14 +60,20 @@ function useRegistry(): Registry {
   return registry;
 }
 
-/** Call with true while the page has unsaved changes. */
-export function useUnsavedChanges(dirty: boolean): void {
+/**
+ * Call with true while the page has unsaved changes. The returned markClean() clears this hook's
+ * flag at once, so `await save(); markClean(); navigate(...)` does not ask; the next render with
+ * dirty=true registers it again.
+ */
+export function useUnsavedChanges(dirty: boolean): () => void {
   const { setDirty } = useRegistry();
   const id = useId();
+  // Every render, so a flag cleared by markClean() comes back when the page is dirty again.
   useEffect(() => {
     setDirty(id, dirty);
-    return () => setDirty(id, false);
-  }, [dirty, id, setDirty]);
+  });
+  useEffect(() => () => setDirty(id, false), [id, setDirty]);
+  return useCallback(() => setDirty(id, false), [id, setDirty]);
 }
 
 /** Resolves true at once when nothing is dirty, otherwise asks whether to discard. */

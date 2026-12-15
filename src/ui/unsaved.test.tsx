@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, Outlet, RouterProvider, createMemoryRouter } from "react-router";
+import { useState } from "react";
+import { Link, Outlet, RouterProvider, createMemoryRouter, useNavigate } from "react-router";
 import { describe, expect, it } from "vitest";
 import { ConfirmProvider } from "./ConfirmDialog";
 import { UnsavedProvider, useDiscardGuard, useUnsavedChanges } from "./unsaved";
@@ -83,5 +84,60 @@ describe("useDiscardGuard", () => {
     expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(document.title).toBe("stay");
+  });
+});
+
+function SaveThenLeave() {
+  const navigate = useNavigate();
+  const markClean = useUnsavedChanges(true);
+  return <button onClick={() => { markClean(); void navigate("/other"); }}>Save</button>;
+}
+
+function Two() {
+  useUnsavedChanges(true);
+  const markClean = useUnsavedChanges(true);
+  return <button onClick={() => { markClean(); }}>Clean one</button>;
+}
+
+function Toggle() {
+  const [show, setShow] = useState(true);
+  return (
+    <>
+      <Link to="/other">Go other</Link>
+      <button onClick={() => setShow(false)}>Remove form</button>
+      {show && <Form dirty />}
+    </>
+  );
+}
+
+function mountPage(element: React.ReactNode) {
+  const router = createMemoryRouter(
+    [{ element: <Layout />, children: [{ path: "/", element }, { path: "/other", element: <p>Other page</p> }] }],
+    { initialEntries: ["/"] },
+  );
+  render(<ConfirmProvider><RouterProvider router={router} /></ConfirmProvider>);
+}
+
+describe("markClean", () => {
+  it("lets a handler clear the guard and navigate in the same tick", async () => {
+    mountPage(<SaveThenLeave />);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Other page")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("stops blocking once a dirty component unmounts", async () => {
+    mountPage(<Toggle />);
+    await userEvent.click(screen.getByRole("button", { name: "Remove form" }));
+    await userEvent.click(screen.getByRole("link", { name: "Go other" }));
+    expect(await screen.findByText("Other page")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("still blocks while another hook is dirty", async () => {
+    mountPage(<><Two /><Link to="/other">Go other</Link></>);
+    await userEvent.click(screen.getByRole("button", { name: "Clean one" }));
+    await userEvent.click(screen.getByRole("link", { name: "Go other" }));
+    expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
   });
 });
