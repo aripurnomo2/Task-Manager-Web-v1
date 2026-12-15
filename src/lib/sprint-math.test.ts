@@ -3,6 +3,7 @@ import {
   fmtDate,
   fmtRange,
   lengthHint,
+  localToday,
   lengthText,
   monthLabel,
   nextSprint,
@@ -129,5 +130,12 @@ describe("sprintStatus", () => {
     expect(sprintStatus({ closed: false, isActive: true, startDate: "2027-01-01" }, today)).toBe("Active");
     expect(sprintStatus({ closed: false, isActive: false, startDate: "2027-01-01" }, today)).toBe("Upcoming");
     expect(sprintStatus({ closed: false, isActive: false, startDate: today }, today)).toBe("Open");
+  });
+});
+
+describe("localToday", () => {
+  it("uses the local calendar date, not the UTC one", () => {
+    expect(localToday(new Date(2026, 11, 31, 23, 30))).toBe("2026-12-31");
+    expect(localToday(new Date(2026, 0, 5, 0, 10))).toBe("2026-01-05");
   });
 });

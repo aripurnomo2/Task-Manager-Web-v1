@@ -10,6 +10,7 @@ import { CreateAccount } from "./pages/CreateAccount";
 import { JoinLink } from "./pages/JoinLink";
 import { NotFound } from "./pages/NotFound";
 import { Settings } from "./pages/Settings";
+import { Sprints } from "./pages/Sprints";
 import { Team } from "./pages/Team";
 import { SignIn } from "./pages/SignIn";
 import { Placeholder } from "./pages/Placeholder";
@@ -57,7 +58,7 @@ export const router = createBrowserRouter([
           { path: "automation", element: <Placeholder title="Automation" /> },
           { path: "capacity", element: <Placeholder title="Capacity" /> },
           { path: "export", element: <Placeholder title="Export" /> },
-          { path: "sprints", element: <Placeholder title="Sprints" /> },
+          { path: "sprints", element: <Sprints /> },
           { path: "team", element: <Team /> },
           { path: "settings", element: <Settings /> },
         ],

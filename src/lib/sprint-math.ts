@@ -146,3 +146,9 @@ export function sprintStatus(
   if (s.isActive) return "Active";
   return s.startDate > today ? "Upcoming" : "Open";
 }
+
+/** The browser's local date as "YYYY-MM-DD" (toISOString would give the UTC date). */
+export function localToday(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

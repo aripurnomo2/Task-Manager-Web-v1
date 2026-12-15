@@ -1,0 +1,276 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../lib/supabase", () => ({ supabase: {} }));
+vi.mock("../lib/planning", () => ({
+  listSprints: vi.fn(),
+  getSprintLengths: vi.fn(),
+  saveSprintLength: vi.fn(),
+  makeActive: vi.fn(),
+  closeSprint: vi.fn(),
+  reopenSprint: vi.fn(),
+  deleteSprint: vi.fn(),
+  workCounts: vi.fn(),
+}));
+
+import { UserError } from "../lib/errors";
+import {
+  closeSprint, deleteSprint, getSprintLengths, listSprints, makeActive, reopenSprint, saveSprintLength, workCounts,
+  type Sprint,
+} from "../lib/planning";
+import { TeamContext, type TeamValue } from "../team/TeamContext";
+import { ConfirmProvider } from "../ui/ConfirmDialog";
+import { ToastProvider } from "../ui/Toast";
+import { UnsavedProvider } from "../ui/unsaved";
+import { Sprints } from "./Sprints";
+
+const PROFILE = { id: "u1", displayName: "Dina Test", email: "dina@example.com" };
+const sprint = (o: Partial<Sprint> & Pick<Sprint, "id" | "name">): Sprint => ({
+  track: "qa", startDate: "2020-01-01", endDate: "2020-01-31", workingDays: 22, isActive: false, closed: false,
+  capacityMonth: "2020-01-01", ...o,
+});
+const LIST: Sprint[] = [
+  sprint({ id: "s3", name: "Sprint3", startDate: "2020-03-01", endDate: "2020-03-31", capacityMonth: "2020-03-01", isActive: true }),
+  sprint({ id: "s2", name: "Sprint2", startDate: "2020-02-01", endDate: "2020-02-29", capacityMonth: "2020-02-01" }),
+  sprint({ id: "s1", name: "Sprint1", closed: true }),
+  sprint({ id: "a1", name: "Auto1", track: "automation", startDate: "2020-01-06", endDate: "2020-01-17", capacityMonth: "2020-01-01" }),
+];
+
+function mount(isAdmin = true) {
+  const team: TeamValue["team"] = { id: "t1", name: "Billing QA", people: 3, isAdmin, isMember: true, memberId: "m1" };
+  const router = createMemoryRouter([{
+    element: <ConfirmProvider><ToastProvider><UnsavedProvider><Outlet /></UnsavedProvider></ToastProvider></ConfirmProvider>,
+    children: [
+      { path: "/", element: <TeamContext.Provider value={{ team, profile: PROFILE, reload: vi.fn() }}><Sprints /></TeamContext.Provider> },
+      { path: "/other", element: <p>other page</p> },
+    ],
+  }]);
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+const section = (name: string) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
+const qaRow = (name: string) => within(section("QA task sprints")).getByRole("row", { name: new RegExp(name) });
+
+beforeEach(() => {
+  vi.mocked(listSprints).mockReset().mockResolvedValue(LIST);
+  vi.mocked(getSprintLengths).mockReset().mockResolvedValue({ qa: { count: 1, unit: "months" }, automation: { count: 2, unit: "weeks" } });
+  vi.mocked(saveSprintLength).mockReset().mockResolvedValue(undefined);
+  vi.mocked(makeActive).mockReset().mockResolvedValue(undefined);
+  vi.mocked(closeSprint).mockReset().mockResolvedValue(undefined);
+  vi.mocked(reopenSprint).mockReset().mockResolvedValue(undefined);
+  vi.mocked(deleteSprint).mockReset().mockResolvedValue(undefined);
+  vi.mocked(workCounts).mockReset().mockResolvedValue([
+    { ownerId: "m1", sprintId: "s3", projectId: null, track: "qa", total: 4, notDone: 3 },
+    { ownerId: "m2", sprintId: "s3", projectId: null, track: "qa", total: 1, notDone: 0 },
+    { ownerId: "m1", sprintId: "s1", projectId: null, track: "qa", total: 2, notDone: 1 },
+  ]);
+});
+
+describe("Sprints", () => {
+  it("tells a member that only admins manage sprints, and loads nothing", async () => {
+    mount(false);
+    expect(await screen.findByText("Only team admins manage sprints")).toBeInTheDocument();
+    expect(screen.getByText("Ask an admin of Billing QA if a sprint needs to change.")).toBeInTheDocument();
+    expect(listSprints).not.toHaveBeenCalled();
+  });
+
+  it("lists sprints newest first per type, with counts, status and capacity month", async () => {
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    const rows = within(section("QA task sprints")).getAllByRole("row").slice(1);
+    expect(rows.map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual(["Sprint3", "Sprint2", "Sprint1"]);
+    expect(qaRow("Sprint3")).toHaveTextContent("1 Mar – 31 Mar 2020");
+    expect(qaRow("Sprint3")).toHaveTextContent("Active");
+    expect(qaRow("Sprint3")).toHaveTextContent("5");
+    expect(qaRow("Sprint3")).toHaveTextContent("March 2020");
+    expect(qaRow("Sprint1")).toHaveTextContent("Closed");
+    expect(qaRow("Sprint2")).toHaveTextContent("Open");
+    expect(within(section("Automation sprints")).getByText("Auto1")).toBeInTheDocument();
+    expect(screen.getByText("Active is the sprint everyone sees first. Closed sprints are read only until reopened.")).toBeInTheDocument();
+  });
+
+  it("shows the empty line when a type has no sprints", async () => {
+    vi.mocked(listSprints).mockResolvedValue([]);
+    mount();
+    expect(await screen.findByText("No QA task sprints yet.")).toBeInTheDocument();
+    expect(screen.getByText("No automation sprints yet.")).toBeInTheDocument();
+  });
+
+  it("offers the right actions per row", async () => {
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    const names = (n: string) => within(qaRow(n)).queryAllByRole("button").map((b) => b.textContent);
+    expect(names("Sprint3")).toEqual(["Edit", "Close"]); // active with tasks: no Make active, no Delete
+    expect(names("Sprint2")).toEqual(["Edit", "Make active", "Close", "Delete"]);
+    expect(names("Sprint1")).toEqual(["Reopen"]); // closed with tasks: no Delete
+  });
+
+  it("never offers Delete for an active sprint without tasks, nor for a sprint with tasks", async () => {
+    vi.mocked(workCounts).mockResolvedValue([{ ownerId: "m1", sprintId: "s2", projectId: null, track: "qa", total: 1, notDone: 0 }]);
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    expect(within(qaRow("Sprint3")).queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
+    expect(within(qaRow("Sprint2")).queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
+    expect(within(qaRow("Sprint1")).getByRole("button", { name: /Delete/ })).toBeInTheDocument();
+  });
+
+  it("validates and updates the length hint while typing", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    const qa = within(section("QA task sprints"));
+    const number = qa.getByRole("spinbutton", { name: "Number" });
+    expect(qa.getByText(/^Next new sprint: Sprint4, 1 Apr to 30 Apr 2020/)).toBeInTheDocument();
+    await user.clear(number);
+    await user.type(number, "2");
+    expect(qa.getByText(/^Next new sprint: Sprint4, 1 Apr to 31 May 2020/)).toBeInTheDocument();
+    expect(qa.getByRole("option", { name: "months" })).toBeInTheDocument();
+    await user.clear(number);
+    await user.type(number, "13");
+    expect(qa.getByText("Existing sprints keep their dates.")).toBeInTheDocument();
+    await user.click(qa.getByRole("button", { name: "Save length" }));
+    expect(qa.getByText("Enter a whole number from 1 to 12 months.")).toBeInTheDocument();
+    expect(saveSprintLength).not.toHaveBeenCalled();
+  });
+
+  it("saves a valid length, toasts, and stops warning about unsaved changes", async () => {
+    const user = userEvent.setup();
+    const router = mount();
+    await screen.findByRole("heading", { name: "Automation sprints" });
+    const auto = within(section("Automation sprints"));
+    const number = auto.getByRole("spinbutton", { name: "Number" });
+    await user.clear(number);
+    await user.type(number, "1");
+    expect(auto.getByRole("option", { name: "week" })).toBeInTheDocument();
+    vi.mocked(getSprintLengths).mockResolvedValue({ qa: { count: 1, unit: "months" }, automation: { count: 1, unit: "weeks" } });
+    await user.click(auto.getByRole("button", { name: "Save length" }));
+    await waitFor(() => expect(saveSprintLength).toHaveBeenCalledWith({}, "t1", "automation", { count: 1, unit: "weeks" }));
+    expect(await screen.findByText("Automation sprint length saved: 1 week.")).toBeInTheDocument();
+    await router.navigate("/other");
+    expect(await screen.findByText("other page")).toBeInTheDocument();
+  });
+
+  it("asks before leaving with an unsaved length", async () => {
+    const user = userEvent.setup();
+    const router = mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.type(within(section("QA task sprints")).getByRole("spinbutton", { name: "Number" }), "0");
+    void router.navigate("/other");
+    expect(await screen.findByRole("heading", { name: "Leave without saving?" })).toBeInTheDocument();
+  });
+
+  it("Make active asks when another sprint is active; Cancel sends nothing", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint2")).getByRole("button", { name: /Make active/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Make Sprint2 the active sprint?" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Everyone opens Sprint2 first. Sprint3 stays open until you close it.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(makeActive).not.toHaveBeenCalled();
+    await user.click(within(qaRow("Sprint2")).getByRole("button", { name: /Make active/ }));
+    await user.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Make Sprint2 active" }));
+    await waitFor(() => expect(makeActive).toHaveBeenCalledWith({}, "s2"));
+    expect(await screen.findByText("Sprint2 is now the active sprint.")).toBeInTheDocument();
+    expect(listSprints).toHaveBeenCalledTimes(2);
+  });
+
+  it("Make active runs without a confirm when the type has no active sprint", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole("heading", { name: "Automation sprints" });
+    await user.click(within(section("Automation sprints")).getByRole("button", { name: /Make active/ }));
+    await waitFor(() => expect(makeActive).toHaveBeenCalledWith({}, "a1"));
+    expect(await screen.findByText("Auto1 is now the active automation sprint.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("Close counts the tasks that are not done", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint3")).getByRole("button", { name: /Close/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Close Sprint3?" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Tasks and capacity become read only. 3 tasks are not done; owners can add them to the next sprint.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(closeSprint).not.toHaveBeenCalled();
+    await user.click(within(qaRow("Sprint3")).getByRole("button", { name: /Close/ }));
+    await user.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Close Sprint3" }));
+    await waitFor(() => expect(closeSprint).toHaveBeenCalledWith({}, "s3"));
+    expect(await screen.findByText("Sprint3 is closed.")).toBeInTheDocument();
+  });
+
+  it("Close with no open tasks has the short body, and one task reads singular", async () => {
+    const user = userEvent.setup();
+    vi.mocked(workCounts).mockResolvedValue([{ ownerId: "m1", sprintId: "s2", projectId: null, track: "qa", total: 1, notDone: 1 }]);
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint3")).getByRole("button", { name: /Close/ }));
+    expect(await screen.findByText("Tasks and capacity become read only.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(within(qaRow("Sprint2")).getByRole("button", { name: /Close/ }));
+    expect(await screen.findByText("Tasks and capacity become read only. 1 task is not done; owners can add them to the next sprint.")).toBeInTheDocument();
+  });
+
+  it("Reopen needs no confirm", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint1")).getByRole("button", { name: /Reopen/ }));
+    await waitFor(() => expect(reopenSprint).toHaveBeenCalledWith({}, "s1"));
+    expect(await screen.findByText("Sprint1 is open again.")).toBeInTheDocument();
+  });
+
+  it("Delete asks, sends nothing on Cancel, then deletes", async () => {
+    const user = userEvent.setup();
+    vi.mocked(workCounts).mockResolvedValue([]);
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint2")).getByRole("button", { name: /Delete/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Delete Sprint2?" })).toBeInTheDocument();
+    expect(within(dialog).getByText("It has no tasks.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(deleteSprint).not.toHaveBeenCalled();
+    await user.click(within(qaRow("Sprint2")).getByRole("button", { name: /Delete/ }));
+    await user.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Delete sprint" }));
+    await waitFor(() => expect(deleteSprint).toHaveBeenCalledWith({}, "s2"));
+    expect(await screen.findByText("Sprint deleted: Sprint2.")).toBeInTheDocument();
+  });
+
+  it("a delete refused because a task appeared shows the message and reloads", async () => {
+    const user = userEvent.setup();
+    vi.mocked(workCounts).mockResolvedValueOnce([]).mockResolvedValue([{ ownerId: "m1", sprintId: "s2", projectId: null, track: "qa", total: 1, notDone: 1 }]);
+    vi.mocked(deleteSprint).mockRejectedValue({ code: "23503", message: "fk" });
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint2")).getByRole("button", { name: /Delete/ }));
+    await user.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Delete sprint" }));
+    expect(await screen.findByText("This is still in use, so it cannot be removed.")).toBeInTheDocument();
+    await waitFor(() => expect(within(qaRow("Sprint2")).queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument());
+  });
+
+  it("shows a stale message and reloads when another admin changed the sprint", async () => {
+    const user = userEvent.setup();
+    vi.mocked(reopenSprint).mockRejectedValue(new UserError("This was changed by someone else. Reload the page and try again."));
+    mount();
+    await screen.findByRole("heading", { name: "QA task sprints" });
+    await user.click(within(qaRow("Sprint1")).getByRole("button", { name: /Reopen/ }));
+    expect(await screen.findByText(/changed by someone else/)).toBeInTheDocument();
+    expect(listSprints).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows an error with a retry when the load fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(listSprints).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    mount();
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "QA task sprints" })).toBeInTheDocument();
+  });
+});

@@ -253,3 +253,73 @@ test("Team screen for a member", async ({ page }) => {
   await shoot(page, "team-member");
   noErrors();
 });
+
+test("Sprints screens", async ({ page }) => {
+  test.setTimeout(120_000);
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await signInUi(page, email, "password-123");
+  await page.getByLabel("Team name").fill("Billing QA");
+  await page.getByRole("button", { name: "Create team" }).click();
+  await page.getByRole("heading", { level: 1, name: "Dashboard" }).waitFor();
+  const teamId = page.url().split("/t/")[1];
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Sprints" }).click();
+  await page.getByText("No QA task sprints yet.").waitFor();
+  await shoot(page, "sprints-empty");
+
+  const db = serviceClient();
+  const member = await db.from("team_members").select("id").eq("team_id", teamId).single();
+  if (member.error) throw member.error;
+  const sprints = await db.from("sprints").insert([
+    { team_id: teamId, track: "qa", name: "Sprint1", start_date: "2026-10-01", end_date: "2026-10-31", default_working_days: 22, is_active: false, closed_at: "2026-11-02T09:00:00Z" },
+    { team_id: teamId, track: "qa", name: "Sprint2", start_date: "2026-11-01", end_date: "2026-11-30", default_working_days: 21, is_active: true, closed_at: null },
+    { team_id: teamId, track: "qa", name: "Sprint3", start_date: "2026-12-01", end_date: "2026-12-31", default_working_days: 22, is_active: false, closed_at: null },
+    { team_id: teamId, track: "automation", name: "Sprint1", start_date: "2026-11-30", end_date: "2026-12-11", default_working_days: 10, is_active: true, closed_at: null },
+  ]).select("id, name, track");
+  if (sprints.error) throw sprints.error;
+  const idOf = (name: string, track: string) => sprints.data.find((s) => s.name === name && s.track === track)!.id;
+  const tasks = await db.from("work_entries").insert([
+    { team_id: teamId, sprint_id: idOf("Sprint2", "qa"), owner_id: member.data.id, track: "qa", status: "In Progress" },
+    { team_id: teamId, sprint_id: idOf("Sprint2", "qa"), owner_id: member.data.id, track: "qa", status: "Done" },
+    { team_id: teamId, sprint_id: idOf("Sprint1", "qa"), owner_id: member.data.id, track: "qa", status: "Done" },
+  ]);
+  if (tasks.error) throw tasks.error;
+  await page.reload();
+  await page.getByRole("row", { name: /Sprint3/ }).waitFor();
+  await shoot(page, "sprints-filled");
+
+  const qa = page.locator("section", { has: page.getByRole("heading", { name: "QA task sprints" }) });
+  await qa.getByLabel("Number").fill("13");
+  await qa.getByRole("button", { name: "Save length" }).click();
+  await qa.getByRole("alert").waitFor();
+  await shoot(page, "sprints-length-error");
+  await qa.getByLabel("Number").fill("1");
+  await qa.getByRole("button", { name: "Save length" }).click();
+  await page.getByText("QA task sprint length saved: 1 month.").waitFor();
+
+  noErrors();
+});
+
+test("Sprints screen for a member", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const owner = uniqueEmail("dina");
+  const ownerId = await createAccount(owner, "password-123", "Dina Test");
+  const db = serviceClient();
+  const team = await db.from("teams").insert({ name: "Billing QA", created_by: ownerId }).select("id").single();
+  if (team.error) throw team.error;
+  const ekaEmail = uniqueEmail("eka");
+  const ekaId = await createAccount(ekaEmail, "password-123", "Eka Putra");
+  const seeded = await db.from("team_members").insert([
+    { team_id: team.data.id, profile_id: ownerId, name: "Dina Test", is_admin: true, is_member: true },
+    { team_id: team.data.id, profile_id: ekaId, name: "Eka Putra", is_admin: false, is_member: true },
+  ]);
+  if (seeded.error) throw seeded.error;
+  await signInUi(page, ekaEmail, "password-123");
+  await page.waitForURL(/\/t\/|\/teams/);
+  await page.goto(`/t/${team.data.id}/sprints`);
+  await page.getByText("Only team admins manage sprints").waitFor();
+  await shoot(page, "sprints-member");
+  noErrors();
+});
