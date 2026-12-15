@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { friendlyError } from "../../lib/errors";
+import { UserError, friendlyError } from "../../lib/errors";
 import { createLinkInvite, removeMember, setAccess, type PendingInvite, type Person } from "../../lib/people";
 import { supabase } from "../../lib/supabase";
 import { accessText, accessWords } from "../../lib/teams";
@@ -11,6 +11,7 @@ import { TextField } from "../../ui/Field";
 import { FormDialog } from "../../ui/FormDialog";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
+import { useUnsavedChanges } from "../../ui/unsaved";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -120,6 +121,7 @@ export function People({ people, invites, taskCounts, onChanged }: Props) {
           people={people}
           taskCount={taskCounts.get(accessFor.memberId) ?? 0}
           onClose={() => setAccessFor(null)}
+          onStale={onChanged}
           onSaved={async (saved) => {
             // reload() refetches the page only when team.isAdmin changes, so refresh the lists here
             // unless the admin just gave up Admin (the page then must not run an admin-only fetch).
@@ -136,18 +138,21 @@ export function People({ people, invites, taskCounts, onChanged }: Props) {
           taskCount={taskCounts.get(linkFor.memberId) ?? 0}
           onClose={() => setLinkFor(null)}
           onSaved={onChanged}
+          onStale={onChanged}
         />
       )}
     </section>
   );
 }
 
-function AccessDialog({ person, people, taskCount, onClose, onSaved }: {
+function AccessDialog({ person, people, taskCount, onClose, onSaved, onStale }: {
   person: Person;
   people: Person[];
   taskCount: number;
   onClose: () => void;
   onSaved: (saved: { isAdmin: boolean; isMember: boolean }) => Promise<void>;
+  /** Called after a refusal because the list changed underneath, to reload it while the dialog stays open. */
+  onStale: () => Promise<void>;
 }) {
   const { team } = useTeam();
   const toast = useToast();
@@ -180,6 +185,7 @@ function AccessDialog({ person, people, taskCount, onClose, onSaved }: {
       setError(friendlyError(e));
       lock.current = false;
       setPending(false);
+      if (e instanceof UserError || (e as { code?: string } | null)?.code === "23514") await onStale();
     }
   }
 
@@ -197,13 +203,15 @@ function AccessDialog({ person, people, taskCount, onClose, onSaved }: {
   );
 }
 
-function LinkDialog({ person, people, invites, taskCount, onClose, onSaved }: {
+function LinkDialog({ person, people, invites, taskCount, onClose, onSaved, onStale }: {
   person: Person;
   people: Person[];
   invites: PendingInvite[];
   taskCount: number;
   onClose: () => void;
   onSaved: () => Promise<void>;
+  /** Called after a refusal because the list changed underneath, to reload it while the dialog stays open. */
+  onStale: () => Promise<void>;
 }) {
   const { team } = useTeam();
   const toast = useToast();
@@ -211,6 +219,7 @@ function LinkDialog({ person, people, invites, taskCount, onClose, onSaved }: {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const lock = useRef(false);
+  const markClean = useUnsavedChanges(email !== "");
 
   async function submit() {
     if (lock.current) return;
@@ -228,6 +237,7 @@ function LinkDialog({ person, people, invites, taskCount, onClose, onSaved }: {
     setPending(true);
     try {
       await createLinkInvite(supabase, team.id, person, clean);
+      markClean();
       toast(`Invite created for ${person.name}. Copy its link and send it to them.`);
       onClose();
       await onSaved();
@@ -235,11 +245,12 @@ function LinkDialog({ person, people, invites, taskCount, onClose, onSaved }: {
       setError(friendlyError(e));
       lock.current = false;
       setPending(false);
+      if (e instanceof UserError || (e as { code?: string } | null)?.code === "23514") await onStale();
     }
   }
 
   return (
-    <FormDialog open title={`Link an email to ${person.name}`} submitLabel="Create invite" pending={pending} error={error} onSubmit={() => void submit()} onClose={onClose}>
+    <FormDialog open title={`Link an email to ${person.name}`} submitLabel="Create invite" pending={pending} error={error} onSubmit={() => void submit()} onClose={() => { markClean(); onClose(); }}>
       <p>
         {person.name} has no account yet. Create an invite for their email, then send them its link. When they join {team.name} with it, they take over {person.name}'s {taskCount > 0 && `${tasks(taskCount)} and `}capacity.
       </p>

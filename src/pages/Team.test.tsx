@@ -15,6 +15,7 @@ vi.mock("../lib/people", async (orig) => ({
 }));
 vi.mock("../lib/planning", () => ({ workCounts: vi.fn(), listProjects: vi.fn() }));
 
+import { UserError } from "../lib/errors";
 import { createLinkInvite, listInvites, listPeople, removeMember, renameTeam, setAccess, type Person } from "../lib/people";
 import { listProjects, workCounts } from "../lib/planning";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
@@ -215,6 +216,48 @@ describe("Team page", () => {
     await user.click(screen.getByRole("button", { name: "Save access" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Could not reach the server/);
     expect(screen.getByRole("dialog", { name: "Access for Eka Putra" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a stale list", new UserError("This was changed by someone else. Reload the page and try again."), "This was changed by someone else."],
+    ["a refused rule", { code: "23514", message: "Billing QA needs at least one admin." }, "Billing QA needs at least one admin."],
+  ])("reloads the lists and keeps the access dialog open on %s", async (_n, failure, message) => {
+    vi.mocked(setAccess).mockRejectedValue(failure);
+    const user = userEvent.setup();
+    mount();
+    await screen.findByText("Eka Putra");
+    await user.click(screen.getByRole("button", { name: "Edit access for Eka Putra" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Admin" }));
+    await user.click(screen.getByRole("button", { name: "Save access" }));
+    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent(message);
+    await waitFor(() => expect(listPeople).toHaveBeenCalledTimes(2));
+  });
+
+  it("reloads the lists and keeps the Link email dialog open on a stale list", async () => {
+    vi.mocked(createLinkInvite).mockRejectedValue(new UserError("This was changed by someone else. Reload the page and try again."));
+    const user = userEvent.setup();
+    mount();
+    await screen.findByText("Eka Putra");
+    await user.click(screen.getByRole("button", { name: "Link an email to Budi Santoso" }));
+    await user.type(within(screen.getByRole("dialog")).getByLabelText("Email"), "budi@example.com");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Create invite" }));
+    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("This was changed by someone else.");
+    await waitFor(() => expect(listPeople).toHaveBeenCalledTimes(2));
+  });
+
+  it("asks before leaving with a typed Link email address, but not after saving it", async () => {
+    const user = userEvent.setup();
+    const router = mount();
+    await screen.findByText("Eka Putra");
+    await user.click(screen.getByRole("button", { name: "Link an email to Budi Santoso" }));
+    await user.type(within(screen.getByRole("dialog")).getByLabelText("Email"), "budi@example.com");
+    void router.navigate("/t/t1");
+    expect(await screen.findByRole("heading", { name: "Leave without saving?" })).toBeInTheDocument();
+    await user.click(within(screen.getByRole("dialog", { name: "Leave without saving?" })).getByRole("button", { name: "Cancel" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Link an email to Budi Santoso" })).getByRole("button", { name: "Create invite" }));
+    await screen.findByText("Invite created for Budi Santoso. Copy its link and send it to them.");
+    await router.navigate("/t/t1");
+    expect(await screen.findByText("dashboard page")).toBeInTheDocument();
   });
 
   it("asks before removing, and Cancel sends nothing", async () => {
