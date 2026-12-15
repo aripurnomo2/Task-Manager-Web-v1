@@ -10,3 +10,7 @@ preview/data.js
 node_modules/
 dist/
 .DS_Store
+
+# Supabase CLI state lokal
+supabase/.temp/
+supabase/.branches/
