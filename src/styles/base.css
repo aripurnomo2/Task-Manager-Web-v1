@@ -111,3 +111,10 @@ textarea { min-height: 76px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- auth pages ---------- */
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; }
+.auth-box { width: min(440px, 100%); }
+.auth-box.wide { width: min(560px, 100%); }
+a.link-btn { display: inline-flex; align-items: center; }
+.form-error a { color: inherit; font-weight: 600; }

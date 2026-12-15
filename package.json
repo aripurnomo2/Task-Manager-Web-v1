@@ -13,7 +13,8 @@
     "env:local": "node scripts/env-local.mjs",
     "test": "vitest run",
     "test:db": "vitest run --project db",
-    "test:app": "vitest run --project app"
+    "test:app": "vitest run --project app",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

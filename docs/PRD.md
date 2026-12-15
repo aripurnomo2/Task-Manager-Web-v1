@@ -444,3 +444,4 @@ Tidak ada untuk saat ini. Pertanyaan e sampai g sudah dijawab pemilik; jawabanny
 - Project OffDay dikenali dari namanya, jadi namanya dikunci: database menolak mengganti nama OffDay, dan menolak project lain memakai nama itu lewat penggantian nama (huruf besar kecil tidak dibedakan). Aturan tanpa ticket dan tanpa jam tidak bisa dimatikan dengan mengganti nama.
 - Nomor ticket unik per tim tanpa membedakan huruf besar kecil, jadi `BILL-2145` dan `bill-2145` dianggap satu ticket.
 - Hak mengubah ticket (judul dan link) tetap ada pada pembuat ticket dan orang yang punya task di ticket itu, juga setelah hak Member-nya dicabut dan ia tinggal Admin (keputusan pemilik). Task lamanya sendiri tetap tidak bisa ia ubah.
+- Link undangan berbentuk `<alamat website>/join/<kode>`.

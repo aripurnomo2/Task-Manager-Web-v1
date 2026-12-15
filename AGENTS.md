@@ -42,6 +42,7 @@ Tests need Docker and a running local Supabase.
 - `npm run lint`: ESLint
 - `npm run test:app`: component tests (Vitest project `app`, jsdom)
 - `npm run test:db`: database tests (Vitest project `db`)
+- `npm run test:e2e`: Playwright flows against the running local Supabase; screenshots (1440, 768 and 390 px, light and dark) land in `test-results/screens/`
 
 ## Limits
 
