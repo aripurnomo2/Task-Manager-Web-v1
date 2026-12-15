@@ -220,3 +220,70 @@ test("projects: add one and remove it; a project with a task shows In use", asyn
   await expect(qa.getByRole("row", { name: /OffDay/ }).getByRole("button")).toHaveCount(0);
   noErrors();
 });
+
+test("removing a person drops their pending invite, and inviting them again brings back their row and tasks", async ({ page, browser, baseURL }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  const teamId = await openTeam(page, email);
+  const db = serviceClient();
+
+  // A member without an account gets a Link email invite, then is removed: the invite goes with them.
+  const budi = await db.from("team_members").insert({ team_id: teamId, profile_id: null, name: "Budi Santoso", is_member: true }).select("id").single();
+  if (budi.error) throw budi.error;
+  await page.reload();
+  const budiRow = page.getByRole("row", { name: /Budi Santoso/ }).first();
+  await budiRow.getByRole("button", { name: "Link an email to Budi Santoso" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Email" }).fill(uniqueEmail("budi"));
+  await page.getByRole("dialog").getByRole("button", { name: "Create invite" }).click();
+  await expect(budiRow).toContainText("(invited, has not joined yet)");
+  await budiRow.getByRole("button", { name: "Remove Budi Santoso" }).click();
+  await page.getByRole("dialog", { name: "Remove Budi Santoso from Billing QA?" }).getByRole("button", { name: "Remove member" }).click();
+  await expect(page.getByText("Budi Santoso was removed from Billing QA.")).toBeVisible();
+  await expect(page.getByRole("row", { name: /Budi Santoso/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Pending invitations" })).toHaveCount(0);
+  const left = await db.from("team_invites").select("code").eq("team_id", teamId);
+  if (left.error) throw left.error;
+  expect(left.data).toHaveLength(0);
+
+  // A member with an account and a task is removed, then invited again under another name.
+  const ekaEmail = uniqueEmail("eka");
+  const ekaId = await addMember(teamId, "Eka Putra", ekaEmail);
+  const memberRow = await db.from("team_members").select("id").eq("team_id", teamId).eq("profile_id", ekaId).single();
+  if (memberRow.error) throw memberRow.error;
+  const sprint = await db.from("sprints").insert({ team_id: teamId, track: "qa", name: "Sprint 1", start_date: "2026-12-01", end_date: "2026-12-31", default_working_days: 20, is_active: true }).select("id").single();
+  if (sprint.error) throw sprint.error;
+  const task = await db.from("work_entries").insert({ team_id: teamId, sprint_id: sprint.data.id, owner_id: memberRow.data.id, track: "qa" });
+  if (task.error) throw task.error;
+  await page.reload();
+  await expect(page.getByRole("row", { name: /Eka Putra/ })).toContainText("1");
+
+  await page.getByRole("button", { name: "Remove Eka Putra" }).click();
+  await page.getByRole("dialog", { name: "Remove Eka Putra from Billing QA?" }).getByRole("button", { name: "Remove member" }).click();
+  await expect(page.getByText("Eka Putra was removed from Billing QA.")).toBeVisible();
+
+  await page.locator("#invite-name").fill("Eka Renamed");
+  await page.locator("#invite-email").fill(ekaEmail);
+  await page.getByRole("button", { name: "Create invite" }).click();
+  await expect(page.getByText("Invite created for Eka Renamed.")).toBeVisible();
+  const invite = await db.from("team_invites").select("code").eq("team_id", teamId).eq("email", ekaEmail).single();
+  if (invite.error) throw invite.error;
+
+  const other = await browser.newContext({ baseURL });
+  const eka = await other.newPage();
+  await eka.goto(`/join/${invite.data.code}`);
+  await eka.getByLabel("Work email").fill(ekaEmail);
+  await eka.getByLabel("Password", { exact: true }).fill("password-123");
+  await eka.getByRole("button", { name: "Sign in" }).click();
+  await eka.getByRole("button", { name: "Join team" }).click();
+  await eka.getByRole("heading", { level: 1, name: "Dashboard" }).waitFor();
+  await other.close();
+
+  await page.reload();
+  await expect(page.getByRole("row", { name: /Eka/ })).toHaveCount(1);
+  const row = page.getByRole("row", { name: /Eka Putra/ });
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole("cell", { name: "1", exact: true })).toBeVisible();
+  await expect(page.getByText("Eka Renamed")).toHaveCount(0);
+  noErrors();
+});
