@@ -49,7 +49,6 @@ export async function shoot(page: Page, name: string) {
     for (const colorScheme of THEMES) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme });
-      await page.waitForTimeout(300); // the drawer slides for 0.2 s when the width crosses 900px
       await page.screenshot({ path: `test-results/screens/${name}-${width}-${colorScheme}.png`, fullPage: true });
     }
   }

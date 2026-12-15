@@ -38,10 +38,13 @@ main:focus { outline: none; }
   }
   .sidebar {
     position: fixed; z-index: 40; left: 0; top: 0; width: min(300px, 86vw); height: 100dvh;
-    transform: translateX(-100%); visibility: hidden; transition: transform .2s ease-out, visibility 0s linear .2s;
+    transform: translateX(-100%); visibility: hidden;
     box-shadow: 0 0 40px rgb(0 0 0 / .25); /* elevation: the drawer covers the page */
   }
-  .sidebar.open { transform: none; visibility: visible; transition: transform .2s ease-out; }
+  .sidebar.open { transform: none; visibility: visible; }
+  /* The slide runs only after the user opens or closes the drawer, not when the width crosses 900px. */
+  .sidebar.slide { transition: transform .2s ease-out, visibility 0s linear .2s; }
+  .sidebar.slide.open { transition: transform .2s ease-out; }
   .scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 30; border: 0; background: rgb(10 20 24 / .45); }
   .content > main { padding: 16px 14px 96px; }
   .page-head { margin: -16px -14px 16px; padding: 14px; grid-template-columns: minmax(0, 1fr); }

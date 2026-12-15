@@ -53,10 +53,18 @@ export function Sidebar({ team, profile, onDrawerChange }: {
   const aside = useRef<HTMLElement>(null);
   const [signingOut, setSigningOut] = useState(false);
   const drawerOpen = open && narrow;
+  // Animate only after a user action; crossing 900px resets it so the closed drawer never slides.
+  const [slide, setSlide] = useState(false);
+  const [wasNarrow, setWasNarrow] = useState(narrow);
+  if (wasNarrow !== narrow) {
+    setWasNarrow(narrow);
+    setSlide(false);
+  }
 
   useEffect(() => { onDrawerChange?.(drawerOpen); }, [drawerOpen, onDrawerChange]);
 
   const closeAndFocusMenu = useCallback(() => {
+    setSlide(true);
     setOpen(false);
     menu.current?.focus();
   }, []);
@@ -72,7 +80,10 @@ export function Sidebar({ team, profile, onDrawerChange }: {
   }, [drawerOpen, closeAndFocusMenu]);
 
   function onAsideClick(event: MouseEvent) {
-    if ((event.target as HTMLElement).closest("a")) setOpen(false);
+    if ((event.target as HTMLElement).closest("a")) {
+      setSlide(true);
+      setOpen(false);
+    }
   }
 
   async function onSignOut() {
@@ -92,9 +103,9 @@ export function Sidebar({ team, profile, onDrawerChange }: {
     <>
       <div className="mobilebar">
         <p className="wordmark"><span className="wordmark-mark">QA</span><span>{team.name}</span></p>
-        <Button ref={menu} aria-expanded={drawerOpen} aria-controls="sidebar" onClick={() => setOpen((o) => !o)}>Menu</Button>
+        <Button ref={menu} aria-expanded={drawerOpen} aria-controls="sidebar" onClick={() => { setSlide(true); setOpen((o) => !o); }}>Menu</Button>
       </div>
-      <aside className={`sidebar${drawerOpen ? " open" : ""}`} id="sidebar" aria-label="Team and navigation" ref={aside} onClick={onAsideClick}>
+      <aside className={`sidebar${drawerOpen ? " open" : ""}${slide ? " slide" : ""}`} id="sidebar" aria-label="Team and navigation" ref={aside} onClick={onAsideClick}>
         <div className="team-head">
           <p className="wordmark"><span className="wordmark-mark">QA</span><span>{team.name}</span></p>
           <Link className="btn btn-small" to="/teams" aria-label="Switch team">Switch</Link>

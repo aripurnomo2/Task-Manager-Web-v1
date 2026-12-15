@@ -29,15 +29,16 @@ async function teamWithMember() {
   return { teamId: team.data as string, adminEmail, memberEmail, memberId };
 }
 
-const sidebarItems = (page: import("@playwright/test").Page) =>
-  page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents();
+// Retrying assertion: the shell may still be loading when the URL changes.
+const expectItems = (page: import("@playwright/test").Page, items: string[]) =>
+  expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(items);
 
 test("an admin and member sees every item, and the current one is marked", async ({ page }) => {
   const noErrors = watchConsole(page);
   const { teamId, adminEmail } = await teamWithMember();
   await signInUi(page, adminEmail, "password-123");
   await expect(page).toHaveURL(new RegExp(`/t/${teamId}$`));
-  expect(await sidebarItems(page)).toEqual(ALL_ITEMS);
+  await expectItems(page, ALL_ITEMS);
   await expect(page.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   await expect(page.getByText("This page is not built yet.")).toBeVisible();
@@ -54,7 +55,7 @@ test("a member without admin access does not see Sprints", async ({ page }) => {
   const { memberEmail } = await teamWithMember();
   await signInUi(page, memberEmail, "password-123");
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-  expect(await sidebarItems(page)).toEqual(ALL_ITEMS.filter((item) => item !== "Sprints"));
+  await expectItems(page, ALL_ITEMS.filter((item) => item !== "Sprints"));
   noErrors();
 });
 
