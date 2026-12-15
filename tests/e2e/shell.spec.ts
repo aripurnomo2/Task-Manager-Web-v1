@@ -96,3 +96,53 @@ test("the drawer opens, closes with Escape and closes when a link is followed at
   await expect(side).toBeHidden();
   noErrors();
 });
+
+for (const opened of [false, true]) {
+  test(`narrowing the window hides the closed drawer at once${opened ? " after it was opened and closed" : ""}`, async ({ page }) => {
+    const noErrors = watchConsole(page);
+    const { adminEmail } = await teamWithMember();
+    if (opened) {
+      await page.setViewportSize({ width: 390, height: 844 });
+    } else {
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    await signInUi(page, adminEmail, "password-123");
+    await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+    const side = page.getByRole("complementary", { name: "Team and navigation" });
+    if (opened) {
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await expect(side).toBeVisible();
+      await page.keyboard.press("Escape");
+      // The slide class goes away once the 0.2 s slide has run.
+      await expect(page.locator("#sidebar")).not.toHaveClass(/slide/);
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    await expect(side).toBeVisible();
+    await page.setViewportSize({ width: 768, height: 900 });
+    // Read at once, no retrying: a transition still running would show the drawer partly on the page.
+    const now = await page.locator("#sidebar").evaluate((el) => ({
+      right: el.getBoundingClientRect().right,
+      visibility: getComputedStyle(el).visibility,
+    }));
+    expect(now).toEqual({ right: expect.any(Number), visibility: "hidden" });
+    expect(now.right).toBeLessThanOrEqual(0);
+    noErrors();
+  });
+}
+
+test("narrowing right after following a sidebar link at 1440 px does not show the drawer", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const { adminEmail, teamId } = await teamWithMember();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInUi(page, adminEmail, "password-123");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Capacity" }).click();
+  await expect(page).toHaveURL(new RegExp(`/t/${teamId}/capacity$`));
+  await page.setViewportSize({ width: 768, height: 900 });
+  const now = await page.locator("#sidebar").evaluate((el) => ({
+    right: el.getBoundingClientRect().right,
+    visibility: getComputedStyle(el).visibility,
+  }));
+  expect(now.visibility).toBe("hidden");
+  expect(now.right).toBeLessThanOrEqual(0);
+  noErrors();
+});

@@ -63,6 +63,13 @@ export function Sidebar({ team, profile, onDrawerChange }: {
 
   useEffect(() => { onDrawerChange?.(drawerOpen); }, [drawerOpen, onDrawerChange]);
 
+  // The class only has to live as long as the 0.2 s slide; left on, a later width change would animate.
+  useEffect(() => {
+    if (!slide) return;
+    const timer = setTimeout(() => setSlide(false), 300);
+    return () => clearTimeout(timer);
+  }, [slide]);
+
   const closeAndFocusMenu = useCallback(() => {
     setSlide(true);
     setOpen(false);
@@ -80,10 +87,9 @@ export function Sidebar({ team, profile, onDrawerChange }: {
   }, [drawerOpen, closeAndFocusMenu]);
 
   function onAsideClick(event: MouseEvent) {
-    if ((event.target as HTMLElement).closest("a")) {
-      setSlide(true);
-      setOpen(false);
-    }
+    if (!drawerOpen || !(event.target as HTMLElement).closest("a")) return;
+    setSlide(true);
+    setOpen(false);
   }
 
   async function onSignOut() {
