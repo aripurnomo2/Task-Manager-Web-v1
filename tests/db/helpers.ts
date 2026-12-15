@@ -46,3 +46,29 @@ export async function code(query: PromiseLike<{ error: any }>): Promise<string |
   const { error } = await query;
   return error?.code ?? null;
 }
+
+export async function seedTeam(owner: TestUser, name = "Team One"): Promise<string> {
+  const { data, error } = await owner.client.rpc("create_team", { p_name: name });
+  if (error) throw new Error(`create_team failed: ${error.code} ${error.message}`);
+  return data as string;
+}
+
+export async function seedMember(
+  teamId: string,
+  o: { user?: TestUser; name: string; admin?: boolean; member?: boolean; active?: boolean },
+): Promise<string> {
+  const { data, error } = await service
+    .from("team_members")
+    .insert({
+      team_id: teamId,
+      profile_id: o.user?.id ?? null,
+      name: o.name,
+      is_admin: o.admin ?? false,
+      is_member: o.member ?? true,
+      active: o.active ?? true,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(`seedMember failed: ${error.code} ${error.message}`);
+  return data.id as string;
+}
