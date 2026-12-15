@@ -238,6 +238,22 @@ describe("Team page", () => {
     expect(removeMember).toHaveBeenCalledWith({}, "m2");
   });
 
+  it("sends one request when Remove member is confirmed twice quickly", async () => {
+    let release: () => void = () => {};
+    vi.mocked(removeMember).mockImplementation(() => new Promise<void>((resolve) => { release = resolve; }));
+    const user = userEvent.setup();
+    mount();
+    await screen.findByText("Eka Putra");
+    await user.click(screen.getByRole("button", { name: "Remove Eka Putra" }));
+    await user.click(screen.getByRole("button", { name: "Remove member" }));
+    await user.click(screen.getByRole("button", { name: "Remove Eka Putra" }));
+    // The second click is ignored while the first removal runs: no second confirmation, no second request.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(removeMember).toHaveBeenCalledTimes(1);
+    release();
+    await waitFor(() => expect(listPeople).toHaveBeenCalledTimes(2));
+  });
+
   it.each([
     ["not an email", "budi", "Enter an email address like name@company.com."],
     ["an email already invited", "Other@Example.com ", "This email already has an invite."],

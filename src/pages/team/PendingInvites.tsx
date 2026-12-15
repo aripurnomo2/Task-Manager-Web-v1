@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { friendlyError } from "../../lib/errors";
 import { cancelInvite, inviteLink, type PendingInvite } from "../../lib/people";
 import { supabase } from "../../lib/supabase";
@@ -15,6 +16,7 @@ type Props = {
 export function PendingInvites({ invites, onChanged }: Props) {
   const { team } = useTeam();
   const toast = useToast();
+  const busy = useRef(false);
   if (invites.length === 0) return null;
 
   async function copy(invite: PendingInvite) {
@@ -28,11 +30,15 @@ export function PendingInvites({ invites, onChanged }: Props) {
   }
 
   async function cancel(invite: PendingInvite) {
+    if (busy.current) return;
+    busy.current = true;
     try {
       await cancelInvite(supabase, team.id, invite.email);
       toast("Invite cancelled.");
     } catch (e) {
       toast(friendlyError(e));
+    } finally {
+      busy.current = false;
     }
     await onChanged();
   }

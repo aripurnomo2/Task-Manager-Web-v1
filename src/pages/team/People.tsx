@@ -30,6 +30,7 @@ export function People({ people, invites, taskCounts, onChanged }: Props) {
   const { team, reload } = useTeam();
   const toast = useToast();
   const confirm = useConfirm();
+  const busy = useRef(false);
   const [accessFor, setAccessFor] = useState<Person | null>(null);
   const [linkFor, setLinkFor] = useState<Person | null>(null);
   const admin = team.isAdmin;
@@ -37,18 +38,22 @@ export function People({ people, invites, taskCounts, onChanged }: Props) {
   const anyNoAccount = people.some((p) => !p.email);
 
   async function remove(person: Person) {
+    if (busy.current) return;
     const ok = await confirm({
       title: `Remove ${person.name} from ${team.name}?`,
       body: "They lose access to the team. Their past tasks stay, so old sprints keep their numbers.",
       confirmLabel: "Remove member",
       destructive: true,
     });
-    if (!ok) return;
+    if (!ok || busy.current) return;
+    busy.current = true;
     try {
       await removeMember(supabase, person.memberId);
       toast(`${person.name} was removed from ${team.name}.`);
     } catch (e) {
       toast(friendlyError(e));
+    } finally {
+      busy.current = false;
     }
     await onChanged();
   }

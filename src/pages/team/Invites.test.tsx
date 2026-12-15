@@ -108,6 +108,19 @@ describe("PendingInvites", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
+  it("sends one request when Cancel invite is clicked twice", async () => {
+    let release: () => void = () => {};
+    vi.mocked(cancelInvite).mockImplementation(() => new Promise<void>((resolve) => { release = resolve; }));
+    const user = setup();
+    mount(<PendingInvites invites={pending} onChanged={onChanged} />);
+    const button = within(screen.getByRole("row", { name: /Citra Dewi/ })).getByRole("button", { name: "Cancel invite" });
+    await user.click(button);
+    await user.click(button);
+    expect(cancelInvite).toHaveBeenCalledTimes(1);
+    release();
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+  });
+
   it("shows the stale message and still reloads when the cancel fails", async () => {
     vi.mocked(cancelInvite).mockRejectedValue(new TypeError("Failed to fetch"));
     const user = setup();
