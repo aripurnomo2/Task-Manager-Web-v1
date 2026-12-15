@@ -5,11 +5,12 @@ import { nextRouteAfterAuth } from "./auth/next-route";
 import { friendlyError } from "./lib/errors";
 import { supabase } from "./lib/supabase";
 import { listMyTeams } from "./lib/teams";
+import { ChooseTeam } from "./pages/ChooseTeam";
 import { CreateAccount } from "./pages/CreateAccount";
 import { JoinLink } from "./pages/JoinLink";
 import { NotFound } from "./pages/NotFound";
 import { SignIn } from "./pages/SignIn";
-import { TeamsStub, TeamStub } from "./pages/Stubs";
+import { TeamStub } from "./pages/Stubs";
 import { StateView } from "./ui/StateView";
 import { UnsavedProvider } from "./ui/unsaved";
 
@@ -42,7 +43,7 @@ export const router = createBrowserRouter([
       { path: "/sign-in", element: <SignIn /> },
       { path: "/create-account", element: <CreateAccount /> },
       { path: "/join/:code", element: <JoinLink /> },
-      { path: "/teams", element: <RequireAuth><TeamsStub /></RequireAuth> },
+      { path: "/teams", element: <RequireAuth><ChooseTeam /></RequireAuth> },
       { path: "/t/:teamId/*", element: <RequireAuth><TeamStub /></RequireAuth> },
       { path: "*", element: <NotFound /> },
     ],

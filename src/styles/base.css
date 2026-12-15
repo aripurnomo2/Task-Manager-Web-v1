@@ -94,7 +94,7 @@ textarea { min-height: 76px; resize: vertical; }
 .team-list { display: grid; gap: 8px; }
 .team-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-s); }
 .team-row b { display: block; }
-.team-row small { color: var(--muted); }
+.team-row small { display: block; color: var(--muted); font-size: 14px; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .avatar {

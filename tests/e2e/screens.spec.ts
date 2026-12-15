@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { test } from "@playwright/test";
-import { createAccount, shoot, uniqueEmail, watchConsole } from "./support";
+import { createAccount, shoot, signInUi, uniqueEmail, watchConsole } from "./support";
 
 test("Sign in screens", async ({ page }) => {
   const noErrors = watchConsole(page);
@@ -52,5 +52,57 @@ test("Sign in with a live invite and Create an account screens", async ({ page }
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("alert").filter({ hasText: "at least 8" }).waitFor();
   await shoot(page, "create-account-filled-error");
+  noErrors();
+});
+
+test("Choose a team screens", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await signInUi(page, email, "password-123");
+  await page.getByRole("heading", { name: "Choose a team" }).waitFor();
+  await shoot(page, "teams-empty");
+
+  await page.getByRole("button", { name: "Create team" }).click();
+  await page.getByText("Enter a team name.").waitFor();
+  await shoot(page, "teams-create-error");
+
+  // Two teams and a live invitation for this email.
+  const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const ownerEmail = uniqueEmail("owner");
+  await createAccount(ownerEmail, "password-123", "Owner One");
+  const login = await db.auth.signInWithPassword({ email: ownerEmail, password: "password-123" });
+  if (login.error) throw login.error;
+  const mk = async (name: string) => {
+    const r = await db.rpc("create_team", { p_name: name });
+    if (r.error) throw r.error;
+    return r.data as string;
+  };
+  const invited = await mk("Payments QA");
+  const invite = await db.rpc("create_invite", { p_team: invited, p_name: "Dina", p_email: email });
+  if (invite.error) throw invite.error;
+  await page.getByLabel("Team name").fill("Billing QA");
+  await page.getByRole("button", { name: "Create team" }).click();
+  await page.waitForURL(/\/t\//);
+  await page.goto("/teams");
+  await page.getByLabel("Team name").fill("Portament QA");
+  await page.getByRole("button", { name: "Create team" }).click();
+  await page.waitForURL(/\/t\//);
+  await page.goto(`/teams?invite=${invite.data}`);
+  await page.getByText("Invited as member").waitFor();
+  await shoot(page, "teams-two-and-invite");
+
+  // An invitation for another email.
+  const stranger = await mk("Search QA");
+  const other = await db.rpc("create_invite", { p_team: stranger, p_name: "Eka", p_email: uniqueEmail("eka") });
+  if (other.error) throw other.error;
+  await page.goto(`/teams?invite=${other.data}`);
+  await page.getByText(/Sign out and use that email to join/).waitFor();
+  await shoot(page, "teams-wrong-email");
+
+  await page.getByLabel("Invite link or code").fill("ZZZZZZZZZZZZ");
+  await page.getByRole("button", { name: "Find invitation" }).click();
+  await page.getByText("already used or cancelled").waitFor();
+  await shoot(page, "teams-join-error");
   noErrors();
 });
