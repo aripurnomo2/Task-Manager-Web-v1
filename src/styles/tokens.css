@@ -1,0 +1,90 @@
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+}
+:root {
+  --ink: #15181e;
+  --muted: #4e5663;
+  --paper: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #e9ecf1;
+  --line: #d5d9e0;
+  --blue: #1a4bd1;
+  --blue-soft: #e3eafc;
+  --on-blue: #ffffff;
+  --signal: #c8102e;
+  --on-signal: #ffffff;
+  --done: #2f7a3b;
+  --progress: #8a5a00;
+  --blocked: #b42318;
+  --on-blocked: #ffffff;
+  --todo: #4e5663;
+  --changed: #eaf0fe;
+  --side: #0f1217;
+  --radius-s: 4px;
+  --radius: 8px;
+  --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --ink: #e9ecf1;
+  --muted: #a5adba;
+  --paper: #0e1015;
+  --surface: #171a21;
+  --surface-2: #20242d;
+  --line: #2c313b;
+  --blue: #86a8ff;
+  --blue-soft: #1b2a4c;
+  --on-blue: #0a1022;
+  --signal: #ff6b6b;
+  --on-signal: #1a0506;
+  --done: #86d08f;
+  --progress: #e7b552;
+  --blocked: #ff8f8f;
+  --on-blocked: #1a0705;
+  --todo: #a5adba;
+  --changed: #1d2740;
+  --side: #07080b;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --ink: #e9ecf1;
+    --muted: #a5adba;
+    --paper: #0e1015;
+    --surface: #171a21;
+    --surface-2: #20242d;
+    --line: #2c313b;
+    --blue: #86a8ff;
+    --blue-soft: #1b2a4c;
+    --on-blue: #0a1022;
+    --signal: #ff6b6b;
+    --on-signal: #1a0506;
+    --done: #86d08f;
+    --progress: #e7b552;
+    --blocked: #ff8f8f;
+    --on-blocked: #1a0705;
+    --todo: #a5adba;
+    --changed: #1d2740;
+    --side: #07080b;
+    color-scheme: dark;
+  }
+}
+/* The sidebar and the mobile bar are black in both themes: they take the dark tokens locally. */
+.sidebar, .mobilebar {
+  --ink: #eef0f4;
+  --muted: #a5adba;
+  --paper: var(--side);
+  --surface: #1a1e26;
+  --surface-2: #232834;
+  --line: #2c323d;
+  --blue: #9bb8ff;
+  --blue-soft: #1d2b4d;
+  --on-blue: #0b1020;
+  color-scheme: dark;
+  color: var(--ink);
+}
+

@@ -145,6 +145,18 @@ Setiap tes membuat akun dan tim sendiri dengan alamat `@example.com`, jadi tes b
 | `db:start` gagal karena port sudah dipakai | Port 54321 sampai 54327 dipakai program lain, misalnya Supabase lokal dari project lain. Matikan program itu dulu |
 | Tes gagal setelah menarik migrasi baru | Database lokal masih memakai skema lama. Jalankan `npm run db:reset` |
 
+## Menjalankan aplikasi
+
+```
+npm run db:start
+npm run env:local
+npm run dev
+```
+
+Lalu buka `http://127.0.0.1:5173`. `npm run env:local` menulis `.env.local` (alamat dan kunci Supabase lokal) dan cukup dijalankan sekali, atau lagi setelah `db:reset`. File itu tidak masuk git.
+
+Perintah lain: `npm run build`, `npm run typecheck`, `npm run lint`, `npm run test:app` (tes komponen) dan `npm run test:db` (tes database).
+
 ## Data dan privasi
 
 Repo ini publik. `preview/data.js`, file spreadsheet (`*.xlsx`, `*.xls`) dan file CSV, termasuk hasil export dari aplikasi nanti, berisi nama orang, judul ticket, dan link internal. Semuanya ada di `.gitignore` dan tidak boleh di-commit.

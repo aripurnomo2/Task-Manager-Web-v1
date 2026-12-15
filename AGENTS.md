@@ -19,6 +19,10 @@ A website that replaces the QA team's sprint spreadsheet: each member logs their
 | `preview/index.html`, `styles.css`, `app.js` | The preview: plain HTML, CSS and JavaScript, hash routing, state in `localStorage` |
 | `preview/fonts/` | Self-hosted font and its licence |
 | `preview/data.js` | Real team data loaded as `window.QA_DATA`. Local only, ignored by git |
+| `index.html`, `vite.config.ts`, `tsconfig*.json`, `eslint.config.js` | App entry and tooling for the React app (Vite + TypeScript) |
+| `src/` | The React app: `main.tsx`, `App.tsx`, `styles/` (tokens and base CSS ported from the preview), `test/setup.ts`, tests next to the code (`*.test.tsx`) |
+| `public/` | Static files served as-is: the self-hosted font in `public/fonts/` |
+| `scripts/` | Small Node scripts, e.g. `env-local.mjs` |
 | `supabase/` | Local Supabase config (`config.jsonc`) and migrations |
 | `tests/db/` | Vitest tests that call the local Supabase API with real accounts |
 
@@ -29,8 +33,15 @@ Tests need Docker and a running local Supabase.
 - `npm install`
 - `npm run db:start`: start local Supabase
 - `npm run db:reset`: rebuild the local database from migrations
-- `npm test`: run the database tests
+- `npm test`: run all Vitest projects (`db` and `app`)
 - `npm run db:stop`
+- `npm run env:local`: write `.env.local` (Supabase URL and anon key) from the running local stack
+- `npm run dev`: serve the app on `http://127.0.0.1:5173`
+- `npm run build`: typecheck, then build to `dist/`
+- `npm run typecheck`: `tsc -b` with TypeScript 7 (`typescript7` package). The `typescript` package is aliased to TypeScript 6 only because typescript-eslint does not support 7 yet
+- `npm run lint`: ESLint
+- `npm run test:app`: component tests (Vitest project `app`, jsdom)
+- `npm run test:db`: database tests (Vitest project `db`)
 
 ## Limits
 

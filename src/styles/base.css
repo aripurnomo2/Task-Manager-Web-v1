@@ -1,0 +1,112 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font); font-variant-numeric: tabular-nums; }
+a { color: var(--blue); text-underline-offset: 2px; }
+a, button, select, summary, label[for], .seg label, .check { cursor: pointer; }
+button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+h1, h2, h3 { line-height: 1.25; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 1.6rem; font-weight: 700; }
+h2 { font-size: 1.1rem; font-weight: 650; }
+h3 { font-size: 1rem; font-weight: 650; }
+p { margin: 0; }
+ul, ol { margin: 0; padding: 0; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 12px; top: 12px; z-index: 80; background: var(--surface); padding: 8px 12px; }
+.muted { color: var(--muted); }
+.num { text-align: right; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+
+/* ---------- controls ---------- */
+select, input, textarea {
+  font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-s);
+  min-height: 44px; padding: 8px 10px; max-width: 100%;
+}
+input[type="checkbox"], input[type="radio"] {
+  width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--blue);
+}
+select:hover, input:hover, textarea:hover { border-color: var(--muted); }
+input:disabled, select:disabled { background: var(--surface-2); color: var(--muted); }
+[aria-invalid="true"] { border-color: var(--blocked) !important; box-shadow: inset 0 0 0 1px var(--blocked); }
+textarea { min-height: 76px; resize: vertical; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; white-space: nowrap;
+  border-radius: var(--radius-s); border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); text-decoration: none;
+}
+.btn:hover { background: var(--surface-2); }
+/* Hover adds a stroke as well as a color shift, so the state does not rely on color alone. */
+.btn:hover:not(:disabled), .person:hover, .seg label:hover span { box-shadow: inset 0 0 0 1px currentColor; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .5; }
+.btn-primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
+.btn-primary:hover { background: var(--signal); filter: brightness(1.08); }
+.btn-blue { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.btn-blue:hover { background: var(--blue); filter: brightness(1.08); }
+.btn-danger-solid { background: var(--blocked); border-color: var(--blocked); color: var(--on-blocked); }
+.btn-danger-solid:hover { background: var(--blocked); filter: brightness(1.08); }
+.btn-quiet { border-color: transparent; background: transparent; color: var(--muted); }
+.btn-quiet:hover { color: var(--ink); background: var(--surface-2); }
+.btn-danger { color: var(--blocked); }
+.btn-small { min-height: 36px; padding: 0 12px; font-size: .875rem; }
+.btn-block { width: 100%; }
+.link-btn { font: inherit; color: var(--blue); background: none; border: 0; padding: 0; min-height: 44px; text-decoration: underline; text-underline-offset: 2px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > span { font-weight: 600; font-size: .85rem; }
+.hint { color: var(--muted); font-size: .8rem; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .92rem; }
+
+/* Two-option switch built from native radios, so arrow keys and screen readers work as usual. */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); overflow: hidden; }
+.seg label { position: relative; display: block; }
+.seg label + label { border-left: 1px solid var(--line); }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.seg span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; font-weight: 600; color: var(--muted); }
+.seg input:checked + span { background: var(--blue); color: var(--on-blue); }
+.seg input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: -4px; }
+.seg input:disabled + span { opacity: .5; }
+
+
+/* ---------- wordmark ---------- */
+/* No logo: the mark is the letters "QA" set in the identity blue (docs/DESIGN.md). */
+.wordmark { margin-bottom: 28px; }
+.auth-box h1 { font-size: 1.6rem; }
+.auth-box > p { color: var(--muted); margin-top: 8px; }
+.auth-panel { margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; gap: 12px; }
+.auth-panel h2 { font-size: 1rem; }
+.people { display: grid; gap: 6px; }
+.person {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px;
+  font: inherit; color: var(--ink); text-align: left; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-s);
+}
+.person:hover { background: var(--blue-soft); }
+.person small { display: block; color: var(--muted); font-size: .8rem; }
+.auth-box > p.auth-note { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); color: var(--ink); }
+.pw-toggle { justify-self: start; margin-top: -8px; }
+.invite-code { letter-spacing: .04em; white-space: nowrap; }
+.auth-foot { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; font-size: .9rem; }
+.team-list { display: grid; gap: 8px; }
+.team-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-s); }
+.team-row b { display: block; }
+.team-row small { color: var(--muted); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.avatar {
+  flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--blue-soft); color: var(--blue); font-weight: 700; font-size: .8rem;
+}
+
+/* ---------- app layout ---------- */
+/* No logo: the mark is the letters "QA" set in the identity blue (owner's decision, docs/DESIGN.md). */
+.wordmark { display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 1.05rem; min-width: 0; }
+.wordmark > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wordmark-mark { color: var(--blue); font-weight: 800; letter-spacing: .02em; flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
