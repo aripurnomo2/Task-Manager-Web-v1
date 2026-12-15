@@ -4,7 +4,7 @@ Rencana dan preview untuk website pencatat pekerjaan tim QA per sprint, penggant
 
 ## Status
 
-Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya belum dibuat. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `docs/PRD.md` masih draft untuk direview (revisi 6).
+Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya sudah punya Sign in, Create an account, link undangan, Choose a team, sidebar tim dan halaman Settings. Halaman lain (Dashboard, daftar task, Capacity, Sprints, Team, Export) masih berupa placeholder dan akan menyusul. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `docs/PRD.md` masih draft untuk direview (revisi 6).
 
 ## Isi repo
 
@@ -15,7 +15,9 @@ Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RL
 | `preview/` | Preview yang bisa diklik: `index.html`, `styles.css`, `app.js`, dan font di `fonts/` |
 | `supabase/` | Konfigurasi Supabase lokal (`config.jsonc`) dan migrasi database |
 | `tests/db/` | Tes Vitest yang memanggil API Supabase lokal dengan akun sungguhan |
-| `package.json` | Perintah `db:start`, `db:stop`, `db:reset` dan `test` |
+| `src/`, `index.html`, `public/` | Aplikasi React (Vite + TypeScript) |
+| `tests/e2e/` | Tes Playwright untuk alur lengkap di browser |
+| `package.json` | Semua perintah npm (lihat tabel di bawah) |
 | `AGENTS.md` | Aturan kerja untuk agen AI di repo ini (`CLAUDE.md` hanya menunjuk ke file ini) |
 
 ## Yang akan dibangun
@@ -119,10 +121,23 @@ Database lokal adalah Supabase lengkap (Postgres, Auth, API) yang berjalan di Do
 | Perintah | Yang terjadi |
 |---|---|
 | `npm run db:start` | Menyalakan Supabase lokal dan menerapkan migrasi. Pertama kali bisa beberapa menit karena image Docker diunduh |
-| `npm test` | Menjalankan semua tes database (Vitest). Supabase lokal harus sudah menyala |
+| `npm test` | Menjalankan semua tes Vitest (proyek `db` dan `app`). Supabase lokal harus sudah menyala |
 | `npm run db:reset` | Menghapus isi database lokal lalu membangunnya ulang dari migrasi. Jalankan setelah menambah atau mengubah migrasi |
 | `npm run db:stop` | Mematikan Supabase lokal. Datanya tetap tersimpan sampai `db:reset` berikutnya |
 | `npx supabase status` | Menampilkan alamat dan kunci Supabase lokal |
+
+Perintah lain untuk aplikasi:
+
+| Perintah | Yang terjadi |
+|---|---|
+| `npm run env:local` | Menulis `.env.local` (URL dan kunci anon Supabase lokal) dari Supabase yang sedang menyala. Jalankan sebelum `dev` atau `test:e2e`, dan lagi setelah `db:reset` |
+| `npm run dev` | Menjalankan aplikasi di `http://127.0.0.1:5173` |
+| `npm run build` | Cek tipe, lalu build ke `dist/` |
+| `npm run typecheck` | Cek tipe TypeScript |
+| `npm run lint` | Menjalankan ESLint |
+| `npm run test:app` | Tes komponen saja (Vitest, jsdom) |
+| `npm run test:db` | Tes database saja |
+| `npm run test:e2e` | Tes Playwright di browser terhadap Supabase lokal; screenshot masuk ke `test-results/screens/`. Butuh Chromium: `npx playwright install chromium` (sekali saja) |
 
 Urutan biasa:
 

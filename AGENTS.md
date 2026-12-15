@@ -1,6 +1,6 @@
 # QA Task Manager
 
-A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The project is at the planning stage. The database schema (`supabase/`) and its tests (`tests/db/`) exist, but the application does not; the rest is the plan (`docs/PRD.md`), the visual direction (`docs/DESIGN.md`) and a clickable static preview (`preview/`).
+A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The database schema (`supabase/`) and its tests (`tests/db/`) exist, and the app foundation (sign in, teams, sidebar, Settings; other pages are placeholders) is built; the rest is the plan (`docs/PRD.md`), the visual direction (`docs/DESIGN.md`) and a clickable static preview (`preview/`).
 
 ## Read first
 
@@ -28,7 +28,7 @@ A website that replaces the QA team's sprint spreadsheet: each member logs their
 
 ## Commands
 
-Tests need Docker and a running local Supabase.
+Tests need Docker and a running local Supabase. `npm test` needs the local Supabase; `npm run test:e2e` needs it too, plus `npm run env:local` and Chromium (`npx playwright install chromium`).
 
 - `npm install`
 - `npm run db:start`: start local Supabase
