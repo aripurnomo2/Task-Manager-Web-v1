@@ -1,0 +1,84 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { FormDialog } from "./FormDialog";
+import { CheckField } from "./CheckField";
+
+function Harness({ pending = false, error, onSubmit }: { pending?: boolean; error?: string; onSubmit: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>Open</button>
+      <FormDialog open={open} title="Edit sprint" submitLabel="Save" pending={pending} error={error} onSubmit={onSubmit} onClose={() => setOpen(false)}>
+        <label>
+          Name
+          <input name="name" />
+        </label>
+      </FormDialog>
+    </>
+  );
+}
+
+async function open() {
+  await userEvent.click(screen.getByRole("button", { name: "Open" }));
+}
+
+describe("FormDialog", () => {
+  it("opens with the title and focuses the first field", async () => {
+    render(<Harness onSubmit={vi.fn()} />);
+    await open();
+    expect(screen.getByRole("dialog", { name: "Edit sprint" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveFocus();
+  });
+
+  it("closes on Escape and returns focus to the opener", async () => {
+    render(<Harness onSubmit={vi.fn()} />);
+    await open();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
+  });
+
+  it("closes on Cancel and returns focus to the opener", async () => {
+    render(<Harness onSubmit={vi.fn()} />);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
+  });
+
+  it("submits once from the button and from Enter", async () => {
+    const onSubmit = vi.fn();
+    render(<Harness onSubmit={onSubmit} />);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard("{Enter}");
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores submit while pending", async () => {
+    const onSubmit = vi.fn();
+    render(<Harness pending onSubmit={onSubmit} />);
+    await open();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("announces an error", async () => {
+    render(<Harness error="Name is taken." onSubmit={vi.fn()} />);
+    await open();
+    expect(screen.getByRole("alert")).toHaveTextContent("Name is taken.");
+  });
+});
+
+describe("CheckField", () => {
+  it("labels the checkbox and links the hint", () => {
+    render(<CheckField label="Admin" hint="Manages people" defaultChecked />);
+    const box = screen.getByRole("checkbox", { name: "Admin" });
+    expect(box).toBeChecked();
+    expect(box).toHaveAccessibleDescription("Manages people");
+  });
+});

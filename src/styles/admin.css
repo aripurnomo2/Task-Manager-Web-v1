@@ -1,0 +1,48 @@
+/* Shared styles for the Team and Sprints pages: tables, sections, inline forms. */
+.table-wrap { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
+.stack-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.stack-table th, .stack-table td { padding: 10px 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.stack-table th { font-size: 13px; font-weight: 650; color: var(--muted); background: var(--surface-2); }
+.stack-table tbody tr:last-child td { border-bottom: 0; }
+
+.section { margin-top: 28px; }
+.section > h2 { margin-bottom: 10px; }
+.section-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.section-head h2 { margin: 0; }
+.section-note { color: var(--muted); font-size: 14px; margin: -4px 0 10px; }
+
+.inline-form { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }
+.inline-form .field { min-width: 180px; }
+.inline-form .form-error { flex-basis: 100%; margin: 0; }
+
+.access-pick { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; }
+.access-pick > legend { font-weight: 600; font-size: 13px; padding: 0; margin-bottom: 4px; }
+
+.length-field { border: 0; margin: 0; padding: 0; }
+.length-field legend { font-weight: 600; font-size: 13px; padding: 0; margin-bottom: 4px; }
+.length-inputs { display: flex; gap: 8px; }
+.length-inputs input { width: 84px; }
+.length-inputs select { min-width: 150px; }
+
+.check-field { align-items: flex-start; padding: 6px 0; }
+.check-field input { margin-top: 3px; }
+.check-field small { display: block; color: var(--muted); font-size: 13px; }
+
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.tag-own { color: var(--blue); background: var(--blue-soft); }
+
+@media (max-width: 700px) {
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; }
+  .stack-table thead { position: absolute; left: -9999px; }
+  .stack-table tr { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .stack-table tbody tr:last-child { border-bottom: 0; }
+  .stack-table td { border: 0; padding: 3px 0; display: flex; gap: 12px; justify-content: space-between; align-items: center; text-align: right; }
+  .stack-table td::before { content: attr(data-label); color: var(--muted); font-size: 13px; text-align: left; flex: none; }
+  .stack-table td:first-child { display: block; text-align: left; padding-bottom: 6px; }
+  .stack-table td:first-child::before, .stack-table td[data-label=""]::before { display: none; }
+  .stack-table td:empty { display: none; }
+  .inline-form .field { flex: 1 1 100%; }
+  .inline-form .field input, .inline-form .field select { width: 100%; }
+  .inline-form .length-inputs input { width: 84px; flex: none; }
+  .inline-form .length-inputs select { flex: 1; width: auto; min-width: 0; }
+}
