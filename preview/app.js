@@ -1478,7 +1478,12 @@
     entryForm.actual.value = p.actual !== undefined ? p.actual : e.actual == null ? "" : e.actual;
     entryForm.notes.value = e.notes || "";
     entryForm.ticket.readOnly = !!entry && !isOffDay(entry) && !needsTicket;
-    $("ticket-hint").textContent = needsTicket ? "This task was imported without a ticket. Enter its ticket to save it." : entry ? "A saved task keeps its ticket. To use another ticket, delete this task and add a new one." : "Type a known ticket to fill in its title, link and project.";
+    // A ticket preset by the ticket page or Copy as Prod task keeps its preset values, so the hint only names the ticket.
+    var presetKnown = !entry && preset && preset.ticket ? knownTicket(preset.ticket) : null;
+    $("ticket-hint").textContent = needsTicket ? "This task was imported without a ticket. Enter its ticket to save it." : entry ? "A saved task keeps its ticket. To use another ticket, delete this task and add a new one."
+      : presetKnown ? "Known ticket with " + plural(presetKnown.length, "task", "tasks") + "."
+      : preset && preset.ticket ? "New ticket. It is created when you add the task."
+      : "Type a known ticket to fill in its title, link and project.";
     $("ticket-list").innerHTML = uniq(work(team().entries).map(function (x) { return x.ticket; })).sort().map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join("");
     entryForm.querySelector('[data-action="delete-entry"]').hidden = !entry;
     entryForm.querySelector('[data-action="duplicate-prod"]').hidden = !(entry && entry.env === "Dev" && !isOffDay(entry));

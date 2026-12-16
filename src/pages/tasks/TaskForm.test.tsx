@@ -136,7 +136,8 @@ describe("TaskForm new task", () => {
   it("looks up a preset ticket once on open; the preset type, project and title win", async () => {
     vi.mocked(ticketPrefill).mockResolvedValue({ code: "BILL-2145", title: "Known title", url: "https://example.com/known", track: "automation", projectId: "p-auto", taskCount: 2 });
     mount({ preset: { track: "qa", ticketCode: "BILL-2145", title: "Preset title", projectId: "p-bill", sprintId: "q1" } });
-    expect(await screen.findByText("Known ticket with 2 tasks. Type, title, link and project were filled in.")).toBeInTheDocument();
+    // The preset values were kept, so the hint does not claim the type and project were filled in.
+    expect(await screen.findByText("Known ticket with 2 tasks.")).toBeInTheDocument();
     expect(ticketPrefill).toHaveBeenCalledTimes(1);
     expect(ticketPrefill).toHaveBeenCalledWith({}, "t1", "BILL-2145");
     expect(f("Title").value).toBe("Preset title");

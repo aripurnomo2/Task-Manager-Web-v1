@@ -40,7 +40,8 @@ type Values = {
   env: Env | ""; status: Status | ""; priority: Priority; start: string; end: string; est: string; actual: string; notes: string; sprintId: string;
 };
 type Field = "ticket" | "project" | "env" | "status" | "sprint" | "url" | "links" | "end" | "est" | "actual";
-type Lookup = { known: number } | "new" | null;
+// preset: the lookup of a ticket preset by the ticket page, whose preset values were kept.
+type Lookup = { known: number; preset: boolean } | "new" | null;
 
 const IDS: Record<Field, string> = {
   ticket: "task-ticket", project: "task-project", env: "task-env", status: "task-status", sprint: "task-sprint",
@@ -227,7 +228,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
         ...(track !== p.track ? { track, sprintId: defaultSprint(track), projectId: project ?? "" }
           : project && !(keepPreset && p.projectId) ? { projectId: project } : {}),
       }));
-      setLookup({ known: found.taskCount });
+      setLookup({ known: found.taskCount, preset: keepPreset });
       return;
     }
     setLookup("new");
@@ -250,7 +251,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
   const hint = readOnlyTicket
     ? "A saved task keeps its ticket. To use another ticket, delete this task and add a new one."
     : lookup === "new" ? "New ticket. It is created when you add the task."
-    : lookup ? `Known ticket with ${plural(lookup.known, "task", "tasks")}. Type, title, link and project were filled in.`
+    : lookup ? `Known ticket with ${plural(lookup.known, "task", "tasks")}.${lookup.preset ? "" : " Type, title, link and project were filled in."}`
     : needsTicket ? "This task was imported without a ticket. Enter its ticket to save it."
     : HINT_DEFAULT;
 

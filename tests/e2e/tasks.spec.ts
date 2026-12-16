@@ -334,7 +334,7 @@ test("Add new task on a ticket page fills in the ticket and the history grows", 
   await expect(form.getByLabel("Ticket", { exact: true })).toHaveValue("BILL-2145");
   await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Invoice check BILL-2145");
   await expect(form.getByLabel("Project")).toHaveValue(s.billingId);
-  await expect(form.getByText("Known ticket with 1 task. Type, title, link and project were filled in.")).toBeVisible();
+  await expect(form.getByText("Known ticket with 1 task.", { exact: true })).toBeVisible();
   await form.getByLabel("Environment").selectOption("Prod");
   await form.getByRole("button", { name: "Add task" }).click();
   await expect(page.getByText("Task added: BILL-2145 Prod.")).toBeVisible();
