@@ -360,3 +360,93 @@ test("a direct visit to an unknown ticket says it is not in this team", async ({
   await expect(page.getByRole("heading", { level: 1, name: "QA tasks" })).toBeVisible();
   noErrors();
 });
+
+test("an imported task without ticket, project, environment and status is listed, edited inline and needs every field in the form", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const s = await seedTeam();
+  const db = serviceClient();
+  const imported = await db.from("work_entries").insert({
+    team_id: s.teamId, sprint_id: s.sprintId, owner_id: s.dina.memberId, track: "qa", ticket_id: null, project_id: null,
+    environment: null, status: null, priority: "Medium", est_hours: 3,
+  }).select("id").single();
+  if (imported.error) throw imported.error;
+  const id = imported.data.id as string;
+  await openQa(page, s.dina.email, s.teamId);
+
+  const block = page.locator("article.tgroup");
+  await expect(block).toHaveCount(1);
+  await expect(block).toContainText("No ticket");
+  await expect(block).toContainText("Imported without a ticket");
+  await expect(block).toContainText("No project");
+  await expect(block).toContainText("No environment");
+  await expect(page.getByLabel("Status of task without a ticket")).toHaveValue("");
+  await expect(page.getByLabel("Status of task without a ticket").locator("option:checked")).toHaveText("No status");
+  await expect(page.locator(".result-line [role=status]")).toHaveText("1 task in 1 ticket, all by you");
+  await expect(nav(page).getByRole("link", { name: /QA tasks/ })).toContainText("1 open");
+
+  // Opened as is, the form names all four missing fields and sends nothing.
+  await page.getByRole("button", { name: "Edit task without a ticket" }).click();
+  const form = page.getByRole("dialog", { name: "Edit task without a ticket" });
+  await expect(form.getByText("This task was imported without a ticket. Enter its ticket to save it.")).toBeVisible();
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Enter a ticket. Choose a project. Choose an environment. Choose a status.");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toBeHidden();
+
+  await page.getByLabel("Status of task without a ticket").selectOption("In Progress");
+  await page.getByLabel("Actual hours for task without a ticket").fill("1.5");
+  await page.getByRole("button", { name: "Save task without a ticket" }).click();
+  await expect(page.getByText("Saved task without a ticket.")).toBeVisible();
+  expect(await task(id)).toEqual({ status: "In Progress", actual: 1.5 });
+
+  await page.getByRole("button", { name: "Edit task without a ticket" }).click();
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Enter a ticket. Choose a project. Choose an environment.");
+  await form.getByLabel("Project").selectOption({ label: "Billing" });
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Enter a ticket. Choose an environment.");
+  await form.getByLabel("Ticket", { exact: true }).fill("BILL-2150");
+  await form.getByLabel("Title", { exact: true }).fill("Refund rounding");
+  await expect(form.getByText("New ticket. It is created when you add the task.")).toBeVisible();
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Choose an environment.");
+  const row = await db.from("work_entries").select("ticket_id, project_id, environment").eq("id", id).single();
+  expect(row.data).toEqual({ ticket_id: null, project_id: null, environment: null });
+
+  await form.getByLabel("Environment").selectOption("Dev");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved: BILL-2150 Dev.")).toBeVisible();
+  await expect(form).toBeHidden();
+  await expect(block).toHaveCount(1);
+  await expect(block.getByRole("link", { name: "BILL-2150" })).toBeVisible();
+  await expect(block).toContainText("Refund rounding");
+  await expect(block).toContainText("Billing");
+  await expect(page.getByText("Imported without a ticket")).toHaveCount(0);
+  expect(await task(id)).toEqual({ status: "In Progress", actual: 1.5 });
+  noErrors();
+});
+
+test("Save all with one invalid row saves none, and saves both once it is fixed", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const s = await seedTeam();
+  const ids = await seedTasks(s, s.dina.memberId, ["BILL-2145", "BILL-2146"]);
+  await openQa(page, s.dina.email, s.teamId);
+
+  await page.getByLabel("Status of BILL-2145 Dev").selectOption("Done");
+  await page.getByLabel("Actual hours for BILL-2146 Dev").fill("-1");
+  await expect(page.getByText("2 unsaved changes")).toBeVisible();
+  await page.getByRole("button", { name: "Save all" }).click();
+  await expect(page.getByText("Actual hours must be 0 or more. Fix the highlighted field, then save.")).toBeVisible();
+  await expect(page.getByLabel("Actual hours for BILL-2146 Dev")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel("Status of BILL-2145 Dev")).toHaveValue("Done");
+  await expect(page.getByText("2 unsaved changes")).toBeVisible();
+  expect(await task(ids["BILL-2145"])).toEqual({ status: "To Do", actual: null });
+  expect(await task(ids["BILL-2146"])).toEqual({ status: "To Do", actual: null });
+
+  await page.getByLabel("Actual hours for BILL-2146 Dev").fill("3");
+  await page.getByRole("button", { name: "Save all" }).click();
+  await expect(page.getByText("Changes saved: 2 tasks.")).toBeVisible();
+  expect(await task(ids["BILL-2145"])).toEqual({ status: "Done", actual: null });
+  expect(await task(ids["BILL-2146"])).toEqual({ status: "To Do", actual: 3 });
+  noErrors();
+});
