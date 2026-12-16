@@ -7,6 +7,7 @@ import { getMembership, type Membership } from "../lib/teams";
 import { StateView } from "../ui/StateView";
 import { useToast } from "../ui/Toast";
 import { Sidebar } from "./Sidebar";
+import { SprintChoiceProvider } from "./SprintChoice";
 import { TeamContext, type TeamValue } from "./TeamContext";
 
 type Loaded = { team: Membership; profile: Profile };
@@ -58,12 +59,14 @@ export function TeamLayout() {
 
   return (
     <TeamContext.Provider value={value}>
-      <div className="layout">
-        <Sidebar team={loaded.team} profile={loaded.profile} onDrawerChange={setDrawerOpen} />
-        <div className="content" inert={drawerOpen}>
-          <main id="main" tabIndex={-1}><Outlet /></main>
+      <SprintChoiceProvider>
+        <div className="layout">
+          <Sidebar team={loaded.team} profile={loaded.profile} onDrawerChange={setDrawerOpen} />
+          <div className="content" inert={drawerOpen}>
+            <main id="main" tabIndex={-1}><Outlet /></main>
+          </div>
         </div>
-      </div>
+      </SprintChoiceProvider>
     </TeamContext.Provider>
   );
 }

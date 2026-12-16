@@ -1,0 +1,10 @@
+/* Task pages: sidebar counts, the work bar and the closed banner. Later tasks add the list and form rules. */
+.nav-count { font-size: .8125rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.work-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.work-scope { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
+.sprint-field select { font-weight: 600; padding-right: 32px; }
+.banner { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 16px; margin-bottom: 16px; border-radius: var(--radius); background: var(--surface-2); }
+@media (max-width: 639px) {
+  .work-bar, .work-scope { flex-direction: column; align-items: stretch; }
+  .work-scope select { width: 100%; }
+}

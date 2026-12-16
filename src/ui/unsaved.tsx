@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useBlocker } from "react-router";
-import { useConfirm } from "./ConfirmDialog";
+import { useConfirm, type ConfirmOptions } from "./ConfirmDialog";
 
 type Registry = { setDirty: (id: string, dirty: boolean) => void; isDirty: () => boolean };
 const UnsavedContext = createContext<Registry | null>(null);
@@ -76,9 +76,14 @@ export function useUnsavedChanges(dirty: boolean): () => void {
   return useCallback(() => setDirty(id, false), [id, setDirty]);
 }
 
-/** Resolves true at once when nothing is dirty, otherwise asks whether to discard. */
-export function useDiscardGuard(): () => Promise<boolean> {
+/** Resolves true at once when nothing is dirty, otherwise asks whether to discard. copy replaces parts of the default wording. */
+export function useDiscardGuard(copy?: Partial<ConfirmOptions>): () => Promise<boolean> {
   const { isDirty } = useRegistry();
   const confirm = useConfirm();
-  return useCallback(() => (isDirty() ? confirm(LEAVE) : Promise.resolve(true)), [isDirty, confirm]);
+  const { title, body, confirmLabel, destructive } = copy ?? {};
+  return useCallback(
+    () => (isDirty() ? confirm({ ...LEAVE, ...(title !== undefined && { title }), ...(body !== undefined && { body }),
+      ...(confirmLabel !== undefined && { confirmLabel }), ...(destructive !== undefined && { destructive }) }) : Promise.resolve(true)),
+    [isDirty, confirm, title, body, confirmLabel, destructive],
+  );
 }

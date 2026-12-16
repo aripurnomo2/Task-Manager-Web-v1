@@ -8,6 +8,7 @@ import type { Membership } from "../lib/teams";
 import { Button } from "../ui/Button";
 import { useToast } from "../ui/Toast";
 import { useDiscardGuard } from "../ui/unsaved";
+import { useSprintChoice } from "./SprintChoice";
 
 const NARROW = "(max-width: 899px)";
 
@@ -28,10 +29,13 @@ function useNarrow(): boolean {
   return narrow;
 }
 
-function Item({ team, to, label }: { team: Membership; to: string; label: string }) {
+function Item({ team, to, label, count }: { team: Membership; to: string; label: string; count?: number | null }) {
   return (
     <li>
-      <NavLink to={`/t/${team.id}${to}`} end><span>{label}</span></NavLink>
+      <NavLink to={`/t/${team.id}${to}`} end>
+        <span>{label}</span>
+        {count != null && <span className="nav-count">{count} open</span>}
+      </NavLink>
     </li>
   );
 }
@@ -47,6 +51,7 @@ export function Sidebar({ team, profile, onDrawerChange }: {
 }) {
   const toast = useToast();
   const guard = useDiscardGuard();
+  const { openCounts } = useSprintChoice();
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
@@ -119,9 +124,9 @@ export function Sidebar({ team, profile, onDrawerChange }: {
         <nav aria-label="Main">
           <ul className="nav-list">
             <Item team={team} to="" label="Dashboard" />
-            {team.isMember && <Item team={team} to="/my-work" label="My work" />}
-            <Item team={team} to="/qa" label="QA tasks" />
-            <Item team={team} to="/automation" label="Automation" />
+            {team.isMember && <Item team={team} to="/my-work" label="My work" count={openCounts?.mine} />}
+            <Item team={team} to="/qa" label="QA tasks" count={openCounts?.qa} />
+            <Item team={team} to="/automation" label="Automation" count={openCounts?.automation} />
           </ul>
           <ul className="nav-list">
             <Item team={team} to="/capacity" label="Capacity" />

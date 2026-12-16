@@ -14,9 +14,9 @@ function Layout() {
   );
 }
 
-function Form({ dirty }: { dirty: boolean }) {
+function Form({ dirty, copy }: { dirty: boolean; copy?: Parameters<typeof useDiscardGuard>[0] }) {
   useUnsavedChanges(dirty);
-  const guard = useDiscardGuard();
+  const guard = useDiscardGuard(copy);
   return (
     <>
       <p>Form page</p>
@@ -26,9 +26,9 @@ function Form({ dirty }: { dirty: boolean }) {
   );
 }
 
-function mount(dirty: boolean) {
+function mount(dirty: boolean, copy?: Parameters<typeof useDiscardGuard>[0]) {
   const router = createMemoryRouter(
-    [{ element: <Layout />, children: [{ path: "/", element: <Form dirty={dirty} /> }, { path: "/other", element: <p>Other page</p> }] }],
+    [{ element: <Layout />, children: [{ path: "/", element: <Form dirty={dirty} copy={copy} /> }, { path: "/other", element: <p>Other page</p> }] }],
     { initialEntries: ["/"] },
   );
   render(
@@ -71,6 +71,13 @@ describe("useUnsavedChanges", () => {
 });
 
 describe("useDiscardGuard", () => {
+  it("asks with custom copy when given", async () => {
+    mount(true, { title: "Discard unsaved changes?", body: "You have 2 unsaved changes. They will be lost.", confirmLabel: "Discard changes" });
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("dialog", { name: "Discard unsaved changes?" })).toHaveTextContent("You have 2 unsaved changes. They will be lost.");
+    expect(screen.getByRole("button", { name: "Discard changes" })).toBeInTheDocument();
+  });
+
   it("resolves true at once when nothing is dirty", async () => {
     mount(false);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
