@@ -266,7 +266,7 @@ test("My work groups a member's tasks by status and saves a status change", asyn
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Done 2"]);
   expect((await task(ids["BILL-2145"])).status).toBe("Done");
 
-  await page.getByRole("radio", { name: "Automation (1)" }).check({ force: true });
+  await page.getByRole("radio", { name: "Automation (1)" }).check();
   await expect(page.getByRole("heading", { level: 2, name: "In Progress 1" })).toBeVisible();
   noErrors();
 });

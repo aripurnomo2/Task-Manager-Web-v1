@@ -16,7 +16,7 @@ vi.mock("../lib/work", async (importOriginal) => ({
 
 import { UserError } from "../lib/errors";
 import { listProjects, listSprints, workCounts, type Sprint, type Track } from "../lib/planning";
-import { listOwners, listProjectDetails, listTasks, saveInlineEdits, type Owner, type ProjectDetail } from "../lib/work";
+import { listOwners, listProjectDetails, listTasks, saveInlineEdits, saveTask, type Owner, type ProjectDetail } from "../lib/work";
 import { SprintChoiceProvider } from "../team/SprintChoice";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
@@ -78,6 +78,7 @@ beforeEach(() => {
   vi.mocked(listOwners).mockReset().mockResolvedValue(OWNERS);
   vi.mocked(listProjectDetails).mockReset().mockResolvedValue(PROJECTS);
   vi.mocked(saveInlineEdits).mockReset().mockResolvedValue(1);
+  vi.mocked(saveTask).mockReset().mockResolvedValue("new");
 });
 
 describe("MyWork", () => {
@@ -192,5 +193,34 @@ describe("MyWork", () => {
     expect(await screen.findByText("You can only edit your own tasks in open sprints.")).toBeInTheDocument();
     expect(await screen.findByRole("note")).toHaveTextContent("Sprint2 is closed.");
     expect(listTasks).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps focus on the chosen segment radio after switching type", async () => {
+    mount();
+    await screen.findByRole("radio", { name: "QA tasks (5)" });
+    await userEvent.click(screen.getByRole("radio", { name: "Automation (1)" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "In Progress 1" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Automation (1)" })).toHaveFocus();
+  });
+
+  it("asks before a task saved into another sprint of the other type moves the view, and Cancel keeps the edits and the view", async () => {
+    const A0 = sprint({ id: "a0", name: "AutoSprint0", track: "automation", startDate: "2026-11-02", endDate: "2026-11-13", capacityMonth: "2026-11-01" });
+    vi.mocked(listSprints).mockResolvedValue([Q2, A1, A0, Q1]);
+    mount();
+    await screen.findByRole("radio", { name: "QA tasks (5)" });
+    await userEvent.selectOptions(screen.getByLabelText("Status of BILL-2145 Dev", { selector: "select" }), "Blocked");
+    await userEvent.click(screen.getByRole("button", { name: "Add new task" }));
+    const form = await screen.findByRole("dialog", { name: "New task" });
+    await userEvent.click(within(form).getByRole("radio", { name: "Automation" }));
+    await userEvent.type(within(form).getByLabelText("Ticket", { exact: true }), "AUTO-100");
+    await userEvent.selectOptions(within(form).getByLabelText("Project"), "Automation Test");
+    await userEvent.click(within(form).getByText("Links, notes and sprint"));
+    await userEvent.selectOptions(within(form).getByLabelText("Sprint"), "a0");
+    await userEvent.click(within(form).getByRole("button", { name: "Add task" }));
+    const ask = await screen.findByRole("dialog", { name: "Discard unsaved changes?" });
+    expect(saveTask).toHaveBeenCalled();
+    await userEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("radio", { name: /^QA tasks/ })).toBeChecked();
+    expect(screen.getByLabelText("Status of BILL-2145 Dev", { selector: "select" })).toHaveValue("Blocked");
   });
 });

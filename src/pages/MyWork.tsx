@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { friendlyError } from "../lib/errors";
 import type { Sprint, Track } from "../lib/planning";
 import { loadPrefs } from "../lib/prefs";
-import { plural } from "../lib/task-format";
 import { groupByTicket, statusGroups } from "../lib/task-list";
-import { listOwners, listProjectDetails, listTasks, type Owner, type ProjectDetail, type Task } from "../lib/work";
-import { supabase } from "../lib/supabase";
+import type { Task } from "../lib/work";
 import { useSprintChoice } from "../team/SprintChoice";
 import { useTeam } from "../team/TeamContext";
 import { Button } from "../ui/Button";
@@ -16,10 +13,9 @@ import { SprintSelect } from "../ui/SprintSelect";
 import { StateBlock, StateView } from "../ui/StateView";
 import { useToast } from "../ui/Toast";
 import { useDocumentTitle } from "../ui/useDocumentTitle";
-import { useDiscardGuard } from "../ui/unsaved";
 import { StatusBadge, TaskList } from "./tasks/TaskList";
 import { TaskForm, type TaskPreset } from "./tasks/TaskForm";
-import { useInlineEdits } from "./tasks/useInlineEdits";
+import { BarActions, useListEdits, useTaskData } from "./tasks/taskPageParts";
 
 const TRACKS: Track[] = ["qa", "automation"];
 const SEGMENT: Record<Track, string> = { qa: "QA tasks", automation: "Automation" };
@@ -78,78 +74,33 @@ export function MyWork() {
   } else if (!loaded) {
     body = <StateView state="loading" />;
   } else {
-    // Keyed by both chosen sprints and the type: unsaved edits and the loaded list belong to them and go when they change.
-    body = <MineTasks key={`${qa?.id}:${auto?.id}:${track}`} track={track} setTrack={setTrack} qa={qa} auto={auto} />;
+    body = <MineTasks track={track} setTrack={setTrack} qa={qa} auto={auto} />;
   }
   return <>{header}{body}</>;
 }
 
-type Data = { tasks: Task[]; owners: Owner[]; projects: ProjectDetail[] };
 type FormState = { key: number; task: Task | null; preset?: TaskPreset };
 
 function MineTasks({ track, setTrack, qa, auto }: {
   track: Track; setTrack: (t: Track) => void; qa: Sprint | null; auto: Sprint | null;
 }) {
   const { team, profile } = useTeam();
-  const { chosen, choose, reload } = useSprintChoice();
-  const toast = useToast();
+  const { chosen, choose } = useSprintChoice();
   const sprint = track === "qa" ? qa : auto;
   const copy = COPY[track];
-  const [data, setData] = useState<Data | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
-  const seq = useRef(0);
   const formSeq = useRef(0);
-  const live = useRef(true);
-  const shown = useRef(false);
-
-  useEffect(() => {
-    live.current = true;
-    return () => { live.current = false; };
-  }, []);
 
   const qaId = qa?.id;
   const autoId = auto?.id;
-  const load = useCallback(async () => {
-    const mine = ++seq.current;
-    try {
-      const sprintIds = [qaId, autoId].filter((id): id is string => !!id);
-      const [tasks, owners, projects] = await Promise.all([
-        listTasks(supabase, team.id, { sprintIds, ownerId: team.memberId }),
-        listOwners(supabase, team.id),
-        listProjectDetails(supabase, team.id),
-      ]);
-      if (!live.current || mine !== seq.current) return;
-      setData({ tasks, owners, projects });
-      setLoadError(null);
-      shown.current = true;
-    } catch (e) {
-      if (!live.current || mine !== seq.current) return;
-      if (shown.current) toast(friendlyError(e));
-      else setLoadError(friendlyError(e));
-    }
-  }, [team.id, team.memberId, qaId, autoId, toast]);
-
-  useEffect(() => {
-    void Promise.resolve().then(load);
-  }, [load]);
-
-  const refresh = useCallback(async () => {
-    await Promise.all([load(), reload()]);
-  }, [load, reload]);
+  const sprintIds = useMemo(() => [qaId, autoId].filter((id): id is string => !!id), [qaId, autoId]);
+  const { data, loadError, refresh, retry } = useTaskData(team.id, { sprintIds, ownerId: team.memberId });
 
   const all = useMemo(() => data?.tasks ?? [], [data]);
   const ofTrack = useCallback((t: Track) => all.filter((x) => x.track === t && x.sprintId === (t === "qa" ? qaId : autoId)), [all, qaId, autoId]);
   const tasks = useMemo(() => ofTrack(track), [ofTrack, track]);
   const canEdit = useCallback((t: Task) => t.ownerId === team.memberId && team.isMember && !sprint?.closed, [team.memberId, team.isMember, sprint?.closed]);
-  const editable = useMemo(() => tasks.filter(canEdit), [tasks, canEdit]);
-  const edits = useInlineEdits(editable, { onSaved: refresh });
-  const guard = useDiscardGuard({
-    title: "Discard unsaved changes?",
-    body: `You have ${plural(edits.count, "unsaved change", "unsaved changes")}. They will be lost.`,
-    confirmLabel: "Discard changes",
-    destructive: true,
-  });
+  const { edits, guard } = useListEdits(tasks, canEdit, refresh);
 
   const owners = useMemo(() => new Map((data?.owners ?? []).map((o) => [o.memberId, o])), [data]);
   const canAdd = team.isMember && !!sprint && !sprint.closed;
@@ -161,19 +112,22 @@ function MineTasks({ track, setTrack, qa, auto }: {
   async function done(result: { kind: "added" | "saved" | "deleted"; sprintId: string; track: Track }) {
     setForm(null);
     const elsewhere = result.kind !== "deleted" && chosen(result.track)?.id !== result.sprintId;
-    // A task saved into another sprint opens that sprint, which drops unsaved row edits: ask first.
-    if (elsewhere && (result.track !== track || await guard())) {
+    // A task saved into another sprint or type opens it, which drops unsaved row edits: ask first.
+    if (elsewhere && await leaveEdits()) {
       if (result.track !== track) setTrack(result.track);
       choose(result.track, result.sprintId);
     }
     await refresh();
   }
 
-  const beforeSprintChange = () => guard();
+  // The view moves to another sprint or type: ask first, and drop the edits that were confirmed away.
+  async function leaveEdits() {
+    if (!(await guard())) return false;
+    if (edits.count > 0) edits.discardAll();
+    return true;
+  }
   async function pickTrack(t: Track) {
-    if (t === track) return;
-    if (!(await guard())) return;
-    setTrack(t);
+    if (t !== track && (await leaveEdits())) setTrack(t);
   }
 
   const segment = (
@@ -191,23 +145,15 @@ function MineTasks({ track, setTrack, qa, auto }: {
   );
 
   const addButton = canAdd ? <Button variant="primary" disabled={!data} onClick={() => openNew()}>Add new task</Button> : null;
-  const barActions = edits.count >= 2 ? (
-    <>
-      <span className="pending-note" role="status">{plural(edits.count, "unsaved change", "unsaved changes")}</span>
-      <Button disabled={edits.saving} onClick={edits.discardAll}>Discard all</Button>
-      <Button variant="primary" pending={edits.saving} onClick={() => void edits.saveAll()}>Save all</Button>
-    </>
-  ) : addButton;
-
   const empty = data !== null && tasks.length === 0;
   const workBar = (
     <>
       <div className="work-bar">
         <div className="work-scope">
           {segment}
-          <SprintSelect track={track} label={copy.sprintLabel} onBeforeChange={beforeSprintChange} />
+          <SprintSelect track={track} label={copy.sprintLabel} onBeforeChange={leaveEdits} />
         </div>
-        {!empty && barActions && <div className="work-actions">{barActions}</div>}
+        <BarActions edits={edits} add={addButton} hide={empty} />
       </div>
       <p className="form-error pending-error" role="alert">{edits.error}</p>
       {sprint && <ClosedBanner sprint={sprint} isAdmin={team.isAdmin} teamId={team.id} />}
@@ -216,7 +162,7 @@ function MineTasks({ track, setTrack, qa, auto }: {
 
   let content: ReactNode;
   if (loadError) {
-    content = <StateView state="error" message={loadError} onRetry={() => { setLoadError(null); void load(); }} />;
+    content = <StateView state="error" message={loadError} onRetry={retry} />;
   } else if (!sprint) {
     content = (
       <StateBlock
@@ -247,7 +193,6 @@ function MineTasks({ track, setTrack, qa, auto }: {
     }));
     content = (
       <>
-        <div className="result-line" />
         <TaskList
           sections={sections} showOwner={false} owners={owners} canEdit={canEdit} edits={edits}
           listPref={loadPrefs(profile.id).lists} teamId={team.id} onEdit={openEdit}

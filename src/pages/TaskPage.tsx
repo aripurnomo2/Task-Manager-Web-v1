@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
-import { friendlyError } from "../lib/errors";
 import type { Sprint, Track } from "../lib/planning";
 import { loadPrefs } from "../lib/prefs";
 import { weekdaysBetween } from "../lib/sprint-math";
-import { supabase } from "../lib/supabase";
-import { plural } from "../lib/task-format";
 import {
   EMPTY_FILTERS, filterTasks, groupByTicket, hasFilters, moreFilterCount, resultText, sortTasks, weekGroups, type Filters, type ListCtx,
 } from "../lib/task-list";
-import { listOwners, listProjectDetails, listTasks, type Owner, type ProjectDetail, type Task } from "../lib/work";
+import type { Task } from "../lib/work";
 import { useSprintChoice } from "../team/SprintChoice";
 import { useTeam } from "../team/TeamContext";
 import { Button } from "../ui/Button";
@@ -19,11 +16,10 @@ import { SprintSelect } from "../ui/SprintSelect";
 import { StateBlock, StateView } from "../ui/StateView";
 import { useToast } from "../ui/Toast";
 import { useDocumentTitle } from "../ui/useDocumentTitle";
-import { useDiscardGuard } from "../ui/unsaved";
+import { BarActions, useListEdits, useTaskData } from "./tasks/taskPageParts";
 import { FilterBar, readFilters, saveFilters } from "./tasks/FilterBar";
 import { TaskForm, type TaskPreset } from "./tasks/TaskForm";
 import { TaskList } from "./tasks/TaskList";
-import { useInlineEdits } from "./tasks/useInlineEdits";
 
 const COPY: Record<Track, { title: string; description: string; sprintLabel: string; noun: string; sprintWord: string }> = {
   qa: {
@@ -35,8 +31,6 @@ const COPY: Record<Track, { title: string; description: string; sprintLabel: str
     sprintLabel: "Automation sprint", noun: "automation tasks", sprintWord: "automation sprint",
   },
 };
-
-type Data = { tasks: Task[]; owners: Owner[]; projects: ProjectDetail[] };
 
 /** QA tasks or Automation: every task of the team in the sprint chosen for that track. */
 export function TaskPage({ track }: { track: Track }) {
@@ -102,68 +96,23 @@ type FormState = { key: number; task: Task | null; preset?: TaskPreset };
 
 function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, setMoreOpen, refocusRef }: SprintTasksProps) {
   const { team, profile } = useTeam();
-  const { chosen, choose, reload } = useSprintChoice();
-  const toast = useToast();
+  const { chosen, choose } = useSprintChoice();
   const copy = COPY[track];
-  const [data, setData] = useState<Data | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
-  const seq = useRef(0);
   const formSeq = useRef(0);
-  const live = useRef(true);
-  const shown = useRef(false);
   const scope = useRef<HTMLDivElement>(null);
+  const { data, loadError, refresh, retry } = useTaskData(team.id, { sprintIds: [sprint.id], track });
 
   useEffect(() => {
-    live.current = true;
     if (refocusRef.current) {
       refocusRef.current = false;
       scope.current?.querySelector("select")?.focus();
     }
-    return () => { live.current = false; };
   }, [refocusRef]);
-
-  const load = useCallback(async () => {
-    const mine = ++seq.current;
-    try {
-      const [tasks, owners, projects] = await Promise.all([
-        listTasks(supabase, team.id, { sprintIds: [sprint.id], track }),
-        listOwners(supabase, team.id),
-        listProjectDetails(supabase, team.id),
-      ]);
-      if (!live.current || mine !== seq.current) return;
-      setData({ tasks, owners, projects });
-      setLoadError(null);
-      shown.current = true;
-    } catch (e) {
-      if (!live.current || mine !== seq.current) return;
-      // A list already on screen stays; only a first load turns into the error state.
-      if (shown.current) toast(friendlyError(e));
-      else setLoadError(friendlyError(e));
-    }
-  }, [team.id, sprint.id, track, toast]);
-
-  useEffect(() => {
-    // Deferred a tick so the effect itself does not set state.
-    void Promise.resolve().then(load);
-  }, [load]);
-
-  // After any save, delete or refusal: the list, the sprints (one may have closed) and, through reload, the sidebar counts.
-  const refresh = useCallback(async () => {
-    await Promise.all([load(), reload()]);
-  }, [load, reload]);
 
   const canEdit = useCallback((t: Task) => t.ownerId === team.memberId && team.isMember && !sprint.closed, [team.memberId, team.isMember, sprint.closed]);
   const tasks = useMemo(() => data?.tasks ?? [], [data]);
-  // Only rows the person may change take part in inline edits, so a sprint that closes drops them.
-  const editable = useMemo(() => tasks.filter(canEdit), [tasks, canEdit]);
-  const edits = useInlineEdits(editable, { onSaved: refresh });
-  const guard = useDiscardGuard({
-    title: "Discard unsaved changes?",
-    body: `You have ${plural(edits.count, "unsaved change", "unsaved changes")}. They will be lost.`,
-    confirmLabel: "Discard changes",
-    destructive: true,
-  });
+  const { edits, guard } = useListEdits(tasks, canEdit, refresh);
 
   const ctx = useMemo<ListCtx>(() => ({
     myId: team.memberId,
@@ -207,20 +156,12 @@ function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, se
   }
 
   const addButton = canAdd ? <Button variant="primary" disabled={!data} onClick={() => openNew()}>Add new task</Button> : null;
-  const barActions = edits.count >= 2 ? (
-    <>
-      <span className="pending-note" role="status">{plural(edits.count, "unsaved change", "unsaved changes")}</span>
-      <Button disabled={edits.saving} onClick={edits.discardAll}>Discard all</Button>
-      <Button variant="primary" pending={edits.saving} onClick={() => void edits.saveAll()}>Save all</Button>
-    </>
-  ) : addButton;
-
   const empty = data !== null && tasks.length === 0;
   const workBar = (
     <>
       <div className="work-bar">
         <div className="work-scope" ref={scope}><SprintSelect track={track} label={copy.sprintLabel} onBeforeChange={beforeSprintChange} /></div>
-        {!empty && barActions && <div className="work-actions">{barActions}</div>}
+        <BarActions edits={edits} add={addButton} hide={empty} />
       </div>
       <p className="form-error pending-error" role="alert">{edits.error}</p>
       <ClosedBanner sprint={sprint} isAdmin={team.isAdmin} teamId={team.id} />
@@ -229,7 +170,7 @@ function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, se
 
   let content;
   if (loadError) {
-    content = <StateView state="error" message={loadError} onRetry={() => { setLoadError(null); void load(); }} />;
+    content = <StateView state="error" message={loadError} onRetry={retry} />;
   } else if (!data) {
     content = <StateView state="loading" />;
   } else if (empty) {
