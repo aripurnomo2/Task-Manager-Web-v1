@@ -119,6 +119,16 @@ describe("utilization", () => {
     expect(utilTone(0.7).word).toBe("Optimal");
     expect(utilTone(0.69)).toEqual({ cls: "progress", word: "Underutilized" });
   });
+  it("picks the tone from the rounded percent it prints", () => {
+    const cases: Array<[number, string, string]> = [
+      [160.5 / 160, "100%", "Optimal"],
+      [160.64 / 160, "100%", "Optimal"],
+      [160.8 / 160, "101%", "Overloaded"],
+      [111.2 / 160, "70%", "Optimal"],
+      [111.04 / 160, "69%", "Underutilized"],
+    ];
+    for (const [u, shown, word] of cases) expect([pct(u), utilTone(u).word]).toEqual([shown, word]);
+  });
 });
 
 describe("sprintsInMonth", () => {

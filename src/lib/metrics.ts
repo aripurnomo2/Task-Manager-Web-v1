@@ -69,9 +69,11 @@ export function utilization(actual: number, available: number): number {
   return available > 0 ? actual / available : 0;
 }
 
+/** The tone follows the rounded percent that pct() prints, so "100%" is never red and "70%" never yellow. */
 export function utilTone(u: number): { cls: "blocked" | "done" | "progress"; word: "Overloaded" | "Optimal" | "Underutilized" } {
-  if (u > 1) return { cls: "blocked", word: "Overloaded" };
-  if (u >= 0.7) return { cls: "done", word: "Optimal" };
+  const shown = Math.round(u * 100);
+  if (shown > 100) return { cls: "blocked", word: "Overloaded" };
+  if (shown >= 70) return { cls: "done", word: "Optimal" };
   return { cls: "progress", word: "Underutilized" };
 }
 
