@@ -31,7 +31,11 @@
 .page-head { position: relative; z-index: 12; }
 @media (min-width: 900px) { .page-head { position: sticky; top: 0; } }
 .page-head.is-stuck::before { box-shadow: 0 6px 14px -10px rgba(15, 18, 23, .35); }
-.page-head > .crumbs { grid-column: 1 / -1; }
+.page-head > .crumbs, .page-head > .crumb-row { grid-column: 1 / -1; }
+/* The ticket page: Back sits before the breadcrumb, on one row with it. */
+.crumb-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.crumb-row .crumbs ol { margin-bottom: 0; }
+.back-btn::before { content: ""; width: 7px; height: 7px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateX(2px) rotate(45deg); margin-right: 2px; }
 .crumbs ol { display: flex; flex-wrap: wrap; list-style: none; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .crumbs li + li::before { content: "/"; margin: 0 8px; color: var(--muted); }
 .crumbs a { color: var(--muted); text-decoration: none; display: inline-block; padding: 2px 0; position: relative; }

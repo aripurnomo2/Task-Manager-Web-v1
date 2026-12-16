@@ -14,6 +14,7 @@ import { Settings } from "./pages/Settings";
 import { Sprints } from "./pages/Sprints";
 import { TaskPage } from "./pages/TaskPage";
 import { Team } from "./pages/Team";
+import { Ticket } from "./pages/Ticket";
 import { SignIn } from "./pages/SignIn";
 import { Placeholder } from "./pages/Placeholder";
 import { TeamLayout } from "./team/TeamLayout";
@@ -59,6 +60,8 @@ export const router = createBrowserRouter([
           // Keyed so moving between the two lists starts fresh state (filters are per track).
           { path: "qa", element: <TaskPage key="qa" track="qa" /> },
           { path: "automation", element: <TaskPage key="automation" track="automation" /> },
+          // Links encode the code; the page reads it decoded and matches it in any letter case.
+          { path: "ticket/:code", element: <Ticket /> },
           { path: "capacity", element: <Placeholder title="Capacity" /> },
           { path: "export", element: <Placeholder title="Export" /> },
           { path: "sprints", element: <Sprints /> },

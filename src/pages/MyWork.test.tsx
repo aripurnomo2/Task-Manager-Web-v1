@@ -48,7 +48,7 @@ const TASKS = [
   t("x", { sprintId: "a1", track: "automation", status: "In Progress", ticketId: "au1", ticketCode: "AUTO-100", ticketTitle: "Login suite", projectName: "Automation Test" }),
 ];
 
-function mount(o: { isAdmin?: boolean; isMember?: boolean } = {}) {
+function mount(o: { isAdmin?: boolean; isMember?: boolean; state?: unknown } = {}) {
   const team: TeamValue["team"] = { id: "t1", name: "Billing QA", people: 3, isAdmin: o.isAdmin ?? true, isMember: o.isMember ?? true, memberId: "m1" };
   const page = (
     <TeamContext.Provider value={{ team, profile: PROFILE, reload: vi.fn() }}>
@@ -62,7 +62,7 @@ function mount(o: { isAdmin?: boolean; isMember?: boolean } = {}) {
       { path: "/t/t1/team", element: <p>Team page</p> },
       { path: "/t/t1/sprints", element: <p>Sprints page</p> },
     ],
-  }], { initialEntries: ["/t/t1/my-work"] });
+  }], { initialEntries: [{ pathname: "/t/t1/my-work", state: o.state ?? null }] });
   return render(<RouterProvider router={router} />);
 }
 
@@ -82,6 +82,17 @@ beforeEach(() => {
 });
 
 describe("MyWork", () => {
+  it("returns to the scroll position in the history state once the list is on screen, and only once", async () => {
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as typeof window.scrollTo;
+    mount({ state: { scrollY: 300 } });
+    await screen.findByRole("radio", { name: "QA tasks (5)" });
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 300));
+    await userEvent.click(screen.getByRole("radio", { name: "Automation (1)" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "In Progress 1" })).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the header, the segment counts and the status groups in order, leaving empty ones out", async () => {
     mount();
     expect(screen.getByRole("heading", { level: 1, name: "My work" })).toBeInTheDocument();

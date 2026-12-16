@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { linkLabel, noteParts } from "../../lib/links";
 import type { ListPref } from "../../lib/prefs";
 import { startsOpen, type Block } from "../../lib/task-list";
@@ -10,10 +10,12 @@ import { taskLabel } from "./TaskForm";
 import type { InlineEdits } from "./useInlineEdits";
 
 type Section = { heading?: ReactNode; blocks: Block[] };
+/** The list a ticket page was opened from: its Back and breadcrumb return there. */
+export type TicketFrom = "qa" | "automation" | "my-work";
 type Props = {
   sections: Section[];
   showOwner: boolean; owners: Map<string, Owner>; canEdit: (t: Task) => boolean;
-  edits: InlineEdits; listPref: ListPref; teamId: string; onEdit: (t: Task) => void;
+  edits: InlineEdits; listPref: ListPref; teamId: string; from: TicketFrom; onEdit: (t: Task) => void;
 };
 
 const STATUS_CLASS: Record<Status, string> = {
@@ -24,7 +26,7 @@ export function StatusBadge({ status }: { status: Status | null }) {
   return <span className={`status status-${status ? STATUS_CLASS[status] : "none"}`}>{status ?? "No status"}</span>;
 }
 
-function EnvCell({ env }: { env: Env | null }) {
+export function EnvCell({ env }: { env: Env | null }) {
   const idx = env ? ENVS.indexOf(env) : -1;
   if (idx < 0) return <span className="muted">No environment</span>;
   return (
@@ -35,7 +37,7 @@ function EnvCell({ env }: { env: Env | null }) {
   );
 }
 
-function LinkChip({ url }: { url: string }) {
+export function LinkChip({ url }: { url: string }) {
   return (
     <a className="link-chip" href={url} target="_blank" rel="noopener noreferrer">
       {linkLabel(url)}<span className="vh"> (opens in a new tab)</span>
@@ -43,9 +45,9 @@ function LinkChip({ url }: { url: string }) {
   );
 }
 
-function Notes({ text }: { text: string }) {
+export function Notes({ text, className = "notes row-notes" }: { text: string; className?: string }) {
   return (
-    <p className="notes row-notes">
+    <p className={className}>
       {noteParts(text).map((p, i) => ("url" in p ? <LinkChip key={i} url={p.url} /> : <Fragment key={i}>{p.text}</Fragment>))}
     </p>
   );
@@ -60,7 +62,9 @@ function loadOpen(key: string): Record<string, boolean> {
   }
 }
 
-export function TaskList({ sections, showOwner, owners, canEdit, edits, listPref, teamId, onEdit }: Props) {
+export function TaskList({ sections, showOwner, owners, canEdit, edits, listPref, teamId, from, onEdit }: Props) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const storeKey = `qa-open:${teamId}`;
   const [open, setOpen] = useState<Record<string, boolean>>(() => loadOpen(storeKey));
   const focusEdit = useRef<string | null>(null);
@@ -83,6 +87,21 @@ export function TaskList({ sections, showOwner, owners, canEdit, edits, listPref
   const setAll = (value: boolean) => setOpen(Object.fromEntries(blocks.map((b) => [b.key, value])));
   const toggle = (b: Block) => setOpen((o) => ({ ...o, [b.key]: !isOpen(b) }));
   const ownerOf = (t: Task) => owners.get(t.ownerId);
+
+  // Opening a ticket stores the scroll position on this list's history entry first, so Back (history back) can return to it.
+  function openTicket(e: React.MouseEvent<HTMLAnchorElement>, to: string) {
+    if (e.button !== 0 || e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    const scrollY = Math.round(window.scrollY);
+    const here = location.state && typeof location.state === "object" ? location.state : {};
+    void Promise.resolve(navigate(location, { replace: true, state: { ...here, scrollY } }))
+      .then(() => navigate(to, { state: { from, scrollY } }));
+  }
+
+  function ticketLink(code: string) {
+    const to = `/t/${teamId}/ticket/${encodeURIComponent(code)}`;
+    return <Link className="code" to={to} onClick={(e) => openTicket(e, to)}>{code}</Link>;
+  }
 
   function undo(id: string) {
     edits.undo(id);
@@ -161,7 +180,7 @@ export function TaskList({ sections, showOwner, owners, canEdit, edits, listPref
     const ticket =
       b.kind === "offday" ? <span className="code">Off day</span>
       : b.kind === "noticket" || !b.code ? <span className="ticket-name">No ticket</span>
-      : <Link className="code" to={`/t/${teamId}/ticket/${encodeURIComponent(b.code)}`}>{b.code}</Link>;
+      : ticketLink(b.code);
     const title =
       b.kind === "offday" ? <span className="muted">Days off, 0 hours</span>
       : b.kind === "noticket" ? <span className="muted">Imported without a ticket</span>

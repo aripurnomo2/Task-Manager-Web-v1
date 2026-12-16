@@ -16,7 +16,7 @@ vi.mock("../lib/work", async (importOriginal) => ({
 
 import { UserError } from "../lib/errors";
 import { listProjects, listSprints, workCounts, type Sprint, type Track } from "../lib/planning";
-import { OWN_ONLY, listOwners, listProjectDetails, listTasks, saveInlineEdits, type Owner, type ProjectDetail } from "../lib/work";
+import { OWN_ONLY, listOwners, listProjectDetails, listTasks, saveInlineEdits, type Owner, type ProjectDetail, type Task } from "../lib/work";
 import { SprintChoiceProvider } from "../team/SprintChoice";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
@@ -52,7 +52,7 @@ const EKA_DONE = task({
 });
 const MINE_2 = task({ id: "d", sprintId: "q2", ticketId: "tk2", ticketCode: "BILL-2146", ticketTitle: "Refund email", createdAt: "2026-12-04T09:00:00Z" });
 
-function mount(o: { track?: Track; isAdmin?: boolean; isMember?: boolean } = {}) {
+function mount(o: { track?: Track; isAdmin?: boolean; isMember?: boolean; state?: unknown } = {}) {
   const track = o.track ?? "qa";
   const team: TeamValue["team"] = { id: "t1", name: "Billing QA", people: 3, isAdmin: o.isAdmin ?? true, isMember: o.isMember ?? true, memberId: "m1" };
   const page = (
@@ -67,7 +67,7 @@ function mount(o: { track?: Track; isAdmin?: boolean; isMember?: boolean } = {})
       { path: "/t/t1/automation", element: page },
       { path: "/t/t1/sprints", element: <p>Sprints page</p> },
     ],
-  }], { initialEntries: [`/t/t1/${track}`] });
+  }], { initialEntries: [{ pathname: `/t/t1/${track}`, state: o.state ?? null }] });
   return render(<RouterProvider router={router} />);
 }
 
@@ -239,6 +239,31 @@ describe("TaskPage filters", () => {
     mount();
     expect(await results()).toHaveTextContent("filtered from 3");
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("refund");
+  });
+
+  it("returns to the scroll position in the history state once the list is on screen, and only once", async () => {
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as typeof window.scrollTo;
+    let resolve: (v: Task[]) => void = () => {};
+    vi.mocked(listTasks).mockReturnValueOnce(new Promise((r) => { resolve = r; }));
+    mount({ state: { scrollY: 480 } });
+    await screen.findByLabelText("Sprint");
+    expect(scrollTo).not.toHaveBeenCalled();
+    resolve([MINE, EKA_PROD, EKA_DONE]);
+    await results();
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 480));
+    await userEvent.selectOptions(screen.getByLabelText("Sprint"), "q1");
+    await screen.findByLabelText("Sprint");
+    await results();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not scroll without a position in the history state", async () => {
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as typeof window.scrollTo;
+    mount();
+    await results();
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });
 

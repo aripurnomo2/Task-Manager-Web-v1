@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useLocation } from "react-router";
 import { friendlyError } from "../../lib/errors";
 import type { Track } from "../../lib/planning";
 import { plural } from "../../lib/task-format";
@@ -99,4 +100,24 @@ export function BarActions({ edits, add, hide }: { edits: InlineEdits; add: Reac
       <Button variant="primary" pending={edits.saving} onClick={() => void edits.saveAll()}>Save all</Button>
     </div>
   );
+}
+
+/**
+ * The scroll position this history entry holds (state.scrollY, stored when a ticket was opened from the list), read once
+ * per mount. Keep it where sprint or type changes do not remount it, and pass it to useScrollWhenReady.
+ */
+export function useReturnScroll(): RefObject<number | null> {
+  const { state } = useLocation();
+  const y: unknown = state && typeof state === "object" ? (state as { scrollY?: unknown }).scrollY : undefined;
+  return useRef(typeof y === "number" && y > 0 ? y : null);
+}
+
+/** Scrolls back to the returned position once the list is on screen (not before, the page is short while it loads), and only once. */
+export function useScrollWhenReady(targetRef: RefObject<number | null>, ready: boolean) {
+  useEffect(() => {
+    if (!ready || targetRef.current === null) return;
+    const y = targetRef.current;
+    targetRef.current = null;
+    window.scrollTo(0, y);
+  }, [ready, targetRef]);
 }

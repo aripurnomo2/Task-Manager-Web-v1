@@ -287,3 +287,76 @@ test("an Admin only account sees the Admin only state on My work", async ({ page
   await expect(page.getByRole("heading", { level: 1, name: "Team" })).toBeVisible();
   noErrors();
 });
+
+test("a ticket opened from the filtered QA list goes Back to the same filters and scroll position", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const s = await seedTeam();
+  const codes = Array.from({ length: 24 }, (_, i) => `BILL-${2120 + i}`);
+  await seedTasks(s, s.dina.memberId, [...codes, "CHK-310", "CHK-311"]);
+  await openQa(page, s.dina.email, s.teamId);
+  const line = page.locator(".result-line [role=status]");
+  await expect(line).toHaveText("26 tasks in 26 tickets, all by you");
+  await page.getByRole("searchbox", { name: "Search" }).fill("BILL-21");
+  await expect(line).toHaveText("24 tasks in 24 tickets, all by you, filtered from 26");
+
+  const link = page.getByRole("link", { name: "BILL-2122", exact: true });
+  await link.scrollIntoViewIfNeeded();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(scrolled).toBeGreaterThan(300);
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1, name: "BILL-2122 Invoice check BILL-2122" })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/t/${s.teamId}/ticket/BILL-2122$`));
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "QA tasks" })).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Back to QA tasks" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "QA tasks" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search" })).toHaveValue("BILL-21");
+  await expect(line).toHaveText("24 tasks in 24 tickets, all by you, filtered from 26");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled - 2);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(2);
+  noErrors();
+});
+
+test("Add new task on a ticket page fills in the ticket and the history grows", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const s = await seedTeam();
+  await seedTasks(s, s.dina.memberId, ["BILL-2145"]);
+  await signInUi(page, s.dina.email, "password-123");
+  await page.waitForURL(/\/t\/|\/teams/);
+  await page.goto(`/t/${s.teamId}/ticket/bill-2145`);
+  await expect(page.getByRole("heading", { level: 1, name: "BILL-2145 Invoice check BILL-2145" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "History" })).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Add new task" }).click();
+  const form = page.getByRole("dialog", { name: "New task from BILL-2145" });
+  await expect(form.getByLabel("Ticket", { exact: true })).toHaveValue("BILL-2145");
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Invoice check BILL-2145");
+  await expect(form.getByLabel("Project")).toHaveValue(s.billingId);
+  await expect(form.getByText("Known ticket with 1 task. Type, title, link and project were filled in.")).toBeVisible();
+  await form.getByLabel("Environment").selectOption("Prod");
+  await form.getByRole("button", { name: "Add task" }).click();
+  await expect(page.getByText("Task added: BILL-2145 Prod.")).toBeVisible();
+  await expect(form).toBeHidden();
+  await expect(page.getByRole("row")).toHaveCount(3);
+  await expect(page.getByText("4 est, 0 actual")).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to QA tasks" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "QA tasks" })).toBeVisible();
+  await expect(page.locator("article.tgroup .rows > li")).toHaveCount(2);
+  noErrors();
+});
+
+test("a direct visit to an unknown ticket says it is not in this team", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const s = await seedTeam();
+  await signInUi(page, s.dina.email, "password-123");
+  await page.waitForURL(/\/t\/|\/teams/);
+  await page.goto(`/t/${s.teamId}/ticket/NOPE-1`);
+  await expect(page.getByRole("heading", { name: "Ticket NOPE-1 is not in this team" })).toBeVisible();
+  await expect(page.getByText("It may belong to another team, or it was typed wrong.")).toBeVisible();
+  await page.getByRole("link", { name: "Back to QA tasks" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "QA tasks" })).toBeVisible();
+  noErrors();
+});

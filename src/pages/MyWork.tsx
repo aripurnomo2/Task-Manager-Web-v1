@@ -15,7 +15,7 @@ import { useToast } from "../ui/Toast";
 import { useDocumentTitle } from "../ui/useDocumentTitle";
 import { StatusBadge, TaskList } from "./tasks/TaskList";
 import { TaskForm, type TaskPreset } from "./tasks/TaskForm";
-import { BarActions, useListEdits, useTaskData } from "./tasks/taskPageParts";
+import { BarActions, useListEdits, useReturnScroll, useScrollWhenReady, useTaskData } from "./tasks/taskPageParts";
 
 const TRACKS: Track[] = ["qa", "automation"];
 const SEGMENT: Record<Track, string> = { qa: "QA tasks", automation: "Automation" };
@@ -95,6 +95,9 @@ function MineTasks({ track, setTrack, qa, auto }: {
   const autoId = auto?.id;
   const sprintIds = useMemo(() => [qaId, autoId].filter((id): id is string => !!id), [qaId, autoId]);
   const { data, loadError, refresh, retry } = useTaskData(team.id, { sprintIds, ownerId: team.memberId });
+  // Back from a ticket page: the list returns to where it was, once its tasks are on screen.
+  const returnScroll = useReturnScroll();
+  useScrollWhenReady(returnScroll, data !== null || loadError !== null);
 
   const all = useMemo(() => data?.tasks ?? [], [data]);
   const ofTrack = useCallback((t: Track) => all.filter((x) => x.track === t && x.sprintId === (t === "qa" ? qaId : autoId)), [all, qaId, autoId]);
@@ -195,7 +198,7 @@ function MineTasks({ track, setTrack, qa, auto }: {
       <>
         <TaskList
           sections={sections} showOwner={false} owners={owners} canEdit={canEdit} edits={edits}
-          listPref={loadPrefs(profile.id).lists} teamId={team.id} onEdit={openEdit}
+          listPref={loadPrefs(profile.id).lists} teamId={team.id} from="my-work" onEdit={openEdit}
         />
       </>
     );

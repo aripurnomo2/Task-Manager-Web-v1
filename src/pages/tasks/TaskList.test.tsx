@@ -1,6 +1,6 @@
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../lib/supabase", () => ({ supabase: {} }));
@@ -31,7 +31,7 @@ function Harness({ tasks, pref = "all", showOwner = true }: { tasks: Task[]; pre
       <p>{edits.error}</p>
       <TaskList
         sections={[{ heading: <h2>Week 1</h2>, blocks: groupByTicket(tasks) }]} showOwner={showOwner} owners={OWNERS}
-        canEdit={(t) => t.ownerId === "m1"} edits={edits} listPref={pref} teamId="t1" onEdit={onEdit}
+        canEdit={(t) => t.ownerId === "m1"} edits={edits} listPref={pref} teamId="t1" from="qa" onEdit={onEdit}
       />
     </>
   );
@@ -53,6 +53,25 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.mocked(saveInlineEdits).mockResolvedValue(1);
   onSaved.mockResolvedValue(undefined);
+});
+
+describe("TaskList ticket link", () => {
+  it("opens the ticket with the list it came from and the scroll position, and keeps the position on the list entry", async () => {
+    Object.defineProperty(window, "scrollY", { value: 320, configurable: true });
+    const router = createMemoryRouter([
+      { path: "/t/t1/qa", element: <ToastProvider><Harness tasks={[A]} /></ToastProvider> },
+      { path: "/t/t1/ticket/:code", element: <p>Ticket page</p> },
+    ], { initialEntries: ["/t/t1/qa"] });
+    render(<RouterProvider router={router} />);
+    await userEvent.click(screen.getByRole("link", { name: "BILL-2145" }));
+    expect(await screen.findByText("Ticket page")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/t/t1/ticket/BILL-2145");
+    expect(router.state.location.state).toEqual({ from: "qa", scrollY: 320 });
+    await router.navigate(-1);
+    expect(router.state.location.pathname).toBe("/t/t1/qa");
+    expect(router.state.location.state).toEqual({ scrollY: 320 });
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
 });
 
 describe("TaskList markup", () => {

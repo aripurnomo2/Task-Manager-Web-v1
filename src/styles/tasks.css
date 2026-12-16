@@ -158,3 +158,11 @@ a.code::after, a.ticket-name::after { content: ""; position: absolute; inset: -1
 .status-head { display: flex; align-items: center; gap: 8px; margin-top: 22px; }
 .status-head .count { color: var(--muted); font-weight: 500; font-size: 15px; }
 .mine-seg { border: 0; padding: 0; margin: 0; min-width: 0; }
+
+/* Ticket page: the code before the title, the facts under it, and the history table (cards below 820px, see admin.css). */
+.h-code { color: var(--blue); margin-right: 4px; }
+.head-facts { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 10px 0 0; font-size: 14px; }
+.head-facts dt { color: var(--muted); font-size: 13px; }
+.head-facts dd { margin: 0; font-weight: 650; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.history-table .notes-cell { max-width: 34ch; }
+.history-table .notes { margin: 0; font-size: 14px; }

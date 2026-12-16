@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import { Button } from "./Button";
 
 export type Crumb = { label: string; to?: string };
 
-export function PageHeader({ crumbs, title, description, children }: {
+export function PageHeader({ crumbs, title, description, details, back, children }: {
   crumbs: Crumb[];
-  title: string;
+  title: ReactNode;
   description?: string;
+  /** Information below the title, such as the facts of a ticket. */
+  details?: ReactNode;
+  /** A Back button before the crumbs; label names where it goes, for screen readers ("Back to <label>"). */
+  back?: { label: string; onClick: () => void };
   children?: ReactNode;
 }) {
   const sentinel = useRef<HTMLDivElement>(null);
@@ -36,25 +41,35 @@ export function PageHeader({ crumbs, title, description, children }: {
     };
   }, []);
 
+  const nav = (
+    <nav className="crumbs" aria-label="Breadcrumb">
+      <ol>
+        {crumbs.map((crumb, i) => {
+          const last = i === crumbs.length - 1;
+          return (
+            <li key={`${i}-${crumb.label}`}>
+              {crumb.to && !last ? <Link to={crumb.to}>{crumb.label}</Link> : <span aria-current={last ? "page" : undefined}>{crumb.label}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+
   return (
     <>
       <div className="stick-sentinel" ref={sentinel} />
       <header className={`page-head${stuck ? " is-stuck" : ""}`}>
-        <nav className="crumbs" aria-label="Breadcrumb">
-          <ol>
-            {crumbs.map((crumb, i) => {
-              const last = i === crumbs.length - 1;
-              return (
-                <li key={`${i}-${crumb.label}`}>
-                  {crumb.to && !last ? <Link to={crumb.to}>{crumb.label}</Link> : <span aria-current={last ? "page" : undefined}>{crumb.label}</span>}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+        {back ? (
+          <div className="crumb-row">
+            <Button small className="back-btn" onClick={back.onClick}>Back{" "}<span className="vh">to {back.label}</span></Button>
+            {nav}
+          </div>
+        ) : nav}
         <div>
           <h1>{title}</h1>
           {description && <p>{description}</p>}
+          {details}
         </div>
         {children && <div className="page-head-actions">{children}</div>}
       </header>

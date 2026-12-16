@@ -460,5 +460,16 @@ test("Task pages screens", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "QA tasks (4)" })).toBeChecked();
   await expect(page.getByRole("heading", { level: 2, name: "Blocked 1" })).toBeVisible();
   await shoot(page, "my-work");
+
+  // BILL-2145 has tasks by Dina and Eka in Sprint2 and one in the closed Sprint1.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /QA tasks/ }).click();
+  await page.getByRole("link", { name: "BILL-2145", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "BILL-2145 Invoice rounding on partial refunds" })).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(4);
+  await shoot(page, "ticket");
+
+  await page.goto(`/t/${teamId}/ticket/NOPE-1`);
+  await expect(page.getByRole("heading", { name: "Ticket NOPE-1 is not in this team" })).toBeVisible();
+  await shoot(page, "ticket-not-found");
   noErrors();
 });

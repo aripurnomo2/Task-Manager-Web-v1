@@ -16,7 +16,7 @@ import { SprintSelect } from "../ui/SprintSelect";
 import { StateBlock, StateView } from "../ui/StateView";
 import { useToast } from "../ui/Toast";
 import { useDocumentTitle } from "../ui/useDocumentTitle";
-import { BarActions, useListEdits, useTaskData } from "./tasks/taskPageParts";
+import { BarActions, useListEdits, useReturnScroll, useScrollWhenReady, useTaskData } from "./tasks/taskPageParts";
 import { FilterBar, readFilters, saveFilters } from "./tasks/FilterBar";
 import { TaskForm, type TaskPreset } from "./tasks/TaskForm";
 import { TaskList } from "./tasks/TaskList";
@@ -46,6 +46,8 @@ export function TaskPage({ track }: { track: Track }) {
   const [moreOpen, setMoreOpen] = useState(() => moreFilterCount(filters) > 0);
   // Set when the sprint changes, so the new sprint's select gets the focus back.
   const refocusRef = useRef(false);
+  // Back from a ticket page: the list returns to where it was, once its tasks are on screen.
+  const returnScroll = useReturnScroll();
   useEffect(() => saveFilters(filterKey, filters), [filterKey, filters]);
 
   // A failed sprint reload with sprints already on screen keeps the page and says so in a toast.
@@ -77,7 +79,7 @@ export function TaskPage({ track }: { track: Track }) {
     body = (
       <SprintTasks
         key={sprint.id} track={track} sprint={sprint} sprints={sprints} filters={filters} setFilters={setFilters}
-        moreOpen={moreOpen} setMoreOpen={setMoreOpen} refocusRef={refocusRef}
+        moreOpen={moreOpen} setMoreOpen={setMoreOpen} refocusRef={refocusRef} returnScroll={returnScroll}
       />
     );
   }
@@ -90,11 +92,12 @@ type SprintTasksProps = {
   filters: Filters; setFilters: (update: (f: Filters) => Filters) => void;
   moreOpen: boolean; setMoreOpen: (update: (open: boolean) => boolean) => void;
   refocusRef: RefObject<boolean>;
+  returnScroll: RefObject<number | null>;
 };
 
 type FormState = { key: number; task: Task | null; preset?: TaskPreset };
 
-function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, setMoreOpen, refocusRef }: SprintTasksProps) {
+function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, setMoreOpen, refocusRef, returnScroll }: SprintTasksProps) {
   const { team, profile } = useTeam();
   const { chosen, choose } = useSprintChoice();
   const copy = COPY[track];
@@ -102,6 +105,7 @@ function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, se
   const formSeq = useRef(0);
   const scope = useRef<HTMLDivElement>(null);
   const { data, loadError, refresh, retry } = useTaskData(team.id, { sprintIds: [sprint.id], track });
+  useScrollWhenReady(returnScroll, data !== null || loadError !== null);
 
   useEffect(() => {
     if (refocusRef.current) {
@@ -203,7 +207,7 @@ function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, se
         ) : (
           <TaskList
             sections={sections} showOwner={showOwner} owners={ctx.owners} canEdit={canEdit} edits={edits}
-            listPref={loadPrefs(profile.id).lists} teamId={team.id} onEdit={openEdit}
+            listPref={loadPrefs(profile.id).lists} teamId={team.id} from={track} onEdit={openEdit}
           />
         )}
       </>

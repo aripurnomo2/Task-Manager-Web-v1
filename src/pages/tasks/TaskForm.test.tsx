@@ -133,6 +133,29 @@ describe("TaskForm new task", () => {
     expect(f("Ticket").value).toBe("BILL-2145");
   });
 
+  it("looks up a preset ticket once on open; the preset type, project and title win", async () => {
+    vi.mocked(ticketPrefill).mockResolvedValue({ code: "BILL-2145", title: "Known title", url: "https://example.com/known", track: "automation", projectId: "p-auto", taskCount: 2 });
+    mount({ preset: { track: "qa", ticketCode: "BILL-2145", title: "Preset title", projectId: "p-bill", sprintId: "q1" } });
+    expect(await screen.findByText("Known ticket with 2 tasks. Type, title, link and project were filled in.")).toBeInTheDocument();
+    expect(ticketPrefill).toHaveBeenCalledTimes(1);
+    expect(ticketPrefill).toHaveBeenCalledWith({}, "t1", "BILL-2145");
+    expect(f("Title").value).toBe("Preset title");
+    expect(screen.getByRole("radio", { name: "QA task" })).toBeChecked();
+    expect(f("Project").value).toBe("p-bill");
+    await userEvent.click(screen.getByText("Links, notes and sprint"));
+    expect(f("Ticket link").value).toBe("https://example.com/known");
+    expect(f("Sprint").value).toBe("q1");
+    await new Promise((r) => setTimeout(r, 350));
+    expect(ticketPrefill).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a preset ticket is new and keeps the preset type", async () => {
+    mount({ preset: { track: "qa", ticketCode: "AUTO-9" } });
+    expect(await screen.findByText("New ticket. It is created when you add the task.")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "QA task" })).toBeChecked();
+    expect(f("Project").value).toBe("");
+  });
+
   it("fills only an empty title and link from a known ticket and sets type and project", async () => {
     vi.mocked(ticketPrefill).mockResolvedValue({ code: "AUTO-100", title: "Known title", url: "https://example.com/known", track: "automation", projectId: "p-auto", taskCount: 2 });
     mount();

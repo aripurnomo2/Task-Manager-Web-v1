@@ -135,7 +135,9 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
   const [pending, setPending] = useState(false);
   const lock = useRef(false);
   const seq = useRef(0);
-  const looked = useRef(init.ticket.trim());
+  // A ticket preset by the ticket page is looked up once on open, so the hint names it; the preset type and project stay.
+  const presetTicket = !task && preset?.ticketCode ? preset.ticketCode.trim() : "";
+  const looked = useRef(presetTicket ? "" : init.ticket.trim());
   const live = useRef(true);
   const markClean = useUnsavedChanges(JSON.stringify(v) !== JSON.stringify(init));
 
@@ -191,15 +193,17 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
       return;
     }
     const now = cur.current;
+    const keepPreset = presetTicket !== "" && code === presetTicket;
     if (found) {
-      const track = found.track ?? now.track;
+      const track = keepPreset ? now.track : found.track ?? now.track;
       const listedHere = projectsFor(track);
       const project = found.projectId && listedHere.some((p) => p.id === found.projectId) ? found.projectId : undefined;
       setV((p) => ({
         ...p,
         title: p.title === "" ? found.title ?? "" : p.title,
         url: p.url === "" ? found.url ?? "" : p.url,
-        ...(track !== p.track ? { track, sprintId: defaultSprint(track), projectId: project ?? "" } : project ? { projectId: project } : {}),
+        ...(track !== p.track ? { track, sprintId: defaultSprint(track), projectId: project ?? "" }
+          : project && !(keepPreset && p.projectId) ? { projectId: project } : {}),
       }));
       setLookup({ known: found.taskCount });
       return;
@@ -209,7 +213,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
     const prefix = code.split("-")[0].toUpperCase();
     const guess = projects.find((p) => p.active && p.prefixes.some((x) => x.toUpperCase() === prefix));
     if (!guess) return;
-    if (guess.name === "Automation Test" && guess.tracks.includes("automation")) switchTrack("automation", guess.id);
+    if (!keepPreset && guess.name === "Automation Test" && guess.tracks.includes("automation")) switchTrack("automation", guess.id);
     else if (projectsFor(now.track).some((p) => p.id === guess.id)) set({ projectId: guess.id });
   }
 
