@@ -16,6 +16,7 @@
   function noTicket(e) { return e.ticket === NO_TICKET; }
   var TRACK_LABEL = { qa: "QA tasks", automation: "Automation" };
   var TRACK_ONE = { qa: "QA task", automation: "Automation" };
+  var TRACK_NOUN = { qa: "QA tasks", automation: "automation tasks" };
   // Ticket prefix to project, for guessing the project while a ticket number is typed. The team's real project
   // names and prefixes come from data.js and are never written in this file.
   var PREFIX_PROJECT = seedPrefixes(window.QA_DATA);
@@ -44,7 +45,7 @@
 
   var db = null;            // persisted: users, teams, session
   var ui = {                // not persisted
-    sprintByTeam: {}, filters: clone(EMPTY_FILTERS), sort: "newest", filtersOpen: false, mineTrack: "qa",
+    sprintByTeam: {}, filters: clone(EMPTY_FILTERS), trackFilters: {}, sort: "newest", filtersOpen: false, mineTrack: "qa",
     pending: {},            // inline edits not saved yet: { entryId: { status, actual } }
     groupOpen: {},          // ticket blocks the user opened or closed by hand: { key: true/false }
     capDraft: null,         // capacity row being edited
@@ -758,7 +759,7 @@
     var head = '<div class="page-head"><div><h1>' + esc(TRACK_LABEL[track]) + "</h1><p>" + esc(sub) + "</p></div></div>";
     if (!s) return head + noSprintBlock(track);
     var all = inSprint(track);
-    if (!all.length) return head + workBar(sprintPicker(track)) + closedBanner(track) + stateBlock("", "No " + TRACK_LABEL[track].toLowerCase() + " in " + s.name + " yet", "Tasks from the whole team will be listed here.", addButton(track));
+    if (!all.length) return head + workBar(sprintPicker(track)) + closedBanner(track) + stateBlock("", "No " + TRACK_NOUN[track] + " in " + s.name + " yet", "Tasks from the whole team will be listed here.", addButton(track));
     var f = ui.filters, t = team();
     var projects = uniq(t.projects[track].concat(all.map(function (e) { return e.project; }).filter(Boolean)));
     var memberOpts = people().map(function (m) { return { value: m, label: userName(m) }; });
@@ -802,7 +803,7 @@
     var seg = '<fieldset style="border:0;padding:0;margin:0"><legend class="vh">Type of work</legend><div class="seg">' + ["qa", "automation"].map(function (k) {
       return '<label><input type="radio" name="mine-track" value="' + k + '"' + (k === t ? " checked" : "") + "><span>" + esc(TRACK_LABEL[k]) + " (" + mineAll.filter(function (e) { return e.track === k; }).length + ")</span></label>";
     }).join("") + "</div></fieldset>";
-    if (!mine.length) return head + workBar(seg + sprintPicker(t)) + closedBanner(t) + '<div class="section">' + stateBlock("", "You have no " + TRACK_LABEL[t].toLowerCase() + " in " + s.name, s.closed ? "This sprint is closed." : "Add what you work on this sprint and it shows up here.", addButton(t)) + "</div>";
+    if (!mine.length) return head + workBar(seg + sprintPicker(t)) + closedBanner(t) + '<div class="section">' + stateBlock("", "You have no " + TRACK_NOUN[t] + " in " + s.name, s.closed ? "This sprint is closed." : "Add what you work on this sprint and it shows up here.", addButton(t)) + "</div>";
     var groups = GROUP_ORDER.map(function (st) {
       var items = mine.filter(function (e) { return (e.status || null) === st; }).sort(function (a, b) { return b.id - a.id; });
       if (!items.length) return "";
@@ -839,8 +840,8 @@
     var mixed = types.length > 1;
     var rows = sorted.map(function (e) {
       return '<tr><td data-label="Sprint">' + esc(e.sprint) + "</td>" + (mixed ? '<td data-label="Type">' + esc(TRACK_ONE[e.track]) + "</td>" : "") +
-        '<td data-label="Person">' + esc(userName(e.owner)) + youTag(e.owner) + '</td><td data-label="Environment">' + envCell(e.env) + '</td><td data-label="Status">' + statusLabel(e.status) + "</td>" +
-        '<td data-label="Priority">' + esc(e.priority || "") + '</td><td data-label="Dates">' + dateRange(e) + '</td><td data-label="Est / actual (h)" class="num">' + hoursOrDash(e.est) + " / " + hoursOrDash(e.actual) + "</td>" +
+        '<td data-label="Person"><span>' + esc(userName(e.owner)) + youTag(e.owner) + '</span></td><td data-label="Environment">' + envCell(e.env) + '</td><td data-label="Status">' + statusLabel(e.status) + "</td>" +
+        '<td data-label="Priority">' + esc(e.priority || "–") + '</td><td data-label="Dates">' + dateRange(e) + '</td><td data-label="Est / actual (h)" class="num">' + hoursOrDash(e.est) + " / " + hoursOrDash(e.actual) + "</td>" +
         '<td data-label="Notes" class="notes-cell">' + (e.notes ? notesHtml(e.notes) : "") + "</td>" +
         '<td data-label="">' + (canEdit(e) ? '<button type="button" class="btn btn-small" data-action="edit-entry" data-id="' + e.id + '" aria-label="Edit ' + esc(entryLabel(e)) + '">Edit</button>' : "") + "</td></tr>";
     }).join("");
@@ -987,7 +988,7 @@
       if (admin) a.push('<button type="button" class="btn btn-small" data-action="edit-access" data-user="' + esc(m.userId) + '" aria-label="Edit access for ' + esc(u.name) + '">Edit access</button>');
       if (admin && m.userId !== uid) a.push('<button type="button" class="btn btn-small btn-danger" data-action="remove-member" data-user="' + esc(m.userId) + '">Remove</button>');
       return '<tr><td data-label="Member"><span style="display:inline-flex;gap:10px;align-items:center"><span class="avatar" aria-hidden="true">' + esc(initials(u.name)) + "</span>" + esc(u.name) + youTag(m.userId) + "</span></td>" +
-        '<td data-label="Email">' + (u.email ? esc(u.email) : link ? esc(link.email) + ' <span class="muted">(invited, has not joined yet)</span>' : '<span class="muted">No account yet</span>') + '</td><td data-label="Access">' + accessText(m) + (lastAdmin ? ' <span class="muted">(only admin)</span>' : "") + "</td>" +
+        '<td data-label="Email"><span>' + (u.email ? esc(u.email) : link ? esc(link.email) + ' <span class="muted">(invited, has not joined yet)</span>' : '<span class="muted">No account yet</span>') + '</span></td><td data-label="Access"><span>' + accessText(m) + (lastAdmin ? ' <span class="muted">(only admin)</span>' : "") + "</span></td>" +
         '<td data-label="Tasks" class="num">' + count + '</td><td data-label=""><div class="row-actions" style="justify-content:flex-end">' + a.join("") + "</div></td></tr>";
     }).join("");
     var invites = t.invites.length ? '<h3 style="margin:18px 0 8px">Pending invitations</h3><div class="table-wrap"><table class="stack-table"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Access</th>' + (admin ? '<th scope="col">Invite code</th>' : "") + '<th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' +
@@ -1466,9 +1467,11 @@
     var defProject = e.project || (track === "automation" && !entry && team().projects.automation.indexOf("Automation Test") >= 0 ? "Automation Test" : "");
     setProjectOptions(track, defProject);
     setSprintOptions(track, e.sprint);
-    entryForm.env.innerHTML = options(ENVS, e.env || "Dev");
+    // An imported row may lack environment or status; the form asks for them instead of guessing.
+    var env = e.env || (entry && !isOffDay(entry) ? "" : "Dev"), status = p.status || e.status || (entry ? "" : "To Do");
+    entryForm.env.innerHTML = options(ENVS, env, env ? null : "Choose an environment");
     entryForm.priority.innerHTML = options(PRIORITIES, e.priority || "Medium");
-    entryForm.status.innerHTML = options(STATUSES, p.status || e.status || "To Do");
+    entryForm.status.innerHTML = options(STATUSES, status, status ? null : "Choose a status");
     entryForm.start.value = e.start || "";
     entryForm.end.value = e.end || "";
     entryForm.est.value = e.est == null ? "" : e.est;
@@ -1527,6 +1530,8 @@
     var bad = function (el, msg) { el.setAttribute("aria-invalid", "true"); problems.push(msg); };
     if (d.project !== OFFDAY && (/^[-\s]*$/.test(d.ticket || "") || d.ticket.toLowerCase() === NO_TICKET.toLowerCase())) bad(entryForm.ticket, "Enter a ticket.");
     if (!d.project) bad(entryForm.project, "Choose a project.");
+    if (d.project !== OFFDAY && !d.env) bad(entryForm.env, "Choose an environment.");
+    if (!d.status) bad(entryForm.status, "Choose a status.");
     if (!d.sprint) bad(entryForm.sprint, "Every " + (d.track === "automation" ? "automation " : "") + "sprint is closed. Ask an admin to reopen or create one.");
     if (d.url && !isUrl(d.url)) bad(entryForm.url, "Ticket link must start with http:// or https://.");
     if (d.links.some(function (l) { return !isUrl(l); })) bad(entryForm.links, "Each other link must start with http:// or https://.");
@@ -1699,7 +1704,7 @@
     db.users.push(u);
     return u;
   }
-  function resetUiForTeam() { ui.filters = clone(EMPTY_FILTERS); clearDrafts(); ui.filtersOpen = false; ui.exp = null; }
+  function resetUiForTeam() { ui.filters = clone(EMPTY_FILTERS); ui.trackFilters = {}; clearDrafts(); ui.filtersOpen = false; ui.exp = null; }
 
   // ---------- inline edits ----------
   function onInlineEdit(el) {
@@ -1936,7 +1941,7 @@
     if (el.classList.contains("sprint-select")) {
       var next = el.value, tr = el.dataset.track;
       el.value = currentSprintName(tr);
-      guardThen(function () { ui.filters = clone(EMPTY_FILTERS); setCurrentSprint(tr, next); render(); var again = $("sprint-select-" + tr); if (again) again.focus(); });
+      guardThen(function () { setCurrentSprint(tr, next); render(); var again = $("sprint-select-" + tr); if (again) again.focus(); });
       return;
     }
     if (el.id === "month-select") {
@@ -2079,7 +2084,13 @@
       // Opening a ticket keeps the list's filters and scroll position, so Back returns to the same spot.
       if (from.indexOf("ticket/") !== 0) { ui.ticketFrom = APP_ROUTES.indexOf(from) >= 0 && from !== "export" ? from : null; ui.returnScroll = window.scrollY; ui.cameFromApp = !!ui.ticketFrom; }
     } else if (ui.keepFilters) { ui.keepFilters = false; restore = ui.returnScroll; }
-    else { ui.filters = clone(EMPTY_FILTERS); ui.filtersOpen = false; }
+    else {
+      // Filters stay per type of work for the session; More filters opens again when it is in use.
+      var list = from.indexOf("ticket/") === 0 ? ui.ticketFrom : from;
+      if (list === "qa" || list === "automation") ui.trackFilters[list] = ui.filters;
+      ui.filters = ui.trackFilters[to.name] || clone(EMPTY_FILTERS);
+      ui.filtersOpen = moreFilterCount() > 0;
+    }
     if (to.name !== "ticket") { ui.ticketFrom = null; ui.cameFromApp = false; }
     clearDrafts();
     ui.lastHash = location.hash;

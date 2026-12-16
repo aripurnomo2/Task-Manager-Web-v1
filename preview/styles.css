@@ -534,6 +534,17 @@ dialog.confirm .dialog-body p.form-error { color: var(--blocked); margin-top: 0;
   .toolbar .search { grid-column: 1 / -1; }
 }
 
+/* Tables stack into cards up to 820px, as in the app: at 768 a wide table would scroll sideways. */
+@media (max-width: 820px) {
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; }
+  .stack-table thead { position: absolute; left: -9999px; }
+  .stack-table tr { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .stack-table td { border: 0; padding: 3px 0; display: flex; gap: 12px; justify-content: space-between; align-items: center; text-align: right; }
+  .stack-table td::before { content: attr(data-label); color: var(--muted); font-size: .8rem; text-align: left; flex: none; }
+  .stack-table td:first-child { display: block; text-align: left; padding-bottom: 6px; }
+  .stack-table td:first-child::before, .stack-table td[data-label=""]::before { display: none; }
+  .stack-table td:empty { display: none; }
+}
 @media (max-width: 760px) {
   .tg-title { flex-wrap: wrap; row-gap: 4px; }
   .tg-title .title { flex-basis: 100%; }
@@ -546,14 +557,6 @@ dialog.confirm .dialog-body p.form-error { color: var(--blocked); margin-top: 0;
   .filter-panel .field { flex: 1 1 140px; min-width: 0; }
   .filter-panel .field input, .filter-panel .field select { width: 100%; }
   .tg-head, .rows > li { padding-left: 12px; padding-right: 12px; }
-  .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; }
-  .stack-table thead { position: absolute; left: -9999px; }
-  .stack-table tr { padding: 10px 12px; border-bottom: 1px solid var(--line); }
-  .stack-table td { border: 0; padding: 3px 0; display: flex; gap: 12px; justify-content: space-between; align-items: center; text-align: right; }
-  .stack-table td::before { content: attr(data-label); color: var(--muted); font-size: .8rem; text-align: left; flex: none; }
-  .stack-table td:first-child { display: block; text-align: left; padding-bottom: 6px; }
-  .stack-table td:first-child::before, .stack-table td[data-label=""]::before { display: none; }
-  .stack-table td:empty { display: none; }
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-grid .span-3, .form-grid .span-2 { grid-column: 1 / -1; }
   .dialog-head, .dialog-body, .dialog-actions { padding-left: 14px; padding-right: 14px; }
