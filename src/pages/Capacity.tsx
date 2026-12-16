@@ -333,7 +333,7 @@ function CapacityMonth() {
                         {editing ? (
                           <input
                             ref={(el) => { inputs.current[f.key] = el; }}
-                            className="cap-input" type="number" min="0" step="0.5" inputMode="decimal" aria-label={f.label}
+                            className="cap-input" type="number" disabled={saving} min="0" step="0.5" inputMode="decimal" aria-label={f.label}
                             value={draft.values[f.key]} aria-invalid={invalid.has(f.key) || undefined}
                             aria-describedby={invalid.has(f.key) ? errorId : undefined}
                             onChange={(e) => typed(f.key, e.currentTarget)}

@@ -324,6 +324,21 @@ describe("Capacity", () => {
     expect(await screen.findByText("Capacity saved for December 2026.")).toBeInTheDocument();
   });
 
+  it("locks the inputs while a save is in flight and unlocks them when it fails", async () => {
+    let fail: (e: Error) => void = () => {};
+    vi.mocked(saveMyCapacity).mockReturnValue(new Promise<void>((_r, reject) => { fail = reject; }));
+    mount();
+    await screen.findByRole("table");
+    await userEvent.click(screen.getByRole("button", { name: "Edit my capacity" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save capacity" }));
+    const inputs = () => screen.getAllByRole("spinbutton");
+    await waitFor(() => expect(inputs()).toHaveLength(3));
+    for (const input of inputs()) expect(input).toBeDisabled();
+    fail(new UserError("Could not reach the server. Check your connection and try again."));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
+    for (const input of inputs()) expect(input).toBeEnabled();
+  });
+
   it("keeps the typed values when a save fails", async () => {
     vi.mocked(saveMyCapacity).mockRejectedValue(new UserError("Could not reach the server. Check your connection and try again."));
     mount();
