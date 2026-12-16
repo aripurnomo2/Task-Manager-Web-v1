@@ -12,8 +12,12 @@
 .cap-table tr.is-own { background: color-mix(in srgb, var(--blue-soft) 40%, transparent); }
 .cap-table tr.is-changed { background: var(--changed); }
 .cap-table tr.total td { font-weight: 700; }
-/* Names and the Team count stay on one line; with the inputs open the table scrolls sideways rather than squeezing them. */
-.cap-table td:first-child, .cap-table .team-count { white-space: nowrap; }
+/* The Team count stays on one line. Names do too in the wide table, which scrolls sideways with the inputs open rather than
+   squeezing them; in the stacked cards (820px and below) a long name wraps instead of overflowing. */
+.cap-table .team-count { white-space: nowrap; }
+@media (min-width: 821px) {
+  .cap-table td:first-child { white-space: nowrap; }
+}
 .cap-table .team-count { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
 .cap-input { width: 5.5em; min-height: 44px; padding: 6px 8px; text-align: right; }
 .cap-note { margin: 12px 0 0; }
