@@ -16,7 +16,7 @@ vi.mock("../lib/people", async (orig) => ({
 vi.mock("../lib/planning", () => ({ workCounts: vi.fn(), listProjects: vi.fn() }));
 
 import { UserError } from "../lib/errors";
-import { createLinkInvite, listInvites, listPeople, removeMember, renameTeam, setAccess, type Person } from "../lib/people";
+import { STALE, createLinkInvite, listInvites, listPeople, removeMember, renameTeam, setAccess, type Person } from "../lib/people";
 import { listProjects, workCounts } from "../lib/planning";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
@@ -134,6 +134,19 @@ describe("Team page", () => {
     expect(renameTeam).not.toHaveBeenCalled();
   });
 
+  it("reloads the team and says so when the rename meets a stale team", async () => {
+    vi.mocked(renameTeam).mockRejectedValue(new UserError(STALE));
+    const user = userEvent.setup();
+    mount();
+    await screen.findByText("Eka Putra");
+    await user.clear(screen.getByLabelText("Name", { selector: "#team-name" }));
+    await user.type(screen.getByLabelText("Name", { selector: "#team-name" }), "Payments QA");
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(await screen.findByText("This was changed by someone else, and the page now shows the latest version. Check it and try again.")).toBeInTheDocument();
+    expect(screen.queryByText("Team name saved.")).not.toBeInTheDocument();
+  });
+
   it("asks before leaving with an unsaved team name", async () => {
     const user = userEvent.setup();
     const router = mount();
@@ -219,7 +232,7 @@ describe("Team page", () => {
   });
 
   it.each([
-    ["a stale list", new UserError("This was changed by someone else. Reload the page and try again."), "This was changed by someone else."],
+    ["a stale list", new UserError("This was changed by someone else, and the page now shows the latest version. Check it and try again."), "This was changed by someone else, and the page now shows the latest version. Check it and try again."],
     ["a refused rule", { code: "23514", message: "Billing QA needs at least one admin." }, "Billing QA needs at least one admin."],
   ])("reloads the lists and keeps the access dialog open on %s", async (_n, failure, message) => {
     vi.mocked(setAccess).mockRejectedValue(failure);
@@ -234,14 +247,14 @@ describe("Team page", () => {
   });
 
   it("reloads the lists and keeps the Link email dialog open on a stale list", async () => {
-    vi.mocked(createLinkInvite).mockRejectedValue(new UserError("This was changed by someone else. Reload the page and try again."));
+    vi.mocked(createLinkInvite).mockRejectedValue(new UserError("This was changed by someone else, and the page now shows the latest version. Check it and try again."));
     const user = userEvent.setup();
     mount();
     await screen.findByText("Eka Putra");
     await user.click(screen.getByRole("button", { name: "Link an email to Budi Santoso" }));
     await user.type(within(screen.getByRole("dialog")).getByLabelText("Email"), "budi@example.com");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Create invite" }));
-    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("This was changed by someone else.");
+    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("This was changed by someone else, and the page now shows the latest version. Check it and try again.");
     await waitFor(() => expect(listPeople).toHaveBeenCalledTimes(2));
   });
 

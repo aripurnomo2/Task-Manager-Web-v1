@@ -6,7 +6,7 @@ import {
 } from "../../src/lib/people";
 import { newUser, seedMember, seedTeam, service } from "./helpers";
 
-const STALE = "This was changed by someone else. Reload the page and try again.";
+const STALE = "This was changed by someone else, and the page now shows the latest version. Check it and try again.";
 
 describe("people module", () => {
   it("lists active people with names, emails and isYou, sorted ignoring case", async () => {

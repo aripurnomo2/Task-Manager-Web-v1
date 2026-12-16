@@ -6,7 +6,7 @@ import {
 } from "../../src/lib/planning";
 import { draft, newUser, seedEntry, seedProject, seedSprint, seedTeam, seedTicket, service, world } from "./helpers";
 
-const STALE = "This was changed by someone else. Reload the page and try again.";
+const STALE = "This was changed by someone else, and the page now shows the latest version. Check it and try again.";
 
 async function team() {
   const a = await newUser("pl");

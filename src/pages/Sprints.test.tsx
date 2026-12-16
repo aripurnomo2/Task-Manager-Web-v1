@@ -99,7 +99,7 @@ describe("Sprints", () => {
 
   it("closes the Edit dialog with the stale message when the sprint is gone after the refresh", async () => {
     const user = userEvent.setup();
-    vi.mocked(updateSprint).mockRejectedValue(new UserError("This was changed by someone else. Reload the page and try again."));
+    vi.mocked(updateSprint).mockRejectedValue(new UserError("This was changed by someone else, and the page now shows the latest version. Check it and try again."));
     mount();
     await screen.findByRole("heading", { name: "QA task sprints" });
     await user.click(within(qaRow("Sprint3")).getByRole("button", { name: "Edit Sprint3" }));
@@ -107,19 +107,19 @@ describe("Sprints", () => {
     vi.mocked(listSprints).mockResolvedValue(LIST.filter((s) => s.id !== "s3"));
     await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByText("This was changed by someone else. Reload the page and try again.")).toBeInTheDocument();
+    expect(screen.getByText("This was changed by someone else, and the page now shows the latest version. Check it and try again.")).toBeInTheDocument();
     expect(within(section("QA task sprints")).queryByText("Sprint3")).not.toBeInTheDocument();
   });
 
   it("keeps the Edit dialog open when the sprint is still there after a stale refusal", async () => {
     const user = userEvent.setup();
-    vi.mocked(updateSprint).mockRejectedValue(new UserError("This was changed by someone else. Reload the page and try again."));
+    vi.mocked(updateSprint).mockRejectedValue(new UserError("This was changed by someone else, and the page now shows the latest version. Check it and try again."));
     mount();
     await screen.findByRole("heading", { name: "QA task sprints" });
     await user.click(within(qaRow("Sprint3")).getByRole("button", { name: "Edit Sprint3" }));
     const dialog = await screen.findByRole("dialog", { name: "Edit Sprint3" });
     await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("This was changed by someone else.");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("This was changed by someone else, and the page now shows the latest version. Check it and try again.");
     expect(screen.getByRole("dialog", { name: "Edit Sprint3" })).toBeInTheDocument();
   });
 
@@ -338,7 +338,7 @@ describe("Sprints", () => {
 
   it("shows a stale message and reloads when another admin changed the sprint", async () => {
     const user = userEvent.setup();
-    vi.mocked(reopenSprint).mockRejectedValue(new UserError("This was changed by someone else. Reload the page and try again."));
+    vi.mocked(reopenSprint).mockRejectedValue(new UserError("This was changed by someone else, and the page now shows the latest version. Check it and try again."));
     mount();
     await screen.findByRole("heading", { name: "QA task sprints" });
     await user.click(within(qaRow("Sprint1")).getByRole("button", { name: /Reopen/ }));

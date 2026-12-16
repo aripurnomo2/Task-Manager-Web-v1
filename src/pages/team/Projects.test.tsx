@@ -7,6 +7,7 @@ vi.mock("../../lib/supabase", () => ({ supabase: {} }));
 vi.mock("../../lib/planning", () => ({ addProject: vi.fn(), removeProjectFromTrack: vi.fn() }));
 
 import { UserError } from "../../lib/errors";
+import { STALE } from "../../lib/people";
 import { addProject, removeProjectFromTrack, type Project } from "../../lib/planning";
 import { TeamContext } from "../../team/TeamContext";
 import { ConfirmProvider } from "../../ui/ConfirmDialog";
@@ -150,14 +151,15 @@ describe("Add a project", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it("keeps the name and shows the message when the request fails", async () => {
-    vi.mocked(addProject).mockRejectedValue(new UserError("This was changed by someone else. Reload the page and try again."));
+  it("keeps the name, shows the message and reloads the list when the list was stale", async () => {
+    vi.mocked(addProject).mockRejectedValue(new UserError(STALE));
     const user = userEvent.setup();
     mount();
     await user.type(screen.getByRole("textbox", { name: "Name" }), "Payments");
     await user.click(screen.getByRole("button", { name: "Add project" }));
-    expect(await screen.findByText("This was changed by someone else. Reload the page and try again.")).toBeInTheDocument();
+    expect(await screen.findByText("This was changed by someone else, and the page now shows the latest version. Check it and try again.")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Payments");
+    expect(onChanged).toHaveBeenCalled();
   });
 
   it("asks before leaving with a typed name", async () => {

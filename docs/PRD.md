@@ -358,6 +358,8 @@ A dipilih karena kebutuhannya baca/tulis data dengan aturan per baris dan per ti
 
 Save all (banyak perubahan sekaligus) dikirim sebagai satu request (satu `upsert` atau satu fungsi RPC), supaya berhasil semua atau gagal semua.
 
+**Data yang sudah diubah orang lain.** Kalau penyimpanan ditolak karena datanya sudah berubah sejak halaman dimuat (misalnya admin lain menghapus sprint itu atau mencabut hak admin), halaman memuat ulang datanya sendiri dan menampilkan "This was changed by someone else, and the page now shows the latest version. Check it and try again." Pengguna tidak perlu me-reload browser.
+
 ## 10. Aturan akses (RLS)
 
 Empat fungsi bantu di database, semuanya membaca baris `team_members` yang `profile_id`-nya sama dengan akun yang login dan masih aktif: `is_team_member(team_id)` (apa pun hak aksesnya; dipakai untuk membaca), `is_team_admin(team_id)` (punya hak Admin), `can_log_work(team_id)` (punya hak Member), dan `my_member_id(team_id)` (id baris anggota milik akun itu di tim tersebut). Anggota yang belum tersambung ke akun tidak punya akses apa pun, karena belum ada akun yang bisa login sebagai dia.

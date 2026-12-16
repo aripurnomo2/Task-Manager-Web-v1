@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { friendlyError } from "../../lib/errors";
+import { UserError, friendlyError } from "../../lib/errors";
 import { renameTeam } from "../../lib/people";
 import { supabase } from "../../lib/supabase";
 import { useTeam } from "../../team/TeamContext";
@@ -36,7 +36,14 @@ export function TeamName() {
       toast("Team name saved.");
       await reload();
     } catch (e) {
-      setError(friendlyError(e));
+      if (e instanceof UserError) {
+        // The team is gone or this person is no longer an admin: reloading hides the form or leaves the team,
+        // so the message goes in a toast instead of under the field.
+        toast(e.message);
+        await reload().catch((r: unknown) => toast(friendlyError(r)));
+      } else {
+        setError(friendlyError(e));
+      }
     } finally {
       lock.current = false;
       setSaving(false);

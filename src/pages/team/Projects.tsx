@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { friendlyError } from "../../lib/errors";
+import { UserError, friendlyError } from "../../lib/errors";
 import { addProject, removeProjectFromTrack, type Project, type Track } from "../../lib/planning";
 import { supabase } from "../../lib/supabase";
 import { useTeam } from "../../team/TeamContext";
@@ -127,6 +127,8 @@ function AddProject({ projects, onChanged }: { projects: Project[]; onChanged: (
       setError(friendlyError(e));
       lock.current = false;
       setPending(false);
+      // The list on screen was out of date (stale write, or the project already exists), so show the current one.
+      if (e instanceof UserError) await onChanged();
       return;
     }
     setName("");

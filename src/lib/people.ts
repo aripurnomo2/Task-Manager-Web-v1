@@ -5,7 +5,8 @@ import type { Access } from "./teams";
 export type Person = Access & { memberId: string; name: string; email: string | null; isYou: boolean };
 export type PendingInvite = Access & { email: string; name: string; code: string; memberId: string | null };
 
-export const STALE = "This was changed by someone else. Reload the page and try again.";
+/** Shown after a write matched nothing because the data changed; every caller reloads what it shows. */
+export const STALE = "This was changed by someone else, and the page now shows the latest version. Check it and try again.";
 
 async function myId(db: SupabaseClient): Promise<string | null> {
   const { data } = await db.auth.getSession();
