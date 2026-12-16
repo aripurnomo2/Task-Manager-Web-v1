@@ -10,6 +10,7 @@ import {
   type LengthUnit, type SprintLength,
 } from "../lib/sprint-math";
 import { supabase } from "../lib/supabase";
+import { plural } from "../lib/task-format";
 import { useTeam } from "../team/TeamContext";
 import { Button } from "../ui/Button";
 import { useConfirm } from "../ui/ConfirmDialog";
@@ -28,7 +29,6 @@ const TRACKS: { track: Track; heading: string; newLabel: string; noun: string; e
   { track: "automation", heading: "Automation sprints", newLabel: "New automation sprint", noun: "Automation", empty: "No automation sprints yet." },
 ];
 const UNITS: LengthUnit[] = ["days", "weeks", "months"];
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 type Handlers = {
   onNew: (track: Track) => void;
