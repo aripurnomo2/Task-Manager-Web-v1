@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "./Button";
 
 export function StateView({ state, message, onRetry }: {
@@ -26,5 +27,16 @@ export function StateView({ state, message, onRetry }: {
       <p>{message ?? "This could not be loaded."}</p>
       {onRetry && <Button onClick={onRetry}>Try again</Button>}
     </div>
+  );
+}
+
+/** A state with its own title and one line, such as an empty list, plus an optional action. */
+export function StateBlock({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+  return (
+    <section className="state">
+      <h2>{title}</h2>
+      <p>{body}</p>
+      {action}
+    </section>
   );
 }

@@ -73,7 +73,7 @@ beforeEach(() => {
   vi.mocked(deleteTask).mockReset().mockResolvedValue(undefined);
   vi.mocked(ticketPrefill).mockReset().mockResolvedValue(null);
   vi.mocked(useSprintChoice).mockReturnValue({
-    sprints: SPRINTS, chosen: (t) => (t === "qa" ? SPRINTS[0] : SPRINTS[3]), choose: vi.fn(), reload: vi.fn(), openCounts: null, refreshCounts: vi.fn(), error: null,
+    sprints: SPRINTS, chosen: (t) => (t === "qa" ? SPRINTS[0] : SPRINTS[3]), choose: vi.fn(), reload: vi.fn(), openCounts: null, refreshCounts: vi.fn(), error: null, loaded: true,
   });
   onDone.mockReset();
   onClose.mockReset();
@@ -277,7 +277,7 @@ describe("TaskForm validation", () => {
 
   it("names the closed-sprint problem when every sprint is closed", async () => {
     vi.mocked(useSprintChoice).mockReturnValue({
-      sprints: SPRINTS.map((s) => ({ ...s, closed: true })), chosen: () => null, choose: vi.fn(), reload: vi.fn(), openCounts: null, refreshCounts: vi.fn(), error: null,
+      sprints: SPRINTS.map((s) => ({ ...s, closed: true })), chosen: () => null, choose: vi.fn(), reload: vi.fn(), openCounts: null, refreshCounts: vi.fn(), error: null, loaded: true,
     });
     mount();
     await userEvent.selectOptions(f("Project"), "Billing");

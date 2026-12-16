@@ -21,11 +21,12 @@ export function SprintSelect({ track, label, onBeforeChange }: {
   }
 
   return (
-    <label className="sprint-field" htmlFor={id}>
-      <span className="vh">{label}</span>
+    // The label sits beside the select, not around it, so the select's name is just the label (a wrapping label adds the chosen option).
+    <div className="sprint-field">
+      <label className="vh" htmlFor={id}>{label}</label>
       <select id={id} className="sprint-select" value={current?.id ?? ""} onChange={(e) => void onChange(e.target.value)}>
         {list.map((s) => <option key={s.id} value={s.id}>{sprintLabel(s)}</option>)}
       </select>
-    </label>
+    </div>
   );
 }

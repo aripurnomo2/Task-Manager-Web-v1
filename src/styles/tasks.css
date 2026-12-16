@@ -1,12 +1,47 @@
-/* Task pages: sidebar counts, the work bar and the closed banner. Later tasks add the list and form rules. */
+/* Task pages: sidebar counts, the work bar, the closed banner, filters, the task form and the task list. */
 .nav-count { font-size: .8125rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .work-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .work-scope { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
 .sprint-field select { font-weight: 600; padding-right: 32px; }
 .banner { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 16px; margin-bottom: 16px; border-radius: var(--radius); background: var(--surface-2); }
+/* With two or more changed rows the bar's main action becomes the unsaved count, Discard all and Save all. */
+.work-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.pending-note { font-weight: 650; margin-right: 4px; }
+.pending-error { margin: -4px 0 10px; text-align: right; }
+.pending-error:empty { display: none; }
+@media (max-width: 899px) {
+  .work-scope, .work-scope .sprint-field, .work-actions { flex: 1 1 100%; }
+  .work-actions { justify-content: flex-start; }
+  .pending-note { flex-basis: 100%; }
+  .pending-error { text-align: left; }
+  .work-scope .sprint-field select { width: 100%; }
+}
 @media (max-width: 639px) {
   .work-bar, .work-scope { flex-direction: column; align-items: stretch; }
   .work-scope select { width: 100%; }
+}
+
+/* Filters: the main four always show; More filters opens a panel below them. */
+.toolbar { display: grid; grid-template-columns: minmax(180px, 1fr) repeat(3, minmax(120px, 170px)) auto; gap: 10px; align-items: end; }
+.toolbar input, .toolbar select { width: 100%; }
+.filter-panel { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-top: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.filter-panel .field { min-width: 140px; }
+.badge-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--blue); color: var(--on-blue); font-size: 13px; }
+.result-line { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; min-height: 44px; margin: 6px 0 8px; color: var(--muted); font-size: 14px; }
+/* The list's Expand all and Collapse all sit on the result line, as in the preview; phones keep them on their own row. */
+@media (min-width: 640px) {
+  .result-line:has(+ .task-list) { padding-right: 220px; }
+  .result-line + .task-list > .group-tools { margin-top: -52px; margin-bottom: 8px; }
+}
+.week-head { display: flex; align-items: baseline; gap: 8px; margin-top: 22px; }
+.week-head .count { color: var(--muted); font-weight: 500; }
+@media (max-width: 899px) {
+  .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .toolbar .search { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .filter-panel .field { flex: 1 1 140px; min-width: 0; }
+  .filter-panel .field input, .filter-panel .field select { width: 100%; }
 }
 
 /* Task form */

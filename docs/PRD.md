@@ -466,3 +466,6 @@ Tidak ada untuk saat ini. Pertanyaan e sampai g sudah dijawab pemilik; jawabanny
 - Menutup sprint yang sedang aktif tidak mengubah statusnya: sprint itu tetap aktif dan jadi bawaan sampai admin mengaktifkan sprint lain.
 - Untuk tim baru tanpa sprint, sprint pertama dengan panjang dalam minggu mulai di hari Senin pekan ini bila hari ini hari kerja, dan di hari Senin berikutnya bila hari ini Sabtu atau Minggu.
 - Task dan ticket baru disimpan lewat satu fungsi `save_task`, supaya ticket tidak tertinggal tanpa task kalau penyimpanan task ditolak, dan dua orang yang menambah ticket yang sama bersamaan tetap mendapat satu ticket.
+- Filter di QA tasks dan Automation tetap terpasang saat sprint diganti (preview mengosongkannya), karena filter disimpan per tim dan jenis selama sesi; Clear filters mengosongkannya. Kalau More filters sedang dipakai, panelnya terbuka saat halaman dibuka lagi.
+- Kalau sprint ditutup saat seseorang masih punya perubahan di baris, Save ditolak dengan pesan "You can only edit your own tasks in open sprints.", daftar dan sprint dimuat ulang, dan baris itu menjadi read only, jadi perubahannya tidak lagi ditawarkan untuk disimpan.
+- Task yang disimpan dari form ke sprint lain di jenis yang sama membuka sprint itu; kalau masih ada perubahan di baris, halaman bertanya "Discard unsaved changes?" dulu.

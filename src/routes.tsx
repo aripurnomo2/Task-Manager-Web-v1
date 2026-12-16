@@ -11,6 +11,7 @@ import { JoinLink } from "./pages/JoinLink";
 import { NotFound } from "./pages/NotFound";
 import { Settings } from "./pages/Settings";
 import { Sprints } from "./pages/Sprints";
+import { TaskPage } from "./pages/TaskPage";
 import { Team } from "./pages/Team";
 import { SignIn } from "./pages/SignIn";
 import { Placeholder } from "./pages/Placeholder";
@@ -54,8 +55,9 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Placeholder title="Dashboard" /> },
           { path: "my-work", element: <Placeholder title="My work" /> },
-          { path: "qa", element: <Placeholder title="QA tasks" /> },
-          { path: "automation", element: <Placeholder title="Automation" /> },
+          // Keyed so moving between the two lists starts fresh state (filters are per track).
+          { path: "qa", element: <TaskPage key="qa" track="qa" /> },
+          { path: "automation", element: <TaskPage key="automation" track="automation" /> },
           { path: "capacity", element: <Placeholder title="Capacity" /> },
           { path: "export", element: <Placeholder title="Export" /> },
           { path: "sprints", element: <Sprints /> },

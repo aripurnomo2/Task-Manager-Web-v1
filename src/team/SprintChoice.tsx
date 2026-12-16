@@ -16,6 +16,8 @@ export type SprintChoiceValue = {
   refreshCounts: () => Promise<void>;
   /** Message of the last failed sprint load; cleared by the next successful load. */
   error: string | null;
+  /** False until the first sprint load has finished, with or without an error. */
+  loaded: boolean;
 };
 
 const SprintChoiceContext = createContext<SprintChoiceValue | null>(null);
@@ -106,8 +108,8 @@ export function SprintChoiceProvider({ children }: { children: ReactNode }) {
   }, [loaded, counts, sprints, chosen, team.memberId]);
 
   const value = useMemo<SprintChoiceValue>(
-    () => ({ sprints, chosen, choose, reload, openCounts, refreshCounts: loadCounts, error }),
-    [sprints, chosen, choose, reload, openCounts, loadCounts, error],
+    () => ({ sprints, chosen, choose, reload, openCounts, refreshCounts: loadCounts, error, loaded }),
+    [sprints, chosen, choose, reload, openCounts, loadCounts, error, loaded],
   );
 
   return <SprintChoiceContext.Provider value={value}>{children}</SprintChoiceContext.Provider>;

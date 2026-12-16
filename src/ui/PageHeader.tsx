@@ -21,6 +21,21 @@ export function PageHeader({ crumbs, title, description, children }: {
     return () => observer.disconnect();
   }, []);
 
+  // A list's column header sticks right below this header, so it needs the header's height while the header is sticky.
+  useEffect(() => {
+    const head = sentinel.current?.nextElementSibling;
+    if (!(head instanceof HTMLElement) || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement.style;
+    const observer = new ResizeObserver(() => {
+      root.setProperty("--stick-top", `${getComputedStyle(head).position === "sticky" ? head.offsetHeight : 0}px`);
+    });
+    observer.observe(head);
+    return () => {
+      observer.disconnect();
+      root.setProperty("--stick-top", "0px");
+    };
+  }, []);
+
   return (
     <>
       <div className="stick-sentinel" ref={sentinel} />

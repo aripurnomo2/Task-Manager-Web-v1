@@ -333,3 +333,124 @@ test("Sprints screen for a member", async ({ page }) => {
   await shoot(page, "sprints-member");
   noErrors();
 });
+
+test("Task pages screens", async ({ page }) => {
+  test.setTimeout(180_000);
+  const noErrors = watchConsole(page);
+  // Dina (admin and member) makes the team; Eka has an account, Budi is a member without one.
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  const anon = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const login = await anon.auth.signInWithPassword({ email, password: "password-123" });
+  if (login.error) throw login.error;
+  const made = await anon.rpc("create_team", { p_name: "Billing QA" });
+  if (made.error) throw made.error;
+  const teamId = made.data as string;
+  const db = serviceClient();
+  const one = async <T,>(q: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> => {
+    const { data, error } = await q;
+    if (error) throw error;
+    return data as T;
+  };
+  const ekaId = await createAccount(uniqueEmail("eka"), "password-123", "Eka Putra");
+  const members = await one(db.from("team_members").insert([
+    { team_id: teamId, profile_id: ekaId, name: "Eka Putra", is_admin: false, is_member: true },
+    { team_id: teamId, profile_id: null, name: "Budi Santoso", is_admin: false, is_member: true },
+  ]).select("id, name"));
+  const dina = (await one(db.from("team_members").select("id").eq("team_id", teamId).eq("is_admin", true).single<{ id: string }>())).id;
+  const eka = members.find((m) => m.name === "Eka Putra")!.id;
+  const budi = members.find((m) => m.name === "Budi Santoso")!.id;
+  const projects = await one(db.from("projects").insert([
+    { team_id: teamId, name: "Billing", tracks: ["qa"], ticket_prefixes: ["BILL"] },
+    { team_id: teamId, name: "Checkout", tracks: ["qa"], ticket_prefixes: ["CHK"] },
+  ]).select("id, name"));
+  const all = await one(db.from("projects").select("id, name").eq("team_id", teamId));
+  const project = (name: string) => [...projects, ...all].find((p) => p.name === name)!.id;
+  const sprints = await one(db.from("sprints").insert([
+    { team_id: teamId, track: "qa", name: "Sprint1", start_date: "2026-11-01", end_date: "2026-11-30", default_working_days: 21, is_active: false },
+    { team_id: teamId, track: "qa", name: "Sprint2", start_date: "2026-12-01", end_date: "2026-12-31", default_working_days: 23, is_active: true },
+    { team_id: teamId, track: "qa", name: "Sprint3", start_date: "2027-01-01", end_date: "2027-01-29", default_working_days: 21, is_active: false },
+    { team_id: teamId, track: "automation", name: "AutoSprint1", start_date: "2026-11-30", end_date: "2026-12-11", default_working_days: 10, is_active: true },
+  ]).select("id, name"));
+  const sprint = (name: string) => sprints.find((s) => s.name === name)!.id;
+  const tickets = await one(db.from("tickets").insert([
+    { team_id: teamId, code: "BILL-2145", title: "Invoice rounding on partial refunds", url: "https://example.atlassian.net/browse/BILL-2145" },
+    { team_id: teamId, code: "BILL-2146", title: "Refund email shows the wrong currency" },
+    { team_id: teamId, code: "CHK-310", title: "Coupon field keeps the old discount" },
+    { team_id: teamId, code: "AUTO-100", title: "Login regression suite" },
+    { team_id: teamId, code: "AUTO-101", title: "Payment API smoke tests" },
+  ]).select("id, code"));
+  const ticket = (code: string) => tickets.find((t) => t.code === code)!.id;
+  const qa = (o: Record<string, unknown>) => ({ team_id: teamId, track: "qa", sprint_id: sprint("Sprint2"), priority: "Medium", ...o });
+  const auto = (o: Record<string, unknown>) => ({ team_id: teamId, track: "automation", sprint_id: sprint("AutoSprint1"), project_id: project("Automation Test"), priority: "Medium", ...o });
+  await one(db.from("work_entries").insert([
+    qa({ owner_id: dina, ticket_id: ticket("CHK-310"), project_id: project("Checkout"), environment: "Dev", status: "Done", priority: "Low", start_date: "2026-12-01", end_date: "2026-12-02", est_hours: 2, actual_hours: 2.5 }),
+    qa({ owner_id: eka, ticket_id: ticket("CHK-310"), project_id: project("Checkout"), environment: "Prod", status: "Done", start_date: "2026-12-03", end_date: "2026-12-03", est_hours: 1, actual_hours: 1 }),
+    qa({ owner_id: budi, environment: null, status: null }),
+    qa({ owner_id: dina, project_id: project("OffDay"), status: "Done", start_date: "2026-12-10", end_date: "2026-12-10", est_hours: 0, actual_hours: 0 }),
+    qa({ owner_id: dina, ticket_id: ticket("BILL-2146"), project_id: project("Billing"), environment: "Created", status: "Blocked", priority: "High", start_date: "2026-12-03", est_hours: 3, notes: "Waiting for the currency settings from the payments team." }),
+    qa({ owner_id: eka, ticket_id: ticket("BILL-2145"), project_id: project("Billing"), environment: "Prod", status: "To Do", start_date: "2026-12-08", end_date: "2026-12-09", est_hours: 2 }),
+    qa({
+      owner_id: dina, ticket_id: ticket("BILL-2145"), project_id: project("Billing"), environment: "Dev", status: "In Progress", priority: "High",
+      start_date: "2026-12-02", end_date: "2026-12-04", est_hours: 4, actual_hours: 2,
+      links: ["https://docs.google.com/spreadsheets/d/1abc/edit"], notes: "Retest after https://github.com/example/billing/pull/41 is merged.",
+    }),
+    qa({ owner_id: dina, sprint_id: sprint("Sprint1"), ticket_id: ticket("BILL-2145"), project_id: project("Billing"), environment: "Dev", status: "Done", est_hours: 3, actual_hours: 3, start_date: "2026-11-10" }),
+    qa({ owner_id: eka, sprint_id: sprint("Sprint1"), ticket_id: ticket("BILL-2146"), project_id: project("Billing"), environment: "Dev", status: "In Progress", est_hours: 2, start_date: "2026-11-20" }),
+    auto({ owner_id: eka, ticket_id: ticket("AUTO-101"), environment: "Dev", status: "Pending" }),
+    auto({ owner_id: dina, ticket_id: ticket("AUTO-100"), environment: "Prod", status: "To Do", start_date: "2026-12-09", end_date: "2026-12-10", est_hours: 3 }),
+    auto({ owner_id: eka, ticket_id: ticket("AUTO-101"), environment: "Dev", status: "To Do", start_date: "2026-12-08", end_date: "2026-12-10", est_hours: 4 }),
+    auto({ owner_id: dina, ticket_id: ticket("AUTO-100"), environment: "Dev", status: "In Progress", start_date: "2026-12-01", end_date: "2026-12-03", est_hours: 6, actual_hours: 4 }),
+  ], { defaultToNull: false }).select("id"));
+  await one(db.from("sprints").update({ closed_at: "2026-12-01T09:00:00Z" }).eq("id", sprint("Sprint1")).select("id"));
+
+  await signInUi(page, email, "password-123");
+  await page.waitForURL(/\/t\//);
+  await page.goto(`/t/${teamId}/qa`);
+  const line = page.locator(".result-line [role=status]");
+  await expect(line).toHaveText("7 tasks in 5 tickets");
+  await shoot(page, "tasks-qa");
+
+  await page.getByRole("button", { name: /^More filters/ }).click();
+  await page.getByLabel("Environment").selectOption("Dev");
+  await page.getByRole("searchbox", { name: "Search" }).fill("billing");
+  await expect(line).toHaveText("1 task in 1 ticket, all by you, filtered from 7");
+  await shoot(page, "tasks-qa-filters");
+  await page.locator(".result-line").getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: /^More filters/ }).click();
+  await expect(line).toHaveText("7 tasks in 5 tickets");
+
+  await page.getByLabel("Status of BILL-2145 Dev").selectOption("Done");
+  await page.getByLabel("Actual hours for BILL-2146 Created").fill("1.5");
+  await expect(page.getByText("2 unsaved changes")).toBeVisible();
+  await shoot(page, "tasks-qa-unsaved");
+  await page.getByRole("button", { name: "Discard all" }).click();
+  await page.getByText("Changes discarded.").waitFor({ state: "hidden" });
+
+  await page.getByRole("button", { name: "Add new task" }).click();
+  const form = page.getByRole("dialog", { name: "New task" });
+  await expect(form.getByLabel("Ticket", { exact: true })).toBeFocused();
+  await shoot(page, "task-form-new");
+  await form.getByRole("button", { name: "Add task" }).click();
+  await form.getByRole("alert").waitFor();
+  await shoot(page, "task-form-error");
+  await form.getByLabel("Project").selectOption({ label: "OffDay" });
+  await expect(form.getByText("Off day: no ticket and 0 hours. Set the dates of the days off.")).toBeVisible();
+  await shoot(page, "task-form-offday");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toBeHidden();
+
+  await page.getByLabel("Sprint", { exact: true }).selectOption({ label: "Sprint1 (1 Nov to 30 Nov)" });
+  await expect(page.getByRole("note")).toContainText("Sprint1 is closed.");
+  await expect(line).toHaveText("2 tasks in 2 tickets");
+  await shoot(page, "tasks-qa-closed");
+
+  await page.getByLabel("Sprint", { exact: true }).selectOption({ label: "Sprint3 (1 Jan to 29 Jan)" });
+  await expect(page.getByRole("heading", { name: "No QA tasks in Sprint3 yet" })).toBeVisible();
+  await shoot(page, "tasks-qa-empty");
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Automation/ }).click();
+  await expect(page.getByRole("heading", { name: /^Week of 7 Dec to 11 Dec/ })).toBeVisible();
+  await shoot(page, "tasks-automation-weeks");
+  noErrors();
+});
