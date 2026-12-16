@@ -139,6 +139,8 @@ export function TaskList({ sections, showOwner, owners, canEdit, edits, listPref
                   id={`ac-${t.id}`} className="actual-input" type="number" min="0" step="0.5" inputMode="decimal"
                   value={actual} aria-invalid={edits.invalidIds.has(t.id) || undefined}
                   onChange={(e) => edits.setActual(t.id, e.target.value, e.target.validity.badInput)}
+                  // React skips onChange when the value stays "" (a number input with badInput reports ""), so read the input event too.
+                  onInput={(e) => edits.setActual(t.id, e.currentTarget.value, e.currentTarget.validity.badInput)}
                 />
               </>
             ) : (

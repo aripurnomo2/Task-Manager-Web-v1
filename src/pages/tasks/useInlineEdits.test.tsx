@@ -124,4 +124,26 @@ describe("useInlineEdits", () => {
     expect(saveInlineEdits).toHaveBeenCalledTimes(1);
     await act(async () => { release(1); await first; });
   });
+
+  it("keeps an edit made while a save is in flight", async () => {
+    let release: (n: number) => void = () => {};
+    vi.mocked(saveInlineEdits).mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = setup();
+    act(() => result.current.setStatus("a", "Done"));
+    let saving: Promise<void> = Promise.resolve();
+    act(() => { saving = result.current.saveAll(); });
+    act(() => result.current.setActual("a", "5", false));
+    await act(async () => { release(1); await saving; });
+    expect(saveInlineEdits).toHaveBeenCalledWith(expect.anything(), [{ id: "a", status: "Done" }]);
+    expect(result.current.pending.get("a")).toEqual({ actual: "5" });
+    expect(result.current.changedIds.has("a")).toBe(true);
+  });
+
+  it("an emptied field after a bad input saves null", async () => {
+    const { result } = setup();
+    act(() => result.current.setActual("b", "", true));
+    act(() => result.current.setActual("b", "", false));
+    await act(() => result.current.saveAll());
+    expect(saveInlineEdits).toHaveBeenCalledWith(expect.anything(), [{ id: "b", actualHours: null }]);
+  });
 });

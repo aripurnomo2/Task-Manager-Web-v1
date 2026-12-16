@@ -61,6 +61,27 @@ export function useInlineEdits(tasks: Task[], opts: { onSaved: () => Promise<voi
     setInvalid(without);
   }, []);
 
+  // Remove only the fields that still hold the value that was saved.
+  const settle = useCallback((sent: Map<string, Pending>) => {
+    const keptActual = new Set<string>();
+    setPending((m) => {
+      const next = new Map(m);
+      for (const [id, was] of sent) {
+        const now = m.get(id);
+        if (!now) continue;
+        const rest: Pending = { ...now };
+        if (was.status !== undefined && now.status === was.status) delete rest.status;
+        if (was.actual !== undefined && now.actual === was.actual) delete rest.actual;
+        else if (now.actual !== undefined) keptActual.add(id);
+        if (rest.status === undefined && rest.actual === undefined) next.delete(id); else next.set(id, rest);
+      }
+      return next;
+    });
+    // Runs after the updater above has been applied by React; the sets below follow the same ids.
+    setBad((s) => new Set([...s].filter((id) => !sent.has(id) || keptActual.has(id))));
+    setInvalid((s) => new Set([...s].filter((id) => !sent.has(id) || keptActual.has(id))));
+  }, []);
+
   const setStatus = useCallback((id: string, status: Status | null) => patch(id, { status }), [patch]);
   const setActual = useCallback((id: string, text: string, badInput: boolean) => {
     patch(id, { actual: text });
@@ -90,12 +111,14 @@ export function useInlineEdits(tasks: Task[], opts: { onSaved: () => Promise<voi
       if (p.actual !== undefined && parseActual(p.actual) !== t.actualHours) edit.actualHours = parseActual(p.actual);
       return edit;
     });
+    // What was sent; edits made while the request runs are not in it and must survive.
+    const sent = new Map(ids.map((id) => [id, { ...pending.get(id) }]));
     lock.current = true;
     setSaving(true);
     setError(null);
     try {
       await saveInlineEdits(supabase, edits);
-      drop(ids);
+      settle(sent);
       toast(done);
     } catch (e) {
       setError(friendlyError(e));
@@ -104,7 +127,7 @@ export function useInlineEdits(tasks: Task[], opts: { onSaved: () => Promise<voi
     try { await onSaved.current(); } catch { /* the page shows its own load error */ }
     lock.current = false;
     setSaving(false);
-  }, [pending, bad, byId, drop, toast]);
+  }, [pending, bad, byId, settle, toast]);
 
   const saveRow = useCallback((id: string) => {
     const t = byId.get(id);

@@ -186,6 +186,33 @@ describe("TaskList inline edits", () => {
   });
 });
 
+describe("TaskList loosely typed hours", () => {
+  it("bad input with no value change is still refused and nothing is sent", async () => {
+    const user = userEvent.setup();
+    mount([A]);
+    const input = screen.getByLabelText(/Actual hours for BILL-2145 Dev/);
+    Object.defineProperty(input, "validity", { value: { badInput: true }, configurable: true });
+    fireEvent.input(input, { target: { value: "" } });
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    expect(saveInlineEdits).not.toHaveBeenCalled();
+    expect(screen.getByText("Actual hours must be 0 or more. Fix the highlighted field, then save.")).toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("clearing the field after a bad input saves null", async () => {
+    const user = userEvent.setup();
+    mount([B]);
+    const input = screen.getByLabelText(/Actual hours for BILL-2145 Prod/);
+    fireEvent.change(input, { target: { value: "" } });
+    Object.defineProperty(input, "validity", { value: { badInput: true }, configurable: true });
+    fireEvent.input(input, { target: { value: "" } });
+    Object.defineProperty(input, "validity", { value: { badInput: false }, configurable: true });
+    fireEvent.input(input, { target: { value: "" } });
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    expect(saveInlineEdits).toHaveBeenCalledWith(expect.anything(), [{ id: "b", actualHours: null }]);
+  });
+});
+
 describe("TaskList blocks", () => {
   const DONE = task({ id: "d", ticketId: "tk2", ticketCode: "BILL-9", status: "Done" });
 
