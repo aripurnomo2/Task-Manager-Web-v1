@@ -9,10 +9,16 @@ type FormDialogProps = {
   error?: string;
   onSubmit: () => void;
   onClose: () => void;
+  /** 760px instead of 520px, for the task form. */
+  wide?: boolean;
+  /** Shown at the left of the actions row, for example Delete. */
+  secondary?: ReactNode;
+  /** Adds a Close button in the head. */
+  headClose?: boolean;
   children: ReactNode;
 };
 
-export function FormDialog({ open, title, submitLabel, pending, error, onSubmit, onClose, children }: FormDialogProps) {
+export function FormDialog({ open, title, submitLabel, pending, error, onSubmit, onClose, wide, secondary, headClose, children }: FormDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const titleId = useId();
@@ -42,7 +48,7 @@ export function FormDialog({ open, title, submitLabel, pending, error, onSubmit,
   return (
     <dialog
       ref={dialog}
-      className="form-dialog"
+      className={wide ? "form-dialog form-dialog-wide" : "form-dialog"}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
@@ -53,12 +59,14 @@ export function FormDialog({ open, title, submitLabel, pending, error, onSubmit,
         <>
           <div className="dialog-head">
             <h2 id={titleId}>{title}</h2>
+            {headClose && <Button onClick={onClose}>Close</Button>}
           </div>
           <form ref={form} id={formId} className="dialog-body" noValidate onSubmit={submit}>
             {children}
             {error && <p className="form-error" role="alert">{error}</p>}
           </form>
           <div className="dialog-actions">
+            {secondary && <div className="dialog-secondary">{secondary}</div>}
             <Button onClick={onClose}>Cancel</Button>
             <Button type="submit" form={formId} variant="primary" pending={pending}>{submitLabel}</Button>
           </div>

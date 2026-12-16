@@ -89,6 +89,29 @@ describe("FormDialog", () => {
   });
 });
 
+describe("FormDialog options", () => {
+  it("is narrow by default and wide on request", () => {
+    const { rerender } = render(<FormDialog open title="T" submitLabel="Save" onSubmit={vi.fn()} onClose={vi.fn()}><input aria-label="A" /></FormDialog>);
+    expect(screen.getByRole("dialog")).toHaveClass("form-dialog");
+    expect(screen.getByRole("dialog")).not.toHaveClass("form-dialog-wide");
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    rerender(<FormDialog open wide title="T" submitLabel="Save" onSubmit={vi.fn()} onClose={vi.fn()}><input aria-label="A" /></FormDialog>);
+    expect(screen.getByRole("dialog")).toHaveClass("form-dialog", "form-dialog-wide");
+  });
+
+  it("shows the secondary actions beside Cancel and a Close button in the head", async () => {
+    const onClose = vi.fn();
+    render(
+      <FormDialog open headClose secondary={<button type="button">Delete it</button>} title="T" submitLabel="Save" onSubmit={vi.fn()} onClose={onClose}>
+        <input aria-label="A" />
+      </FormDialog>,
+    );
+    expect(screen.getByRole("button", { name: "Delete it" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("CheckField", () => {
   it("labels the checkbox and links the hint", () => {
     render(<CheckField label="Admin" hint="Manages people" defaultChecked />);

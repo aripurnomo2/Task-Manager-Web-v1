@@ -8,3 +8,26 @@
   .work-bar, .work-scope { flex-direction: column; align-items: stretch; }
   .work-scope select { width: 100%; }
 }
+
+/* Task form */
+dialog.form-dialog.form-dialog-wide { width: min(760px, calc(100vw - 24px)); }
+.dialog-secondary { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
+.form-grid select, .form-grid textarea { width: 100%; min-width: 0; }
+.form-grid .span-3 { grid-column: span 3; }
+.form-grid .hint.span-4 { margin: 0; }
+.type-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.type-row fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.type-row .hint { margin: 0; }
+.form-more { border: 1px solid var(--line); border-radius: var(--radius); }
+.form-more > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; font-weight: 600; list-style: none; }
+.form-more > summary::-webkit-details-marker { display: none; }
+.form-more > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.form-more[open] > summary::before { transform: rotate(45deg); }
+.form-more > summary:hover { background: var(--surface-2); }
+.form-more > .form-grid { padding: 4px 14px 14px; }
+@media (max-width: 759px) {
+  .form-grid .span-3 { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-more > summary::before { transition: none; }
+}
