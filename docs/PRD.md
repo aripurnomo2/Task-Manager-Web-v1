@@ -464,7 +464,7 @@ Tidak ada untuk saat ini. Pertanyaan e sampai g sudah dijawab pemilik; jawabanny
 - Mengeluarkan anggota membatalkan undangan Link email miliknya, supaya link lama tidak bisa dipakai menyambungkan akun ke anggota yang sudah keluar.
 - OffDay tidak bisa dihapus dan harus tetap berlaku untuk QA dan Automation, karena aturan off day dan pilihan project di kedua jenis pekerjaan bergantung padanya.
 - Jenis pekerjaan yang masih dipakai task tidak bisa dicabut dari project, supaya task lama tidak berada di project yang tidak lagi mengizinkannya.
-- Jumlah task untuk halaman Team dan Sprints dihitung oleh fungsi database `team_work_counts`, karena API hanya mengembalikan paling banyak 1000 baris, jadi jumlah tidak bisa dihitung dengan mengambil semua task.
+- Jumlah task untuk halaman Team dan Sprints dihitung oleh fungsi database `team_work_counts`, karena API hanya mengembalikan paling banyak 1000 baris, jadi jumlah tidak bisa dihitung dengan mengambil semua task. Hasilnya, satu baris per orang, sprint, project, dan jenis, tetap dibaca per halaman 1000 baris, supaya tim dengan riwayat panjang tidak kehilangan jumlah.
 - Menutup sprint yang sedang aktif tidak mengubah statusnya: sprint itu tetap aktif dan jadi bawaan sampai admin mengaktifkan sprint lain.
 - Untuk tim baru tanpa sprint, sprint pertama dengan panjang dalam minggu mulai di hari Senin pekan ini bila hari ini hari kerja, dan di hari Senin berikutnya bila hari ini Sabtu atau Minggu.
 - Task dan ticket baru disimpan lewat satu fungsi `save_task`, supaya ticket tidak tertinggal tanpa task kalau penyimpanan task ditolak, dan dua orang yang menambah ticket yang sama bersamaan tetap mendapat satu ticket.

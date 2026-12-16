@@ -135,4 +135,21 @@ describe("planning module", () => {
     expect(counts.find((c) => c.sprintId === w.closedSprint)).toMatchObject({ total: 1, notDone: 1 });
     expect(await workCounts(w.c.client, w.team)).toEqual([]);
   });
+
+  it("workCounts pages past 1000 groups", async () => {
+    const w = await world();
+    // One task in each of 1005 projects: 1005 groups, more than one API page.
+    const made = await service
+      .from("projects")
+      .insert(Array.from({ length: 1005 }, (_, i) => ({ team_id: w.team, name: `Paging ${String(i).padStart(4, "0")}`, tracks: ["qa"] })))
+      .select("id");
+    expect(made.error).toBeNull();
+    const ids = (made.data ?? []).map((p) => p.id as string);
+    const { error } = await service.from("work_entries").insert(ids.map((project_id) => draft(w, { project_id })));
+    expect(error).toBeNull();
+    const counts = await workCounts(w.a.client, w.team);
+    expect(counts).toHaveLength(1005);
+    expect(new Set(counts.map((c) => c.projectId))).toEqual(new Set(ids));
+    expect(counts.every((c) => c.total === 1 && c.notDone === 1)).toBe(true);
+  }, 60_000);
 });

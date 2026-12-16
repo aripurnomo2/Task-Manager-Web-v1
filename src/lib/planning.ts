@@ -193,15 +193,26 @@ export async function removeProjectFromTrack(db: SupabaseClient, project: Projec
   if (!data?.length) throw new UserError(STALE);
 }
 
+const PAGE = 1000;
+
+// Reads every page (the API returns at most 1000 rows per request), in the order of the group columns so pages do not overlap.
 export async function workCounts(db: SupabaseClient, teamId: string): Promise<WorkCount[]> {
-  const { data, error } = await db.rpc("team_work_counts", { p_team: teamId });
-  if (error) throw error;
-  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
-    ownerId: r.owner_id as string,
-    sprintId: r.sprint_id as string,
-    projectId: (r.project_id as string | null) ?? null,
-    track: r.track as Track,
-    total: Number(r.total),
-    notDone: Number(r.not_done),
-  }));
+  const out: WorkCount[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db
+      .rpc("team_work_counts", { p_team: teamId })
+      .order("sprint_id").order("owner_id").order("project_id", { nullsFirst: true }).order("track")
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as Record<string, unknown>[];
+    out.push(...page.map((r) => ({
+      ownerId: r.owner_id as string,
+      sprintId: r.sprint_id as string,
+      projectId: (r.project_id as string | null) ?? null,
+      track: r.track as Track,
+      total: Number(r.total),
+      notDone: Number(r.not_done),
+    })));
+    if (page.length < PAGE) return out;
+  }
 }
