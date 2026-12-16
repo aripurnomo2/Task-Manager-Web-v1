@@ -440,6 +440,31 @@ test("Task pages screens", async ({ page }) => {
   await form.getByRole("button", { name: "Cancel" }).click();
   await expect(form).toBeHidden();
 
+  // Copy as Prod task with an unsaved edit asks first.
+  await page.getByRole("button", { name: "Edit BILL-2145 Dev" }).click();
+  const editForm = page.getByRole("dialog", { name: "Edit BILL-2145 Dev" });
+  await editForm.getByLabel("Title", { exact: true }).fill("Invoice rounding, typed but not saved");
+  await editForm.getByRole("button", { name: "Copy as Prod task" }).click();
+  const discard = page.getByRole("dialog", { name: "Discard unsaved changes?" });
+  await expect(discard.getByRole("button", { name: "Discard and copy" })).toBeVisible();
+  await shoot(page, "task-form-copy-confirm");
+  await discard.getByRole("button", { name: "Cancel" }).click();
+  await editForm.getByRole("button", { name: "Cancel" }).click();
+  await expect(editForm).toBeHidden();
+
+  // Budi leaves the team; a filter on him stays named after the sprint changes.
+  await one(db.from("team_members").update({ active: false }).eq("id", budi).select("id"));
+  await page.reload();
+  await page.getByLabel("Member").selectOption({ label: "Budi Santoso" });
+  await expect(line).toHaveText("1 task in 1 ticket, all by Budi Santoso, filtered from 7");
+  await page.getByLabel("Sprint", { exact: true }).selectOption({ label: "Sprint1 (1 Nov to 30 Nov)" });
+  await expect(page.getByRole("heading", { name: "No tasks match these filters" })).toBeVisible();
+  await expect(page.getByLabel("Member").locator("option:checked")).toHaveText("Budi Santoso");
+  await shoot(page, "tasks-qa-kept-filter");
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
+  await page.getByLabel("Sprint", { exact: true }).selectOption({ label: "Sprint2 (1 Dec to 31 Dec)" });
+  await expect(line).toHaveText("7 tasks in 5 tickets");
+
   await page.getByLabel("Sprint", { exact: true }).selectOption({ label: "Sprint1 (1 Nov to 30 Nov)" });
   await expect(page.getByRole("note")).toContainText("Sprint1 is closed.");
   await expect(line).toHaveText("2 tasks in 2 tickets");
@@ -467,6 +492,12 @@ test("Task pages screens", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "BILL-2145 Invoice rounding on partial refunds" })).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(4);
   await shoot(page, "ticket");
+  await page.getByRole("button", { name: "Add new task" }).click();
+  const fromTicket = page.getByRole("dialog", { name: "New task from BILL-2145" });
+  await expect(fromTicket.getByText("Known ticket with 3 tasks.", { exact: true })).toBeVisible();
+  await shoot(page, "task-form-from-ticket");
+  await fromTicket.getByRole("button", { name: "Cancel" }).click();
+  await expect(fromTicket).toBeHidden();
 
   await page.goto(`/t/${teamId}/ticket/NOPE-1`);
   await expect(page.getByRole("heading", { name: "Ticket NOPE-1 is not in this team" })).toBeVisible();
