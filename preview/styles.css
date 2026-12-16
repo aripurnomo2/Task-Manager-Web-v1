@@ -442,7 +442,10 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr.is-own { background: color-mix(in srgb, var(--blue-soft) 40%, transparent); }
 tr.is-changed td { background: var(--changed); }
 tr.total td { font-weight: 700; }
-.cap-input { width: 6.5em; text-align: right; }
+.cap-input { width: 5.5em; text-align: right; }
+/* Capacity headers may wrap so the columns fit beside the sidebar; names and the Team count stay on one line. */
+.cap-table th, .cap-table th.num { vertical-align: bottom; white-space: normal; }
+.cap-table td:first-child, .cap-table .team-count { white-space: nowrap; }
 
 /* ---------- ticket page ---------- */
 
