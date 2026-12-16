@@ -11,6 +11,7 @@ import {
 } from "../lib/sprint-math";
 import { supabase } from "../lib/supabase";
 import { plural } from "../lib/task-format";
+import { useSprintChoice } from "../team/SprintChoice";
 import { useTeam } from "../team/TeamContext";
 import { Button } from "../ui/Button";
 import { useConfirm } from "../ui/ConfirmDialog";
@@ -39,6 +40,7 @@ type DialogState = { track: Track; sprint: Sprint | null };
 
 export function Sprints() {
   const { team } = useTeam();
+  const { reload: reloadChoice } = useSprintChoice();
   const toast = useToast();
   useDocumentTitle(`Sprints - ${team.name} - QA Task Manager`);
   const [data, setData] = useState<Data | null>(null);
@@ -70,16 +72,19 @@ export function Sprints() {
     return () => { live = false; };
   }, [fetchAll, attempt, team.isAdmin]);
 
+  // After any change, the sprint choice behind QA tasks, Automation, My work and the ticket page reloads too.
   const refresh = useCallback(async () => {
+    void reloadChoice();
     try {
       setData(await fetchAll());
     } catch (e) {
       toast(friendlyError(e));
     }
-  }, [fetchAll, toast]);
+  }, [fetchAll, toast, reloadChoice]);
 
   // After a stale refusal: reload, and if the sprint being edited is gone, close the dialog (it could never save).
   const onDialogStale = async () => {
+    void reloadChoice();
     try {
       const fresh = await fetchAll();
       setData(fresh);

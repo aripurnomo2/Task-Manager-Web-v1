@@ -16,12 +16,14 @@ vi.mock("../lib/planning", () => ({
   createSprint: vi.fn(),
   updateSprint: vi.fn(),
 }));
+vi.mock("../team/SprintChoice", () => ({ useSprintChoice: vi.fn() }));
 
 import { UserError } from "../lib/errors";
 import {
   closeSprint, createSprint, updateSprint, deleteSprint, getSprintLengths, listSprints, makeActive, reopenSprint, saveSprintLength, workCounts,
   type Sprint,
 } from "../lib/planning";
+import { useSprintChoice } from "../team/SprintChoice";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
 import { ToastProvider } from "../ui/Toast";
@@ -53,10 +55,17 @@ function mount(isAdmin = true) {
   return router;
 }
 
+// The sprint choice behind QA tasks, Automation, My work and the ticket page.
+const choiceReload = vi.fn();
+
 const section = (name: string) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
 const qaRow = (name: string) => within(section("QA task sprints")).getByRole("row", { name: new RegExp(name) });
 
 beforeEach(() => {
+  choiceReload.mockReset().mockResolvedValue(undefined);
+  vi.mocked(useSprintChoice).mockReturnValue({
+    sprints: [], chosen: () => null, choose: vi.fn(), reload: choiceReload, openCounts: null, refreshCounts: vi.fn(), error: null, loaded: true,
+  });
   vi.mocked(listSprints).mockReset().mockResolvedValue(LIST);
   vi.mocked(getSprintLengths).mockReset().mockResolvedValue({ qa: { count: 1, unit: "months" }, automation: { count: 2, unit: "weeks" } });
   vi.mocked(saveSprintLength).mockReset().mockResolvedValue(undefined);
@@ -84,6 +93,7 @@ describe("Sprints", () => {
     expect(await screen.findByText("Sprint created: Sprint4.")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(listSprints).toHaveBeenCalledTimes(2);
+    expect(choiceReload).toHaveBeenCalledTimes(1);
   });
 
   it("Edit opens the dialog with the sprint's values", async () => {
@@ -258,6 +268,7 @@ describe("Sprints", () => {
     await waitFor(() => expect(makeActive).toHaveBeenCalledWith({}, "a1"));
     expect(await screen.findByText("Auto1 is now the active automation sprint.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(choiceReload).toHaveBeenCalledTimes(1));
   });
 
   it("Make active skips the confirm when the active sprint is already closed", async () => {
@@ -280,10 +291,12 @@ describe("Sprints", () => {
     expect(within(dialog).getByText("Tasks and capacity become read only. 3 tasks are not done; owners can add them to the next sprint.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(closeSprint).not.toHaveBeenCalled();
+    expect(choiceReload).not.toHaveBeenCalled();
     await user.click(within(qaRow("Sprint3")).getByRole("button", { name: /Close/ }));
     await user.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Close Sprint3" }));
     await waitFor(() => expect(closeSprint).toHaveBeenCalledWith({}, "s3"));
     expect(await screen.findByText("Sprint3 is closed.")).toBeInTheDocument();
+    await waitFor(() => expect(choiceReload).toHaveBeenCalledTimes(1));
   });
 
   it("Close with no open tasks has the short body, and one task reads singular", async () => {
@@ -305,6 +318,7 @@ describe("Sprints", () => {
     await user.click(within(qaRow("Sprint1")).getByRole("button", { name: /Reopen/ }));
     await waitFor(() => expect(reopenSprint).toHaveBeenCalledWith({}, "s1"));
     expect(await screen.findByText("Sprint1 is open again.")).toBeInTheDocument();
+    await waitFor(() => expect(choiceReload).toHaveBeenCalledTimes(1));
   });
 
   it("Delete asks, sends nothing on Cancel, then deletes", async () => {
@@ -322,6 +336,7 @@ describe("Sprints", () => {
     await user.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Delete sprint" }));
     await waitFor(() => expect(deleteSprint).toHaveBeenCalledWith({}, "s2"));
     expect(await screen.findByText("Sprint deleted: Sprint2.")).toBeInTheDocument();
+    await waitFor(() => expect(choiceReload).toHaveBeenCalledTimes(1));
   });
 
   it("a delete refused because a task appeared shows the message and reloads", async () => {

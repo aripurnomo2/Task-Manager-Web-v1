@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, serviceClient, signInUi, uniqueEmail, watchConsole } from "./support";
+import { createAccount, serviceClient, shoot, signInUi, uniqueEmail, watchConsole } from "./support";
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
@@ -146,5 +146,35 @@ test("a new team creates its first QA task sprint from the defaults, then rename
   await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved: Release 1.")).toBeVisible();
   await expect(row("Release 1")).toContainText("Active");
+  noErrors();
+});
+
+test("the first sprint made on the Sprints page shows on QA tasks without a reload", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const email = uniqueEmail("dina");
+  await createAccount(email, "password-123", "Dina Test");
+  await openSprints(page, email);
+  await nav(page).getByRole("link", { name: /QA tasks/ }).click();
+  await expect(page.getByRole("heading", { name: "This team has no sprint yet" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Create sprint" }).click();
+  await page.getByRole("button", { name: "New QA task sprint" }).click();
+  await page.getByRole("dialog", { name: "New QA task sprint" }).getByRole("button", { name: "Create sprint" }).click();
+  await expect(page.getByText("Sprint created: Sprint1.")).toBeVisible();
+
+  await nav(page).getByRole("link", { name: /QA tasks/ }).click();
+  await expect(page.getByRole("heading", { name: "No QA tasks in Sprint1 yet" })).toBeVisible();
+  await expect(page.getByLabel("Sprint", { exact: true })).toHaveValue(/.+/);
+  await expect(page.getByRole("button", { name: "Add new task" })).toBeVisible();
+  await shoot(page, "tasks-qa-first-sprint");
+
+  // Closing it on the Sprints page makes QA tasks read only at once.
+  await nav(page).getByRole("link", { name: "Sprints" }).click();
+  await page.getByRole("row", { name: /Sprint1/ }).getByRole("button", { name: "Close Sprint1" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close Sprint1" }).click();
+  await expect(page.getByText("Sprint1 is closed.")).toBeVisible();
+  await nav(page).getByRole("link", { name: /QA tasks/ }).click();
+  await expect(page.getByRole("note")).toContainText("Sprint1 is closed.");
+  await expect(page.getByRole("button", { name: "Add new task" })).toBeHidden();
   noErrors();
 });
