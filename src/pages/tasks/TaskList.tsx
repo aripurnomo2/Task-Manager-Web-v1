@@ -20,7 +20,7 @@ const STATUS_CLASS: Record<Status, string> = {
   Done: "done", "In Progress": "progress", Blocked: "blocked", "To Do": "todo", Pending: "pending",
 };
 
-function StatusBadge({ status }: { status: Status | null }) {
+export function StatusBadge({ status }: { status: Status | null }) {
   return <span className={`status status-${status ? STATUS_CLASS[status] : "none"}`}>{status ?? "No status"}</span>;
 }
 

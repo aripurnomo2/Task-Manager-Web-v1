@@ -452,5 +452,13 @@ test("Task pages screens", async ({ page }) => {
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Automation/ }).click();
   await expect(page.getByRole("heading", { name: /^Week of 7 Dec to 11 Dec/ })).toBeVisible();
   await shoot(page, "tasks-automation-weeks");
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /My work/ }).click();
+  await expect(page.getByRole("heading", { name: "You have no QA tasks in Sprint3" })).toBeVisible();
+  await shoot(page, "my-work-empty");
+  await page.getByLabel("Sprint", { exact: true }).selectOption({ label: "Sprint2 (1 Dec to 31 Dec)" });
+  await expect(page.getByRole("radio", { name: "QA tasks (4)" })).toBeChecked();
+  await expect(page.getByRole("heading", { level: 2, name: "Blocked 1" })).toBeVisible();
+  await shoot(page, "my-work");
   noErrors();
 });

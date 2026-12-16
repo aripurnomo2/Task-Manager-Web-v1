@@ -8,6 +8,7 @@ import { listMyTeams } from "./lib/teams";
 import { ChooseTeam } from "./pages/ChooseTeam";
 import { CreateAccount } from "./pages/CreateAccount";
 import { JoinLink } from "./pages/JoinLink";
+import { MyWork } from "./pages/MyWork";
 import { NotFound } from "./pages/NotFound";
 import { Settings } from "./pages/Settings";
 import { Sprints } from "./pages/Sprints";
@@ -54,7 +55,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth><TeamLayout /></RequireAuth>,
         children: [
           { index: true, element: <Placeholder title="Dashboard" /> },
-          { path: "my-work", element: <Placeholder title="My work" /> },
+          { path: "my-work", element: <MyWork /> },
           // Keyed so moving between the two lists starts fresh state (filters are per track).
           { path: "qa", element: <TaskPage key="qa" track="qa" /> },
           { path: "automation", element: <TaskPage key="automation" track="automation" /> },

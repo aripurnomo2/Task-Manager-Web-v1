@@ -231,3 +231,59 @@ test("changing the sprint with edits asks first, and leaving the page asks too",
   await expect(page.getByRole("heading", { name: "No QA tasks in Sprint2 yet" })).toBeVisible();
   noErrors();
 });
+
+test("My work groups a member's tasks by status and saves a status change", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const s = await seedTeam();
+  const ids = await seedTasks(s, s.dina.memberId, ["BILL-2145", "BILL-2146"]);
+  const db = serviceClient();
+  const done = await db.from("work_entries").update({ status: "Done" }).eq("id", ids["BILL-2146"]).select("id");
+  if (done.error) throw done.error;
+  const autoSprint = await db.from("sprints").insert({
+    team_id: s.teamId, track: "automation", name: "AutoSprint1", start_date: "2026-12-01", end_date: "2026-12-11", default_working_days: 9, is_active: true,
+  }).select("id").single();
+  if (autoSprint.error) throw autoSprint.error;
+  const ticket = await db.from("tickets").insert({ team_id: s.teamId, code: "AUTO-100", title: "Login regression suite" }).select("id").single();
+  if (ticket.error) throw ticket.error;
+  const automation = await db.from("projects").select("id").eq("team_id", s.teamId).eq("name", "Automation Test").single();
+  if (automation.error) throw automation.error;
+  const added = await db.from("work_entries").insert({
+    team_id: s.teamId, sprint_id: autoSprint.data.id, owner_id: s.dina.memberId, track: "automation", ticket_id: ticket.data.id,
+    project_id: automation.data.id, environment: "Dev", status: "In Progress", priority: "Medium", est_hours: 6,
+  });
+  if (added.error) throw added.error;
+
+  await signInUi(page, s.dina.email, "password-123");
+  await page.waitForURL(/\/t\/|\/teams/);
+  await page.goto(`/t/${s.teamId}/my-work`);
+  await expect(page.getByRole("heading", { level: 1, name: "My work" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "QA tasks (2)" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Automation (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["To Do 1", "Done 1"]);
+
+  await page.getByLabel("Status of BILL-2145 Dev").selectOption("Done");
+  await page.getByRole("button", { name: "Save BILL-2145 Dev" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Done 2"]);
+  expect((await task(ids["BILL-2145"])).status).toBe("Done");
+
+  await page.getByRole("radio", { name: "Automation (1)" }).check({ force: true });
+  await expect(page.getByRole("heading", { level: 2, name: "In Progress 1" })).toBeVisible();
+  noErrors();
+});
+
+test("an Admin only account sees the Admin only state on My work", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const s = await seedTeam();
+  const email = uniqueEmail("budi");
+  const id = await createAccount(email, "password-123", "Budi Admin");
+  const row = await serviceClient().from("team_members").insert({ team_id: s.teamId, profile_id: id, name: "Budi Admin", is_admin: true, is_member: false });
+  if (row.error) throw row.error;
+  await signInUi(page, email, "password-123");
+  await page.waitForURL(/\/t\/|\/teams/);
+  await page.goto(`/t/${s.teamId}/my-work`);
+  await expect(page.getByRole("heading", { name: "You have Admin access only" })).toBeVisible();
+  await expect(page.getByText("Logging tasks needs Member access. An admin can add it on the Team page.")).toBeVisible();
+  await page.getByRole("link", { name: "Open Team" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Team" })).toBeVisible();
+  noErrors();
+});
