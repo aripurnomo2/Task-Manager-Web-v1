@@ -47,7 +47,8 @@ export function verdict(sprint: Sprint, tasks: Task[], today: string): Verdict {
   let tone: Verdict["tone"] = null;
   if (!count) {
     word = "No tasks yet";
-    sentence = today < sprint.startDate ? starts : "Add the first task to start tracking.";
+    // Nobody can add a task to a closed sprint, so it only says the sprint is closed (below).
+    sentence = today < sprint.startDate ? starts : sprint.closed ? "" : "Add the first task to start tracking.";
   } else if (today < sprint.startDate) {
     word = "Not started";
     sentence = `${plural(count, "task is", "tasks are")} planned. ${starts}`;
@@ -61,7 +62,7 @@ export function verdict(sprint: Sprint, tasks: Task[], today: string): Verdict {
     word = "Behind"; tone = "behind";
     sentence = `${pct(timeP)} of the working days are used and ${pct(workP)} of tasks are done.`;
   }
-  if (sprint.closed) sentence += ` ${sprint.name} is closed.`;
+  if (sprint.closed) sentence = [sentence, `${sprint.name} is closed.`].filter(Boolean).join(" ");
   return { word, sentence, tone, elapsed, total, done, count, timeP, workP };
 }
 

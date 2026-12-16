@@ -76,6 +76,10 @@ describe("verdict", () => {
     expect(after.workP).toBe(0);
     expect(after.tone).toBeNull();
   });
+  it("does not ask for a first task in a closed sprint", () => {
+    const v = verdict(sprint({ closed: true }), [], "2026-12-02");
+    expect([v.word, v.sentence]).toEqual(["No tasks yet", "Sprint7 is closed."]);
+  });
   it("is On track when work keeps up", () => {
     const v = verdict(sprint(), tasks(4, 2), "2026-12-14");
     expect(v.word).toBe("On track");
