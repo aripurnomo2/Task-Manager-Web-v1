@@ -25,8 +25,9 @@ dialog.form-dialog.form-dialog-wide { width: min(760px, calc(100vw - 24px)); }
 .form-more[open] > summary::before { transform: rotate(45deg); }
 .form-more > summary:hover { background: var(--surface-2); }
 .form-more > .form-grid { padding: 4px 14px 14px; }
-@media (max-width: 759px) {
-  .form-grid .span-3 { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .form-dialog-wide .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-dialog-wide .form-grid .span-3, .form-dialog-wide .form-grid .span-2 { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .form-more > summary::before { transition: none; }

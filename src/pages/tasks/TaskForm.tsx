@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { friendlyError } from "../../lib/errors";
+import { UserError, friendlyError } from "../../lib/errors";
 import { uniqueLinks } from "../../lib/links";
 import type { Track } from "../../lib/planning";
 import { supabase } from "../../lib/supabase";
@@ -31,6 +31,8 @@ type Props = {
   onDone: (result: { kind: "added" | "saved" | "deleted"; sprintId: string; track: Track }) => void;
   onCopyAsProd: (preset: TaskPreset) => void;
   onClose: () => void;
+  /** Called after a refusal because the data changed underneath, to reload it while the form stays open. */
+  onStale: () => Promise<void>;
 };
 
 type Values = {
@@ -80,7 +82,7 @@ function Area({ id, label, value, rows, placeholder, hint, invalid, onChange }: 
   );
 }
 
-export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsProd, onClose }: Props) {
+export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsProd, onClose, onStale }: Props) {
   const { sprints, chosen } = useSprintChoice();
   const toast = useToast();
   const confirm = useConfirm();
@@ -183,6 +185,11 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
       return;
     }
     if (!live.current || mine !== seq.current) return;
+    if (cur.current.ticket.trim() !== code) {
+      // The field changed while waiting; let the new text be looked up.
+      looked.current = "";
+      return;
+    }
     const now = cur.current;
     if (found) {
       const track = found.track ?? now.track;
@@ -286,6 +293,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
       setError(friendlyError(e));
       lock.current = false;
       setPending(false);
+      if (e instanceof UserError) await onStale();
       return;
     }
     markClean();
@@ -306,6 +314,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
       setError(friendlyError(e));
       lock.current = false;
       setPending(false);
+      if (e instanceof UserError) await onStale();
       return;
     }
     markClean();
@@ -356,7 +365,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
           <>
             <TextField
               id={IDS.ticket} label="Ticket" name="ticket" autoComplete="off" placeholder="BILL-2145" readOnly={readOnlyTicket}
-              value={v.ticket} invalid={invalid.ticket} onChange={(e) => edit({ ticket: e.target.value })} onBlur={(e) => void runLookup(e.target.value)}
+              value={v.ticket} invalid={invalid.ticket} onChange={(e) => { setLookup(null); edit({ ticket: e.target.value }); }} onBlur={(e) => void runLookup(e.target.value)}
             />
             <TextField className="span-3" label="Title" name="title" autoComplete="off" value={v.title} onChange={(e) => edit({ title: e.target.value })} />
             <p className="hint span-4">{hint}</p>

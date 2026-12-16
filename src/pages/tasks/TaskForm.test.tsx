@@ -41,12 +41,13 @@ const PROJECTS = [
 const onDone = vi.fn();
 const onClose = vi.fn();
 const onCopyAsProd = vi.fn();
+const onStale = vi.fn();
 
 function mount(o: { task?: Task | null; preset?: Parameters<typeof TaskForm>[0]["preset"] } = {}) {
   const form = (
     <TaskForm
       teamId="t1" me="Dina Test" projects={PROJECTS} task={o.task ?? null} preset={o.preset}
-      onDone={onDone} onCopyAsProd={onCopyAsProd} onClose={onClose}
+      onDone={onDone} onCopyAsProd={onCopyAsProd} onClose={onClose} onStale={onStale}
     />
   );
   const router = createMemoryRouter([{
@@ -77,6 +78,7 @@ beforeEach(() => {
   onDone.mockReset();
   onClose.mockReset();
   onCopyAsProd.mockReset();
+  onStale.mockReset().mockResolvedValue(undefined);
 });
 
 describe("taskLabel", () => {
@@ -145,6 +147,23 @@ describe("TaskForm new task", () => {
     expect(screen.getByRole("radio", { name: "Automation" })).toBeChecked();
     expect(f("Project").value).toBe("p-auto");
     expect(f("Sprint").value).toBe("a1");
+  });
+
+  it("ignores a slow lookup of an earlier ticket text", async () => {
+    let resolve: (v: Awaited<ReturnType<typeof ticketPrefill>>) => void = () => {};
+    vi.mocked(ticketPrefill).mockImplementationOnce(() => new Promise((r) => { resolve = r; }));
+    mount();
+    await type("Ticket", "BILL-1");
+    await userEvent.tab();
+    await waitFor(() => expect(ticketPrefill).toHaveBeenCalledTimes(1));
+    await userEvent.click(f("Ticket"));
+    await userEvent.keyboard("2");
+    resolve({ code: "BILL-1", title: "Old title", url: "https://example.com/old", track: "qa", projectId: "p-bill", taskCount: 3 });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(f("Title").value).toBe("");
+    expect(f("Project").value).toBe("");
+    expect(screen.queryByText(/Known ticket/)).not.toBeInTheDocument();
+    expect(screen.getByText("Type a known ticket to fill in its title, link and project.")).toBeInTheDocument();
   });
 
   it("looks up 300 ms after typing stops", async () => {
@@ -351,6 +370,18 @@ describe("TaskForm edit", () => {
     expect(onDone).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(f("Title").value).toBe("Fix totals");
+    expect(onStale).toHaveBeenCalledTimes(1);
+  });
+
+  it("reloads and stays open when a delete is refused", async () => {
+    vi.mocked(deleteTask).mockRejectedValue(new UserError(OWN_ONLY));
+    mount({ task: task() });
+    await userEvent.click(screen.getByRole("button", { name: "Delete task" }));
+    const ask = await screen.findByRole("dialog", { name: "Delete your BILL-2145 Dev task?" });
+    await userEvent.click(within(ask).getByRole("button", { name: "Delete task" }));
+    expect(await screen.findByText(OWN_ONLY)).toBeInTheDocument();
+    expect(onStale).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it("copies a Dev task as a Prod task", async () => {
