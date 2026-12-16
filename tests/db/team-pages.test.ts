@@ -44,11 +44,24 @@ test("an active member still cannot be invited, and an inactive row with a membe
   const x = await world();
   await expect(invite(x.a, x.team, { name: "Budi", email: x.b.email })).rejects.toThrow(/23514/);
   await x.a.client.from("team_members").update({ active: false }).eq("id", x.mB);
-  // A Link email invite is for a row without an account, so it cannot name this inactive row.
+  // create_invite refuses this pair, so the invite is written directly to check accept_invite on its own.
   const nameless = await seedMember(x.team, { name: "No Account" });
-  const c = await invite(x.a, x.team, { name: "No Account", email: x.b.email, memberId: nameless });
+  const c = crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+  expect(await code(service.from("team_invites").insert({ team_id: x.team, email: x.b.email, code: c, name: "No Account", member_id: nameless, is_admin: false, is_member: true }))).toBeNull();
   expect((await x.b.client.rpc("accept_invite", { p_code: c })).data).toBe("already_member");
   expect(await rows(service.from("team_members").select("id").eq("id", x.mB).eq("active", false))).toHaveLength(1);
+});
+
+test("a Link email invite cannot use the email of a removed member's account", async () => {
+  const x = await world();
+  await x.a.client.from("team_members").update({ active: false }).eq("id", x.mB);
+  const nameless = await seedMember(x.team, { name: "No Account" });
+  const { error } = await x.a.client.rpc("create_invite", { p_team: x.team, p_name: "No Account", p_email: ` ${x.b.email.toUpperCase()} `, p_member: nameless });
+  expect(error?.code).toBe("23514");
+  expect(error?.message).toBe("This email belongs to someone who was removed from the team. Invite them again with Invite someone.");
+  expect(await rows(service.from("team_invites").select("email").eq("member_id", nameless))).toEqual([]);
+  // The same email can still be invited back without a link.
+  await invite(x.a, x.team, { name: "Budi", email: x.b.email });
 });
 
 test("an active account accepting an invite is already_member", async () => {
