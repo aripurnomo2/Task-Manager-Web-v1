@@ -189,6 +189,74 @@ describe("TaskForm new task", () => {
     expect(screen.getByText("Type a known ticket to fill in its title, link and project.")).toBeInTheDocument();
   });
 
+  it("waits for a lookup still running at submit and saves the ticket's title and link", async () => {
+    let resolve: (v: Awaited<ReturnType<typeof ticketPrefill>>) => void = () => {};
+    vi.mocked(ticketPrefill).mockImplementationOnce(() => new Promise((r) => { resolve = r; }));
+    mount({ preset: { track: "automation" } });
+    await type("Ticket", "AUTO-100");
+    await userEvent.tab();
+    await waitFor(() => expect(ticketPrefill).toHaveBeenCalledTimes(1));
+    await submit();
+    expect(saveTask).not.toHaveBeenCalled();
+    resolve({ code: "AUTO-100", title: "Login regression suite", url: "https://example.com/auto-100", track: "automation", projectId: "p-auto", taskCount: 2 });
+    await waitFor(() => expect(saveTask).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(saveTask).mock.calls[0][3]).toMatchObject({ ticketCode: "AUTO-100", title: "Login regression suite", url: "https://example.com/auto-100" });
+    expect(ticketPrefill).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps typed title and link over the ticket's when the lookup finishes at submit", async () => {
+    let resolve: (v: Awaited<ReturnType<typeof ticketPrefill>>) => void = () => {};
+    vi.mocked(ticketPrefill).mockImplementationOnce(() => new Promise((r) => { resolve = r; }));
+    mount({ preset: { track: "automation" } });
+    await type("Title", "My own title");
+    await type("Ticket", "AUTO-100");
+    await userEvent.tab();
+    await submit();
+    resolve({ code: "AUTO-100", title: "Login regression suite", url: "https://example.com/auto-100", track: "automation", projectId: "p-auto", taskCount: 2 });
+    await waitFor(() => expect(saveTask).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(saveTask).mock.calls[0][3]).toMatchObject({ title: "My own title", url: "https://example.com/auto-100" });
+  });
+
+  it("retries a failed lookup at submit and saves the ticket's title and link", async () => {
+    vi.mocked(ticketPrefill)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue({ code: "AUTO-100", title: "Login regression suite", url: "https://example.com/auto-100", track: "automation", projectId: "p-auto", taskCount: 2 });
+    mount({ preset: { track: "automation" } });
+    await type("Ticket", "AUTO-100");
+    await userEvent.tab();
+    await waitFor(() => expect(ticketPrefill).toHaveBeenCalledTimes(1));
+    await submit();
+    await waitFor(() => expect(saveTask).toHaveBeenCalledTimes(1));
+    expect(ticketPrefill).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(saveTask).mock.calls[0][3]).toMatchObject({ ticketCode: "AUTO-100", title: "Login regression suite", url: "https://example.com/auto-100" });
+  });
+
+  it("looks up again on blur after a failed lookup", async () => {
+    vi.mocked(ticketPrefill)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue({ code: "AUTO-100", title: "Login regression suite", url: null, track: "automation", projectId: "p-auto", taskCount: 2 });
+    mount();
+    await type("Ticket", "AUTO-100");
+    await userEvent.tab();
+    await waitFor(() => expect(ticketPrefill).toHaveBeenCalledTimes(1));
+    await userEvent.click(f("Ticket"));
+    await userEvent.tab();
+    expect(await screen.findByText("Known ticket with 2 tasks. Type, title, link and project were filled in.")).toBeInTheDocument();
+    expect(f("Title").value).toBe("Login regression suite");
+  });
+
+  it("refuses to save over a ticket it could not read", async () => {
+    vi.mocked(ticketPrefill).mockRejectedValue(new TypeError("Failed to fetch"));
+    mount({ preset: { track: "automation" } });
+    await type("Ticket", "AUTO-100");
+    await userEvent.tab();
+    await waitFor(() => expect(ticketPrefill).toHaveBeenCalledTimes(1));
+    await submit();
+    expect(await screen.findByText("Could not check ticket AUTO-100, so the task was not saved. Check your connection and try again.")).toBeInTheDocument();
+    expect(saveTask).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Add task" })).toBeEnabled();
+  });
+
   it("looks up 300 ms after typing stops", async () => {
     vi.mocked(ticketPrefill).mockResolvedValue({ code: "BILL-1", title: "T", url: null, track: "qa", projectId: "p-bill", taskCount: 1 });
     mount();

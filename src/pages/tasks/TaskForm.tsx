@@ -6,7 +6,7 @@ import { supabase } from "../../lib/supabase";
 import { plural, sprintLabel } from "../../lib/task-format";
 import {
   ENVS, PRIORITIES, STATUSES, deleteTask, saveTask, ticketPrefill,
-  type Env, type Priority, type ProjectDetail, type Status, type Task, type TaskInput,
+  type Env, type Priority, type ProjectDetail, type Status, type Task, type TaskInput, type TicketPrefill,
 } from "../../lib/work";
 import { fmtDate } from "../../lib/sprint-math";
 import { useSprintChoice } from "../../team/SprintChoice";
@@ -138,6 +138,9 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
   // A ticket preset by the ticket page is looked up once on open, so the hint names it; the preset type and project stay.
   const presetTicket = !task && preset?.ticketCode ? preset.ticketCode.trim() : "";
   const looked = useRef(presetTicket ? "" : init.ticket.trim());
+  // The last lookup that finished, and the one running, so submit can wait for it instead of saving over the ticket.
+  const known = useRef<{ code: string; found: TicketPrefill | null } | null>(null);
+  const flight = useRef<{ code: string; promise: Promise<TicketPrefill | null> } | null>(null);
   const live = useRef(true);
   const markClean = useUnsavedChanges(JSON.stringify(v) !== JSON.stringify(init));
 
@@ -174,6 +177,23 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
     clear();
   }
 
+  /** One request per code at a time; a failed one is forgotten so the next call asks again. */
+  function fetchPrefill(code: string): Promise<TicketPrefill | null> {
+    if (flight.current?.code === code) return flight.current.promise;
+    const promise = ticketPrefill(supabase, teamId, code).then(
+      (found) => {
+        known.current = { code, found };
+        return found;
+      },
+      (e: unknown) => {
+        if (flight.current?.promise === promise) flight.current = null;
+        throw e;
+      },
+    );
+    flight.current = { code, promise };
+    return promise;
+  }
+
   async function runLookup(raw: string) {
     const code = raw.trim();
     if (readOnlyTicket || code === looked.current) return;
@@ -182,8 +202,10 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
     if (!code) { setLookup(null); return; }
     let found;
     try {
-      found = await ticketPrefill(supabase, teamId, code);
+      found = await fetchPrefill(code);
     } catch {
+      // Let the next blur try again.
+      if (mine === seq.current) looked.current = "";
       return;
     }
     if (!live.current || mine !== seq.current) return;
@@ -290,6 +312,27 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
     clear();
     lock.current = true;
     setPending(true);
+    // save_task writes the ticket's title and link as sent: never send empty ones over a ticket that was not read yet.
+    const code = input.ticketCode;
+    if (!readOnlyTicket && code && known.current?.code !== code) {
+      let found;
+      try {
+        found = await fetchPrefill(code);
+      } catch {
+        if (!live.current) return;
+        setError(`Could not check ticket ${code}, so the task was not saved. Check your connection and try again.`);
+        lock.current = false;
+        setPending(false);
+        return;
+      }
+      if (!live.current) return;
+      if (found) {
+        // Same rule as the prefill: only empty fields take the ticket's values. The form shows them too, in case the save fails.
+        input.title ??= found.title;
+        input.url ??= found.url;
+        setV((p) => ({ ...p, title: p.title === "" ? found.title ?? "" : p.title, url: p.url === "" ? found.url ?? "" : p.url }));
+      }
+    }
     const label = taskLabel({ isOffDay: off, ticketCode: input.ticketCode, environment: input.environment, startDate: input.startDate });
     try {
       await saveTask(supabase, teamId, task?.id ?? null, input);

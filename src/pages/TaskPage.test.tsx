@@ -16,7 +16,7 @@ vi.mock("../lib/work", async (importOriginal) => ({
 
 import { UserError } from "../lib/errors";
 import { listProjects, listSprints, workCounts, type Sprint, type Track } from "../lib/planning";
-import { OWN_ONLY, listOwners, listProjectDetails, listTasks, saveInlineEdits, type Owner, type ProjectDetail, type Task } from "../lib/work";
+import { OWN_ONLY, listOwners, listProjectDetails, listTasks, saveInlineEdits, ticketPrefill, type Owner, type ProjectDetail, type Task } from "../lib/work";
 import { SprintChoiceProvider } from "../team/SprintChoice";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
@@ -79,6 +79,8 @@ beforeEach(() => {
   localStorage.clear();
   vi.mocked(listSprints).mockReset().mockResolvedValue(SPRINTS);
   vi.mocked(listProjects).mockReset().mockResolvedValue(PROJECTS);
+  // The form looks up a typed ticket, and waits for that lookup before saving.
+  vi.mocked(ticketPrefill).mockReset().mockResolvedValue(null);
   vi.mocked(workCounts).mockReset().mockResolvedValue([]);
   vi.mocked(listTasks).mockReset().mockResolvedValue([MINE, EKA_PROD, EKA_DONE]);
   vi.mocked(listOwners).mockReset().mockResolvedValue(OWNERS);
