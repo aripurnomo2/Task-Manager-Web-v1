@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { seedDashboardTeam } from "./dashboard-seed";
 import { createAccount, serviceClient, shoot, signInUi, uniqueEmail, watchConsole } from "./support";
 
 test("Sign in screens", async ({ page }) => {
@@ -503,4 +504,43 @@ test("Task pages screens", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Ticket NOPE-1 is not in this team" })).toBeVisible();
   await shoot(page, "ticket-not-found");
   noErrors();
+});
+
+test("Dashboard screens", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const s = await seedDashboardTeam({ sprints: true, tasks: true });
+  await signInUi(page, s.dinaEmail, "password-123");
+  await page.waitForURL(new RegExp(`/t/${s.teamId}$`));
+  await expect(page.getByText(/no actual hours yet/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "QA tasks in Sprint1" }).getByText("Sprint ended")).toBeVisible();
+  await shoot(page, "dashboard");
+
+  await page.getByRole("link", { name: "BILL-2146", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Back to Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "BILL-2146 Refund email shows the wrong currency" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "History" })).toBeVisible();
+  await shoot(page, "dashboard-ticket");
+  noErrors();
+});
+
+test("Dashboard screens without tasks and without sprints", async ({ page, browser, baseURL }) => {
+  const noErrors = watchConsole(page);
+  const empty = await seedDashboardTeam({ sprints: true, tasks: false });
+  await signInUi(page, empty.dinaEmail, "password-123");
+  await page.waitForURL(new RegExp(`/t/${empty.teamId}$`));
+  await expect(page.getByRole("heading", { name: "Nothing blocked or pending" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "QA tasks in Sprint1" }).getByText("No tasks yet")).toBeVisible();
+  await shoot(page, "dashboard-empty");
+  noErrors();
+
+  const none = await seedDashboardTeam({ sprints: false, tasks: false });
+  const context = await browser.newContext({ baseURL });
+  const fresh = await context.newPage();
+  const freshErrors = watchConsole(fresh);
+  await signInUi(fresh, none.dinaEmail, "password-123");
+  await fresh.waitForURL(new RegExp(`/t/${none.teamId}$`));
+  await expect(fresh.getByRole("heading", { name: "This team has no sprint yet" })).toBeVisible();
+  await shoot(fresh, "dashboard-no-sprint");
+  freshErrors();
+  await context.close();
 });

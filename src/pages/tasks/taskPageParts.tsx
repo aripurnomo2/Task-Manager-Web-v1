@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { friendlyError } from "../../lib/errors";
 import type { Track } from "../../lib/planning";
 import { plural } from "../../lib/task-format";
 import { supabase } from "../../lib/supabase";
 import { listOwners, listProjectDetails, listTasks, type Owner, type ProjectDetail, type Task } from "../../lib/work";
 import { useSprintChoice } from "../../team/SprintChoice";
+import { useTeam } from "../../team/TeamContext";
 import { Button } from "../../ui/Button";
+import { StateBlock } from "../../ui/StateView";
 import { useToast } from "../../ui/Toast";
 import { useDiscardGuard } from "../../ui/unsaved";
 import { useInlineEdits, type InlineEdits } from "./useInlineEdits";
@@ -120,4 +122,19 @@ export function useScrollWhenReady(targetRef: RefObject<number | null>, ready: b
     targetRef.current = null;
     window.scrollTo(0, y);
   }, [ready, targetRef]);
+}
+
+const SPRINT_WORD: Record<Track, string> = { qa: "sprint", automation: "automation sprint" };
+
+/** A type of work without any sprint yet: admins get a link to create one, others are told to ask an admin. */
+export function NoSprintState({ track }: { track: Track }) {
+  const { team } = useTeam();
+  const word = SPRINT_WORD[track];
+  return (
+    <StateBlock
+      title={`This team has no ${word} yet`}
+      body={team.isAdmin ? `Create the first ${word}, then everyone can add tasks to it.` : `Ask a team admin to create the first ${word}.`}
+      action={team.isAdmin ? <Link className="btn btn-primary" to={`/t/${team.id}/sprints`}>Create {word}</Link> : undefined}
+    />
+  );
 }

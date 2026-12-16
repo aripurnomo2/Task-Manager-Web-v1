@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Link } from "react-router";
 import type { Sprint, Track } from "../lib/planning";
 import { loadPrefs } from "../lib/prefs";
 import { weekdaysBetween } from "../lib/sprint-math";
@@ -16,19 +15,19 @@ import { SprintSelect } from "../ui/SprintSelect";
 import { StateBlock, StateView } from "../ui/StateView";
 import { useToast } from "../ui/Toast";
 import { useDocumentTitle } from "../ui/useDocumentTitle";
-import { BarActions, useListEdits, useReturnScroll, useScrollWhenReady, useTaskData } from "./tasks/taskPageParts";
+import { BarActions, NoSprintState, useListEdits, useReturnScroll, useScrollWhenReady, useTaskData } from "./tasks/taskPageParts";
 import { FilterBar, readFilters, saveFilters } from "./tasks/FilterBar";
 import { TaskForm, type TaskPreset } from "./tasks/TaskForm";
 import { TaskList } from "./tasks/TaskList";
 
-const COPY: Record<Track, { title: string; description: string; sprintLabel: string; noun: string; sprintWord: string }> = {
+const COPY: Record<Track, { title: string; description: string; sprintLabel: string; noun: string }> = {
   qa: {
     title: "QA tasks", description: "Testing, bug finding and support work. You can update your own rows here.",
-    sprintLabel: "Sprint", noun: "QA tasks", sprintWord: "sprint",
+    sprintLabel: "Sprint", noun: "QA tasks",
   },
   automation: {
     title: "Automation", description: "Automation scenarios and scripts, in their own sprints. You can update your own rows here.",
-    sprintLabel: "Automation sprint", noun: "automation tasks", sprintWord: "automation sprint",
+    sprintLabel: "Automation sprint", noun: "automation tasks",
   },
 };
 
@@ -67,13 +66,7 @@ export function TaskPage({ track }: { track: Track }) {
   } else if (!loaded) {
     body = <StateView state="loading" />;
   } else if (!sprint) {
-    body = (
-      <StateBlock
-        title={`This team has no ${copy.sprintWord} yet`}
-        body={team.isAdmin ? `Create the first ${copy.sprintWord}, then everyone can add tasks to it.` : `Ask a team admin to create the first ${copy.sprintWord}.`}
-        action={team.isAdmin ? <Link className="btn btn-primary" to={`/t/${team.id}/sprints`}>Create {copy.sprintWord}</Link> : undefined}
-      />
-    );
+    body = <NoSprintState track={track} />;
   } else {
     // Keyed by sprint: unsaved edits and the loaded list belong to one sprint and go when it changes.
     body = (

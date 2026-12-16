@@ -41,11 +41,12 @@ test("an admin and member sees every item, and the current one is marked", async
   await expectItems(page, ALL_ITEMS);
   await expect(page.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-  await expect(page.getByText("This page is not built yet.")).toBeVisible();
+  await expect(page.getByText("Progress of the whole team, for each type of work in its own sprint.")).toBeVisible();
 
   await page.getByRole("link", { name: "Capacity" }).click();
   await expect(page).toHaveURL(new RegExp(`/t/${teamId}/capacity$`));
   await expect(page.getByRole("heading", { level: 1, name: "Capacity" })).toBeVisible();
+  await expect(page.getByText("This page is not built yet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Capacity" })).toHaveAttribute("aria-current", "page");
   noErrors();
 });

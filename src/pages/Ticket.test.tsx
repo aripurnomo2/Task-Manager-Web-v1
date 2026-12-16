@@ -75,6 +75,7 @@ function mount(o: { entries?: Entry[]; isMember?: boolean } = {}) {
       { path: "/t/t1/qa", element: <Here /> },
       { path: "/t/t1/automation", element: <Here /> },
       { path: "/t/t1/my-work", element: <Here /> },
+      { path: "/t/t1", element: <Here /> },
     ],
   }], { initialEntries: entries, initialIndex: entries.length - 1 });
   render(<RouterProvider router={router} />);
@@ -250,6 +251,15 @@ describe("Ticket", () => {
     expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "My work" })).toHaveAttribute("href", "/t/t1/my-work");
     await userEvent.click(back);
     expect(await screen.findByText("Page /t/t1/my-work")).toBeInTheDocument();
+    expect(router.state.historyAction).toBe("POP");
+  });
+
+  it("Back returns to the Dashboard when opened from it", async () => {
+    const router = mount({ entries: ["/t/t1", { pathname: "/t/t1/ticket/BILL-2145", state: { from: "dashboard", scrollY: 120 } }] });
+    const back = await screen.findByRole("button", { name: "Back to Dashboard" });
+    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/t/t1");
+    await userEvent.click(back);
+    expect(await screen.findByText("Page /t/t1")).toBeInTheDocument();
     expect(router.state.historyAction).toBe("POP");
   });
 

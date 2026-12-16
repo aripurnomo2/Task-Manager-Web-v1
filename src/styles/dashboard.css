@@ -1,0 +1,49 @@
+/* Dashboard: one panel per type of work (the sprint timeline is the focal element), then Needs attention. */
+.panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.panel-head h2 { margin: 0; }
+.work-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; }
+.work-panel > p.muted { margin: 0; }
+.work-panel a { font-weight: 600; }
+.verdict-word { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; margin-top: 2px; }
+.verdict-word.is-good { color: var(--blue); }
+.verdict-word.is-behind { color: var(--blocked); }
+.verdict { font-size: 15px; color: var(--muted); margin-top: -6px; }
+
+/* Working days against tasks done, each with its numbers. */
+.bars { display: grid; gap: 12px; margin-top: 4px; }
+.bar-row { display: grid; grid-template-columns: 108px minmax(0, 1fr) 84px; gap: 12px; align-items: center; font-size: 14px; }
+.bar-row .label { color: var(--muted); font-weight: 600; }
+.bar-row .value { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.bar-row .track { position: relative; height: 12px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+.bar-row .track > span { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+.bar-row .fill-time { background: var(--muted); opacity: .55; }
+.bar-row .fill-work { background: var(--blue); }
+
+/* Status bar: one segment per status, in the task pages' order, with the counts in the legend. */
+.statusbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); margin: 10px 0 0; }
+.statusbar span { display: block; height: 100%; }
+.fill-done { background: var(--done); }
+.fill-progress { background: var(--progress); }
+.fill-blocked { background: var(--blocked); }
+.fill-todo, .fill-pending, .fill-none { background: var(--muted); opacity: .4; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 0; margin: 0; font-size: 14px; }
+.legend b { font-weight: 650; }
+
+.panel-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
+.panel-foot .hint { font-size: 14px; }
+.panel-foot a, .work-panel > p.muted a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+.section-note a { font-weight: 600; }
+
+/* A narrow panel (two side by side on a tablet, or a phone) puts each bar under its label and numbers. */
+@container (max-width: 440px) {
+  .bar-row { grid-template-columns: 1fr auto; row-gap: 6px; }
+  .bar-row .track { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 760px) {
+  .panels { grid-template-columns: 1fr; }
+}
+@media (max-width: 639px) {
+  .panel-head .sprint-field, .panel-head .sprint-field select { width: 100%; }
+}

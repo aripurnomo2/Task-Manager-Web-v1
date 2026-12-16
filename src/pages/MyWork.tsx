@@ -15,13 +15,13 @@ import { useToast } from "../ui/Toast";
 import { useDocumentTitle } from "../ui/useDocumentTitle";
 import { StatusBadge, TaskList } from "./tasks/TaskList";
 import { TaskForm, type TaskPreset } from "./tasks/TaskForm";
-import { BarActions, useListEdits, useReturnScroll, useScrollWhenReady, useTaskData } from "./tasks/taskPageParts";
+import { BarActions, NoSprintState, useListEdits, useReturnScroll, useScrollWhenReady, useTaskData } from "./tasks/taskPageParts";
 
 const TRACKS: Track[] = ["qa", "automation"];
 const SEGMENT: Record<Track, string> = { qa: "QA tasks", automation: "Automation" };
-const COPY: Record<Track, { noun: string; sprintLabel: string; sprintWord: string }> = {
-  qa: { noun: "QA tasks", sprintLabel: "Sprint", sprintWord: "sprint" },
-  automation: { noun: "automation tasks", sprintLabel: "Automation sprint", sprintWord: "automation sprint" },
+const COPY: Record<Track, { noun: string; sprintLabel: string }> = {
+  qa: { noun: "QA tasks", sprintLabel: "Sprint" },
+  automation: { noun: "automation tasks", sprintLabel: "Automation sprint" },
 };
 const DESCRIPTION = "Your own tasks. Change status or actual hours, then save once.";
 
@@ -167,13 +167,7 @@ function MineTasks({ track, setTrack, qa, auto }: {
   if (loadError) {
     content = <StateView state="error" message={loadError} onRetry={retry} />;
   } else if (!sprint) {
-    content = (
-      <StateBlock
-        title={`This team has no ${copy.sprintWord} yet`}
-        body={team.isAdmin ? `Create the first ${copy.sprintWord}, then everyone can add tasks to it.` : `Ask a team admin to create the first ${copy.sprintWord}.`}
-        action={team.isAdmin ? <Link className="btn btn-primary" to={`/t/${team.id}/sprints`}>Create {copy.sprintWord}</Link> : undefined}
-      />
-    );
+    content = <NoSprintState track={track} />;
   } else if (!data) {
     content = <StateView state="loading" />;
   } else if (empty) {

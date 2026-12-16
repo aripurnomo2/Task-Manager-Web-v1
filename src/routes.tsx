@@ -7,6 +7,7 @@ import { supabase } from "./lib/supabase";
 import { listMyTeams } from "./lib/teams";
 import { ChooseTeam } from "./pages/ChooseTeam";
 import { CreateAccount } from "./pages/CreateAccount";
+import { Dashboard } from "./pages/Dashboard";
 import { JoinLink } from "./pages/JoinLink";
 import { MyWork } from "./pages/MyWork";
 import { NotFound } from "./pages/NotFound";
@@ -55,7 +56,7 @@ export const router = createBrowserRouter([
         path: "/t/:teamId",
         element: <RequireAuth><TeamLayout /></RequireAuth>,
         children: [
-          { index: true, element: <Placeholder title="Dashboard" /> },
+          { index: true, element: <Dashboard /> },
           { path: "my-work", element: <MyWork /> },
           // Keyed so moving between the two lists starts fresh state (filters are per track).
           { path: "qa", element: <TaskPage key="qa" track="qa" /> },

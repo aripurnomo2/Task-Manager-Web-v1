@@ -11,14 +11,14 @@ import type { InlineEdits } from "./useInlineEdits";
 
 type Section = { heading?: ReactNode; blocks: Block[] };
 /** The list a ticket page was opened from: its Back and breadcrumb return there. */
-export type TicketFrom = "qa" | "automation" | "my-work";
+export type TicketFrom = "qa" | "automation" | "my-work" | "dashboard";
 type Props = {
   sections: Section[];
   showOwner: boolean; owners: Map<string, Owner>; canEdit: (t: Task) => boolean;
   edits: InlineEdits; listPref: ListPref; teamId: string; from: TicketFrom; onEdit: (t: Task) => void;
 };
 
-const STATUS_CLASS: Record<Status, string> = {
+export const STATUS_CLASS: Record<Status, string> = {
   Done: "done", "In Progress": "progress", Blocked: "blocked", "To Do": "todo", Pending: "pending",
 };
 

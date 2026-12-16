@@ -20,13 +20,13 @@ type TicketData = { id: string; code: string; title: string | null; url: string 
 type Loaded = { code: string; ticket: TicketData | null; owners: Owner[]; projects: ProjectDetail[] };
 type FormState = { key: number; task: Task | null; preset?: TaskPreset };
 
-const TITLES: Record<TicketFrom, string> = { qa: "QA tasks", automation: "Automation", "my-work": "My work" };
+const TITLES: Record<TicketFrom, string> = { qa: "QA tasks", automation: "Automation", "my-work": "My work", dashboard: "Dashboard" };
 const TYPE: Record<Track, string> = { qa: "QA task", automation: "Automation" };
 const TRACKS: Track[] = ["qa", "automation"];
 
 const fromState = (state: unknown): TicketFrom | null => {
   const from: unknown = state && typeof state === "object" ? (state as { from?: unknown }).from : undefined;
-  return from === "qa" || from === "automation" || from === "my-work" ? from : null;
+  return from === "qa" || from === "automation" || from === "my-work" || from === "dashboard" ? from : null;
 };
 const unique = (list: string[]) => [...new Set(list.filter(Boolean))];
 
@@ -108,7 +108,8 @@ export function Ticket() {
   useDocumentTitle(`${code} - ${team.name} - QA Task Manager`);
 
   const parent: TicketFrom = fromState(location.state) ?? (newest?.track === "automation" ? "automation" : "qa");
-  const parentPath = `/t/${teamId}/${parent}`;
+  // The Dashboard is the team's index page.
+  const parentPath = parent === "dashboard" ? `/t/${teamId}` : `/t/${teamId}/${parent}`;
   // Opened from a list in the app: go back to that very entry, so the list keeps its filters and scroll position.
   const back = () => {
     if (location.state) void navigate(-1);
