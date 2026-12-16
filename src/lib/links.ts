@@ -41,7 +41,8 @@ export function linkLabel(url: string): string {
 
 export type NotePart = { text: string } | { url: string; label: string };
 
-const URL_PATTERN = /https?:\/\/[^\s<>"')]+/g;
+// Stops before a closing bracket, and never ends on sentence punctuation: "see https://x.example.com/1." links without the dot.
+const URL_PATTERN = /https?:\/\/[^\s<>"')]*[^\s<>"').,;:!?]/g;
 
 export function noteParts(text: string): NotePart[] {
   const parts: NotePart[] = [];

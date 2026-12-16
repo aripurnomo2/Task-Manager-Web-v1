@@ -143,7 +143,8 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
   const known = useRef<{ code: string; found: TicketPrefill | null } | null>(null);
   const flight = useRef<{ code: string; promise: Promise<TicketPrefill | null> } | null>(null);
   const live = useRef(true);
-  const markClean = useUnsavedChanges(JSON.stringify(v) !== JSON.stringify(init));
+  const dirty = JSON.stringify(v) !== JSON.stringify(init);
+  const markClean = useUnsavedChanges(dirty);
 
   useEffect(() => {
     live.current = true;
@@ -370,13 +371,24 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
     onDone({ kind: "deleted", sprintId: task.sprintId, track: task.track });
   }
 
-  function copyAsProd() {
-    const est = hoursOf(IDS.est, v.est);
+  // Copies the saved task; edits typed into this form are not saved, so they are dropped only after asking.
+  async function copyAsProd() {
+    if (!task || lock.current) return;
+    if (dirty) {
+      const ok = await confirm({
+        title: "Discard unsaved changes?",
+        body: "Your changes to this task are not saved. The Prod task is copied from the saved task.",
+        confirmLabel: "Discard and copy",
+        destructive: true,
+      });
+      if (!ok || lock.current || !live.current) return;
+    }
     markClean();
     onClose();
     onCopyAsProd({
-      track: v.track, ticketCode: v.ticket.trim() || null, title: v.title.trim() || null, url: v.url.trim() || null, links: linkLines,
-      projectId: v.projectId, sprintId: v.sprintId, priority: v.priority, estHours: est.bad ? null : est.value, environment: "Prod", status: "To Do",
+      track: task.track, ticketCode: task.ticketCode, title: task.ticketTitle, url: task.ticketUrl, links: task.links,
+      projectId: task.projectId ?? undefined, sprintId: task.sprintId, priority: task.priority ?? "Medium", estHours: task.estHours,
+      environment: "Prod", status: "To Do",
     });
   }
 
@@ -385,7 +397,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
   const secondary = task ? (
     <>
       <Button variant="danger-outline" disabled={pending} onClick={() => void remove()}>Delete task</Button>
-      {canCopy && <Button disabled={pending} onClick={copyAsProd}>Copy as Prod task</Button>}
+      {canCopy && <Button disabled={pending} onClick={() => void copyAsProd()}>Copy as Prod task</Button>}
     </>
   ) : undefined;
 

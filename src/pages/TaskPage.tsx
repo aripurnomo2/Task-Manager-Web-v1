@@ -127,18 +127,25 @@ function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, se
   const filtered = hasFilters(filters);
   const list = useMemo(() => sortTasks(filterTasks(tasks, filters, ctx), filters.sort, ctx), [tasks, filters, ctx]);
 
+  // A member or project kept from another sprint stays listed, so the select names the filter that is still applied.
   const members = useMemo(() => {
     const owning = new Set(tasks.map((t) => t.ownerId));
-    return (data?.owners ?? [])
-      .filter((o) => (o.isMember && o.active) || owning.has(o.memberId))
+    const all = data?.owners ?? [];
+    const list = all
+      .filter((o) => (o.isMember && o.active) || owning.has(o.memberId) || o.memberId === filters.memberId)
       .map((o) => ({ value: o.memberId, label: o.name }));
-  }, [data, tasks]);
+    if (filters.memberId && !all.some((o) => o.memberId === filters.memberId)) list.push({ value: filters.memberId, label: "Unknown person" });
+    return list;
+  }, [data, tasks, filters.memberId]);
   const projectOptions = useMemo(() => {
     const used = new Set(tasks.map((t) => t.projectId));
-    return (data?.projects ?? [])
-      .filter((p) => (p.active && p.tracks.includes(track)) || used.has(p.id))
+    const all = data?.projects ?? [];
+    const list = all
+      .filter((p) => (p.active && p.tracks.includes(track)) || used.has(p.id) || p.id === filters.projectId)
       .map((p) => ({ value: p.id, label: p.name }));
-  }, [data, tasks, track]);
+    if (filters.projectId && !all.some((p) => p.id === filters.projectId)) list.push({ value: filters.projectId, label: "Unknown project" });
+    return list;
+  }, [data, tasks, track, filters.projectId]);
 
   const canAdd = team.isMember && !sprint.closed;
   const openNew = (preset?: TaskPreset) => setForm({ key: ++formSeq.current, task: null, preset: preset ?? { track, sprintId: sprint.id } });

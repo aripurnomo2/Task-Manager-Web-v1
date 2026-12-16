@@ -206,7 +206,8 @@ export function TaskList({ sections, showOwner, owners, canEdit, edits, listPref
           {!expanded && (
             <div className="tg-summary">
               {b.tasks.map((t) => {
-                const p = edits.pending.get(t.id);
+                // A row that is no longer editable (its sprint closed) shows what is saved, not an edit it cannot save.
+                const p = canEdit(t) ? edits.pending.get(t.id) : undefined;
                 return (
                   <div key={t.id} className="tg-mini">
                     {showOwner && <span className="c-owner">{ownerOf(t)?.name ?? ""}</span>}

@@ -224,6 +224,27 @@ describe("TaskPage filters", () => {
     expect(button.querySelector(".badge-count")).toHaveTextContent("2");
   });
 
+  it("keeps a chosen member and project that have no option in this sprint selected, by name", async () => {
+    // Budi has no Member access and no task here; Automation Test is not a QA task project.
+    sessionStorage.setItem("qa-filters:t1:qa", JSON.stringify({ memberId: "m3", projectId: "pa" }));
+    mount();
+    await screen.findByRole("heading", { name: "No tasks match these filters" });
+    const member = screen.getByLabelText("Member") as HTMLSelectElement;
+    expect(member).toHaveValue("m3");
+    expect(member.selectedOptions[0]).toHaveTextContent("Budi Admin");
+    const project = screen.getByLabelText("Project") as HTMLSelectElement;
+    expect(project).toHaveValue("pa");
+    expect(project.selectedOptions[0]).toHaveTextContent("Automation Test");
+  });
+
+  it("names a kept member and project that are not known at all", async () => {
+    sessionStorage.setItem("qa-filters:t1:qa", JSON.stringify({ memberId: "gone", projectId: "gone-project" }));
+    mount();
+    await screen.findByRole("heading", { name: "No tasks match these filters" });
+    expect((screen.getByLabelText("Member") as HTMLSelectElement).selectedOptions[0]).toHaveTextContent("Unknown person");
+    expect((screen.getByLabelText("Project") as HTMLSelectElement).selectedOptions[0]).toHaveTextContent("Unknown project");
+  });
+
   it("lists the five statuses and the seven sorts", async () => {
     mount();
     await results();

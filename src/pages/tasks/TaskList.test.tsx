@@ -22,7 +22,7 @@ import { useInlineEdits } from "./useInlineEdits";
 const onSaved = vi.fn();
 const onEdit = vi.fn();
 
-function Harness({ tasks, pref = "all", showOwner = true }: { tasks: Task[]; pref?: ListPref; showOwner?: boolean }) {
+function Harness({ tasks, pref = "all", showOwner = true, editable = true }: { tasks: Task[]; pref?: ListPref; showOwner?: boolean; editable?: boolean }) {
   const edits = useInlineEdits(tasks, { onSaved });
   return (
     <>
@@ -31,7 +31,7 @@ function Harness({ tasks, pref = "all", showOwner = true }: { tasks: Task[]; pre
       <p>{edits.error}</p>
       <TaskList
         sections={[{ heading: <h2>Week 1</h2>, blocks: groupByTicket(tasks) }]} showOwner={showOwner} owners={OWNERS}
-        canEdit={(t) => t.ownerId === "m1"} edits={edits} listPref={pref} teamId="t1" from="qa" onEdit={onEdit}
+        canEdit={(t) => editable && t.ownerId === "m1"} edits={edits} listPref={pref} teamId="t1" from="qa" onEdit={onEdit}
       />
     </>
   );
@@ -271,5 +271,16 @@ describe("TaskList blocks", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: /Status of BILL-2145 Dev/ }), "Blocked");
     await user.click(screen.getByRole("button", { name: "Tasks for BILL-2145" }));
     expect(document.querySelector(".tg-mini")).toHaveTextContent("Blocked");
+  });
+
+  it("the collapsed line shows the saved status once the row is no longer editable", async () => {
+    const user = userEvent.setup();
+    const view = render(<MemoryRouter><ToastProvider><Harness tasks={[A]} /></ToastProvider></MemoryRouter>);
+    await user.selectOptions(screen.getByRole("combobox", { name: /Status of BILL-2145 Dev/ }), "Blocked");
+    // The sprint closed: the row is read only and its edit is not offered any more.
+    view.rerender(<MemoryRouter><ToastProvider><Harness tasks={[A]} editable={false} /></ToastProvider></MemoryRouter>);
+    await user.click(screen.getByRole("button", { name: "Tasks for BILL-2145" }));
+    expect(document.querySelector(".tg-mini")).toHaveTextContent("To Do");
+    expect(document.querySelector(".tg-mini")).not.toHaveTextContent("Blocked");
   });
 });

@@ -486,6 +486,29 @@ describe("TaskForm edit", () => {
     });
   });
 
+  it("asks before Copy as Prod task drops unsaved edits, and copies the saved task", async () => {
+    mount({ task: task() });
+    await userEvent.clear(f("Title"));
+    await type("Title", "Typed title");
+    await userEvent.selectOptions(f("Priority"), "Low");
+    await userEvent.click(screen.getByRole("button", { name: "Copy as Prod task" }));
+    let ask = await screen.findByRole("dialog", { name: "Discard unsaved changes?" });
+    expect(within(ask).getByText("Your changes to this task are not saved. The Prod task is copied from the saved task.")).toBeInTheDocument();
+    await userEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(onCopyAsProd).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(f("Title").value).toBe("Typed title");
+    await userEvent.click(screen.getByRole("button", { name: "Copy as Prod task" }));
+    ask = await screen.findByRole("dialog", { name: "Discard unsaved changes?" });
+    await userEvent.click(within(ask).getByRole("button", { name: "Discard and copy" }));
+    await waitFor(() => expect(onCopyAsProd).toHaveBeenCalledTimes(1));
+    expect(onClose).toHaveBeenCalled();
+    expect(onCopyAsProd).toHaveBeenCalledWith({
+      track: "qa", ticketCode: "BILL-2145", title: "Fix totals", url: "https://example.com/t", links: [],
+      projectId: "p-bill", sprintId: "q2", priority: "High", estHours: 4, environment: "Prod", status: "To Do",
+    });
+  });
+
   it("offers Copy as Prod task only for a Dev task that is not an off day", () => {
     mount({ task: task({ environment: "Prod" }) });
     expect(screen.queryByRole("button", { name: "Copy as Prod task" })).not.toBeInTheDocument();

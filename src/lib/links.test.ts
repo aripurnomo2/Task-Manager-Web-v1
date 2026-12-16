@@ -35,6 +35,23 @@ describe("noteParts", () => {
     ]);
   });
 
+  it("keeps trailing punctuation out of the link", () => {
+    expect(noteParts("Merged in https://github.com/a/pull/12. Retest https://example.com/x?y=1, then https://example.com/z;")).toEqual([
+      { text: "Merged in " },
+      { url: "https://github.com/a/pull/12", label: "GitHub" },
+      { text: ". Retest " },
+      { url: "https://example.com/x?y=1", label: "example.com" },
+      { text: ", then " },
+      { url: "https://example.com/z", label: "example.com" },
+      { text: ";" },
+    ]);
+    expect(noteParts("Done? https://example.com/a/b!?")).toEqual([
+      { text: "Done? " },
+      { url: "https://example.com/a/b", label: "example.com" },
+      { text: "!?" },
+    ]);
+  });
+
   it("returns the whole text when there is no URL", () => {
     expect(noteParts("plain note")).toEqual([{ text: "plain note" }]);
   });

@@ -156,7 +156,8 @@
     return '<a class="link-chip" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(linkLabel(url)) +
       '<span class="vh"> (opens in a new tab)</span></a>';
   }
-  var URL_RE = /https?:\/\/[^\s<>"')]+/g;
+  // Stops before a closing bracket, and never ends on sentence punctuation, as in the app.
+  var URL_RE = /https?:\/\/[^\s<>"')]*[^\s<>"').,;:!?]/g;
   function notesHtml(text) {
     if (!text) return "";
     var out = "", last = 0, m;
@@ -761,8 +762,9 @@
     var all = inSprint(track);
     if (!all.length) return head + workBar(sprintPicker(track)) + closedBanner(track) + stateBlock("", "No " + TRACK_NOUN[track] + " in " + s.name + " yet", "Tasks from the whole team will be listed here.", addButton(track));
     var f = ui.filters, t = team();
-    var projects = uniq(t.projects[track].concat(all.map(function (e) { return e.project; }).filter(Boolean)));
-    var memberOpts = people().map(function (m) { return { value: m, label: userName(m) }; });
+    // A member or project kept from another sprint stays listed, so the select names the filter still applied.
+    var projects = uniq(t.projects[track].concat(all.map(function (e) { return e.project; }), [f.project]).filter(Boolean));
+    var memberOpts = uniq(people().concat(f.owner ? [f.owner] : [])).map(function (m) { return { value: m, label: userName(m) }; });
     var mc = moreFilterCount();
     var toolbar = '<form class="toolbar" role="search" onsubmit="return false">' +
       '<label class="field search"><span>Search</span><input type="search" data-filter="q" value="' + esc(f.q) + '" placeholder="Ticket, title, person, status, project, env, priority"></label>' +
@@ -1490,6 +1492,8 @@
     $("form-more").open = false;
     clearErrors(entryForm, "form-error");
     applyOffDay();
+    // What the form held when it opened, so Copy as Prod task can tell whether edits would be dropped.
+    ui.entryOpened = JSON.stringify(readEntryForm());
     entryDialog.showModal();
     (entry ? entryForm.status : entryForm.ticket).focus();
   }
@@ -1828,9 +1832,14 @@
         break;
       }
       case "duplicate-prod": {
+        // Copies the saved task; unsaved edits in the form are dropped only after asking.
         var src = entryById(ui.editingId);
-        entryDialog.close();
-        openEntryDialog(null, { track: src.track, ticket: src.ticket, title: src.title, url: src.url, links: src.links, project: src.project, sprint: src.sprint, env: "Prod", priority: src.priority, status: "To Do", est: src.est });
+        var copyProd = function () {
+          entryDialog.close();
+          openEntryDialog(null, { track: src.track, ticket: src.ticket, title: src.title, url: src.url, links: src.links, project: src.project, sprint: src.sprint, env: "Prod", priority: src.priority, status: "To Do", est: src.est });
+        };
+        if (JSON.stringify(readEntryForm()) === ui.entryOpened) copyProd();
+        else ask({ title: "Discard unsaved changes?", body: "Your changes to this task are not saved. The Prod task is copied from the saved task.", confirm: "Discard and copy", danger: true }).then(function (ok) { if (ok) copyProd(); });
         break;
       }
       case "toggle-filters": {
