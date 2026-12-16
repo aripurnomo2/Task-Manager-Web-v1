@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { monthKey, monthName, seedCapacityTeam } from "./capacity-seed";
 import { seedDashboardTeam } from "./dashboard-seed";
 import { createAccount, serviceClient, shoot, signInUi, uniqueEmail, watchConsole } from "./support";
 
@@ -543,4 +544,41 @@ test("Dashboard screens without tasks and without sprints", async ({ page, brows
   await shoot(fresh, "dashboard-no-sprint");
   freshErrors();
   await context.close();
+});
+
+test("Capacity screens", async ({ page }) => {
+  test.setTimeout(120_000);
+  const noErrors = watchConsole(page);
+  const s = await seedCapacityTeam({ rows: "both" });
+  await signInUi(page, s.dinaEmail, "password-123");
+  await page.waitForURL(new RegExp(`/t/${s.teamId}$`));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Capacity" }).click();
+  await expect(page.getByText("No capacity yet: Fajar Test. Their tasks are not in the Team row.")).toBeVisible();
+  await shoot(page, "capacity");
+
+  await page.getByRole("button", { name: "Edit my capacity" }).click();
+  await page.getByRole("spinbutton", { name: "Leave days" }).fill("30");
+  await page.getByRole("button", { name: "Save capacity" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Leave days cannot be more than working days.");
+  await shoot(page, "capacity-editing");
+
+  await page.getByRole("button", { name: "Discard" }).click();
+  await page.getByRole("dialog", { name: "Discard unsaved changes?" }).getByRole("button", { name: "Discard changes" }).click();
+  await page.getByRole("combobox", { name: "Month" }).selectOption(monthKey(-1));
+  await expect(page.getByText(`Every sprint in ${monthName(-1)} is closed, so capacity is read only.`)).toBeVisible();
+  await expect(page.getByRole("row", { name: /^Dina Test/ })).toBeVisible();
+  await shoot(page, "capacity-closed");
+  noErrors();
+});
+
+test("Capacity screen for a month without capacity", async ({ page }) => {
+  const noErrors = watchConsole(page);
+  const s = await seedCapacityTeam({ rows: "none" });
+  await signInUi(page, s.ekaEmail, "password-123");
+  await page.waitForURL(new RegExp(`/t/${s.teamId}$`));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Capacity" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: `Capacity for ${monthName(0)} was not recorded` })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add my capacity" })).toBeVisible();
+  await shoot(page, "capacity-empty");
+  noErrors();
 });

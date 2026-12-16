@@ -2,20 +2,20 @@ import { createClient } from "@supabase/supabase-js";
 import { createAccount, serviceClient, uniqueEmail } from "./support";
 
 // Dates in the machine's local time, the same clock the browser uses for "today".
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const day = (base: Date, add: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + add);
-const monthStart = (offset: number) => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + offset, 1); };
-const monthEnd = (offset: number) => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + offset + 1, 0); };
+export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const day = (base: Date, add: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + add);
+export const monthStart = (offset: number) => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + offset, 1); };
+export const monthEnd = (offset: number) => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + offset + 1, 0); };
 /** Monday to Friday of the second week of a month, so the whole sprint counts toward that month. */
-function secondWeek(offset: number): [string, string] {
+export function secondWeek(offset: number): [string, string] {
   const first = monthStart(offset);
   const monday = day(first, 7 + ((8 - first.getDay()) % 7));
   return [iso(monday), iso(day(monday, 4))];
 }
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const lastMonthLabel = () => { const d = monthStart(-1); return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
 
-async function one<T>(q: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
+export async function one<T>(q: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
   const { data, error } = await q;
   if (error) throw error;
   return data as T;

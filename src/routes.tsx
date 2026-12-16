@@ -5,6 +5,7 @@ import { nextRouteAfterAuth } from "./auth/next-route";
 import { friendlyError } from "./lib/errors";
 import { supabase } from "./lib/supabase";
 import { listMyTeams } from "./lib/teams";
+import { Capacity } from "./pages/Capacity";
 import { ChooseTeam } from "./pages/ChooseTeam";
 import { CreateAccount } from "./pages/CreateAccount";
 import { Dashboard } from "./pages/Dashboard";
@@ -63,7 +64,7 @@ export const router = createBrowserRouter([
           { path: "automation", element: <TaskPage key="automation" track="automation" /> },
           // Links encode the code; the page reads it decoded and matches it in any letter case.
           { path: "ticket/:code", element: <Ticket /> },
-          { path: "capacity", element: <Placeholder title="Capacity" /> },
+          { path: "capacity", element: <Capacity /> },
           { path: "export", element: <Placeholder title="Export" /> },
           { path: "sprints", element: <Sprints /> },
           { path: "team", element: <Team /> },

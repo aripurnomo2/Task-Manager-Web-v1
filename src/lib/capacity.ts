@@ -90,7 +90,8 @@ type Bad = { workingDays: boolean; hoursPerDay: boolean; leaveDays: boolean };
 const FILL = "Fill in working days, hours per day and leave days with numbers of 0 or more.";
 const LEAVE = "Leave days cannot be more than working days.";
 
-function readNumber(text: string): number | null {
+/** A typed number of 0 or more, or null for an empty, negative or unreadable field. */
+export function readNumber(text: string): number | null {
   if (text.trim() === "") return null;
   const n = Number(text);
   return Number.isFinite(n) && n >= 0 ? n : null;

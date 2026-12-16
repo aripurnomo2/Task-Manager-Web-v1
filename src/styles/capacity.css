@@ -1,0 +1,23 @@
+/* Capacity: one row per person for the chosen month; the person's own row turns into inputs while editing. */
+/* Utilization: the percentage itself carries the state through its colour; the word is for screen readers only. */
+.util { font-weight: 700; font-variant-numeric: tabular-nums; }
+.util-done { color: var(--done); }
+.util-progress { color: var(--progress); }
+.util-blocked { color: var(--blocked); }
+
+.cap-table th.num, .cap-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Headers may wrap to two lines so eleven columns fit beside the sidebar; numbers never break. */
+.cap-table th, .cap-table th.num { vertical-align: bottom; white-space: normal; }
+.cap-table td.num { white-space: nowrap; }
+.cap-table tr.is-own { background: color-mix(in srgb, var(--blue-soft) 40%, transparent); }
+.cap-table tr.is-changed { background: var(--changed); }
+.cap-table tr.total td { font-weight: 700; }
+/* Names and the Team count stay on one line; with the inputs open the table scrolls sideways rather than squeezing them. */
+.cap-table td:first-child, .cap-table .team-count { white-space: nowrap; }
+.cap-table .team-count { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.cap-input { width: 5.5em; min-height: 44px; padding: 6px 8px; text-align: right; }
+.cap-note { margin: 12px 0 0; }
+.cap-note + .cap-note { margin-top: 6px; }
+@media (max-width: 820px) {
+  .cap-table tr.total td::before { font-weight: 400; }
+}
