@@ -32,3 +32,89 @@ dialog.form-dialog.form-dialog-wide { width: min(760px, calc(100vw - 24px)); }
 @media (prefers-reduced-motion: reduce) {
   .form-more > summary::before { transition: none; }
 }
+
+/* Task list: one block per ticket, one row per person and environment */
+.status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: .875rem; font-weight: 550; }
+.status::before { content: ""; width: 9px; height: 9px; flex: none; border: 2px solid currentColor; border-radius: 2px; }
+.status-done { color: var(--done); }
+.status-done::before { background: currentColor; }
+.status-progress { color: var(--progress); }
+.status-progress::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.status-blocked { color: var(--blocked); }
+.status-blocked::before { transform: rotate(45deg); background: currentColor; }
+.status-todo, .status-pending, .status-none { color: var(--todo); }
+.status-pending::before { border-style: dashed; }
+.status-none::before { border-color: transparent; }
+/* Environment lane: Created, Dev, Prod as three segments filled up to the row's environment */
+.env { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: .875rem; }
+.env-track { display: inline-grid; grid-template-columns: repeat(3, 10px); gap: 2px; }
+.env-track i { height: 6px; border-radius: 2px; background: var(--line); }
+.env-track i.on { background: var(--blue); }
+.code { font-weight: 700; letter-spacing: .01em; text-decoration: none; white-space: nowrap; }
+a.code:hover { text-decoration: underline; }
+/* Small links keep their look but get a 44px tall tap area. */
+a.code, .link-chip, a.ticket-name { position: relative; }
+a.code::after, a.ticket-name::after { content: ""; position: absolute; inset: -11px -4px; }
+.link-chip::after { content: ""; position: absolute; inset: -10px -1px; }
+.ticket-name { font-weight: 700; }
+.notes { color: var(--muted); font-size: .8125rem; overflow-wrap: anywhere; }
+.links { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.link-chip {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 8px; border-radius: var(--radius-s);
+  font-size: .8125rem; font-weight: 650; text-decoration: none; white-space: nowrap; vertical-align: middle;
+  color: var(--blue); background: var(--blue-soft); border: 1px solid transparent;
+}
+.link-chip:hover { border-color: var(--blue); }
+.tag-line { color: var(--muted); border: 1px solid var(--line); }
+
+.task-list { --cols: 150px 112px 156px 80px 136px 118px minmax(64px, 1fr); }
+.task-list.no-owner { --cols: 112px 156px 80px 136px 118px minmax(64px, 1fr); }
+.list-head, .row, .tg-mini { display: grid; grid-template-columns: var(--cols); gap: 0 14px; align-items: center; }
+.list-head { position: sticky; top: var(--stick-top, 0px); z-index: 5; padding: 8px 16px; margin-bottom: 8px; font-size: .8125rem; font-weight: 650; color: var(--muted); background: var(--paper); border-bottom: 1px solid var(--line); }
+.list-head .c-hours { text-align: right; }
+.group-tools { display: flex; justify-content: flex-end; gap: 4px; }
+.tgroup { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-top: 10px; }
+.tg-head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; padding: 12px 16px 10px; cursor: pointer; }
+.tg-title { display: flex; gap: 10px; align-items: center; min-width: 0; flex: 1 1 360px; }
+.tg-title .title { overflow-wrap: anywhere; }
+.tg-toggle {
+  position: relative; flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; min-height: 0; margin-right: 8px;
+  border: 1px solid var(--line); border-radius: var(--radius-s); background: transparent; color: var(--muted);
+}
+.tg-toggle::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translate(-1px, 0) rotate(-45deg); transition: transform .15s; }
+.tg-toggle[aria-expanded="true"]::before { transform: translate(0, -2px) rotate(45deg); }
+.tg-toggle::after { content: ""; position: absolute; inset: -10px; }
+.tg-toggle:hover { color: var(--ink); border-color: currentColor; }
+/* Closed block: one short line per task, in the same grid as the column header. */
+.tg-summary { flex: 0 0 calc(100% + 32px); margin: 6px -16px -10px; border-top: 1px solid var(--line); padding: 4px 0; }
+.tg-mini { min-height: 30px; padding: 0 16px; font-size: .875rem; }
+.tg-side { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: .8125rem; color: var(--muted); }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li { border-top: 1px solid var(--line); padding: 6px 16px; }
+.rows > li.is-changed { background: var(--changed); }
+.row { min-height: 44px; }
+.row .c-hours { text-align: right; white-space: nowrap; }
+.row .c-act { display: flex; gap: 6px; align-items: center; justify-self: end; }
+.row select { width: 100%; min-height: 44px; padding: 6px 8px; }
+.row .actual-input { width: 4.5em; min-height: 44px; padding: 6px; text-align: right; }
+.cell-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.row-notes { margin: 0; padding: 0 0 6px; }
+@media (max-width: 1099px) {
+  .list-head { display: none; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 4px 0; }
+  .row > .c-owner { flex: 1 1 100%; font-weight: 600; }
+  .cell-label { position: static; width: auto; height: auto; clip: auto; overflow: visible; white-space: nowrap; font-size: .8125rem; color: var(--muted); }
+  .row .c-status, .row .c-hours { display: inline-flex; align-items: center; gap: 6px; }
+  .row select { width: auto; }
+  .row .c-act { margin-left: auto; }
+}
+@media (max-width: 760px) {
+  .tg-title { flex-wrap: wrap; row-gap: 4px; }
+  .tg-title .title { flex-basis: 100%; }
+  .tg-summary { flex-basis: calc(100% + 24px); margin: 6px -12px -10px; }
+  .tg-mini { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 2px 12px; }
+  .tg-head, .rows > li { padding-left: 12px; padding-right: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tg-toggle::before { transition: none; }
+}
