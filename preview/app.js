@@ -662,15 +662,25 @@
   function renderDashboard() {
     var s = current(MAIN);
     var head = '<div class="page-head"><div><h1>Dashboard</h1><p>Progress of the whole team, for each type of work in its own sprint.</p></div></div>';
-    if (!s) return head + noSprintBlock();
+    if (!team().sprints.length) return head + noSprintBlock();
     var panels = '<div class="panels">' + workPanel("qa") + workPanel("automation") + "</div>";
     // Blocked work should not vanish when a weekly sprint ends: cover both selected sprints and every automation sprint in the QA task sprint's month.
-    var month = monthOf(s), seen = {};
-    var shown = work(inSprint("qa").concat(inSprint("automation"), inMonth(month).filter(function (e) { return e.track === "automation"; }))).filter(function (e) { if (seen[e.id]) return false; seen[e.id] = 1; return true; });
+    // Without a QA task sprint, only the selected automation sprint is covered.
+    var month = s ? monthOf(s) : null, seen = {};
+    var monthAuto = month ? inMonth(month).filter(function (e) { return e.track === "automation"; }) : [];
+    var shown = work((s ? inSprint("qa") : []).concat(inSprint("automation"), monthAuto)).filter(function (e) { if (seen[e.id]) return false; seen[e.id] = 1; return true; });
     var attention = shown.filter(function (e) { return e.status === "Blocked" || e.status === "Pending"; }).sort(function (a, b) { return b.id - a.id; });
-    var noActual = shown.filter(function (e) { return e.status === "Done" && e.actual == null; }).length;
-    var attentionHtml = '<section class="section"><h2>Needs attention</h2><p class="section-note">Blocked and pending tasks in the sprints selected above and in every automation sprint of ' + esc(monthLabel(month)) + "." +
-      (noActual ? " " + plural(noActual, "done task has", "done tasks have") + ' no actual hours yet. <a href="#/qa" data-action="filter-missing">Show them</a>' : "") + "</p>" +
+    // Done without actual hours is counted in each type's selected sprint, so the number on a link is the number of rows it opens.
+    var missing = ["qa", "automation"].map(function (track) {
+      return { track: track, count: current(track) ? work(inSprint(track)).filter(function (e) { return e.status === "Done" && e.actual == null; }).length : 0 };
+    }).filter(function (m) { return m.count; });
+    var missingTotal = missing.reduce(function (n, m) { return n + m.count; }, 0);
+    var scope = s ? "Blocked and pending tasks in the sprints selected above and in every automation sprint of " + esc(monthLabel(month)) + "."
+      : "Blocked and pending tasks in the automation sprint selected above.";
+    var attentionHtml = '<section class="section"><h2>Needs attention</h2><p class="section-note">' + scope +
+      (missingTotal ? " " + plural(missingTotal, "done task has", "done tasks have") + " no actual hours yet: " + missing.map(function (m) {
+        return '<a href="#/' + m.track + '" data-action="filter-missing" data-track="' + m.track + '">' + m.count + " in " + esc(TRACK_LABEL[m.track]) + "</a>";
+      }).join(", ") + "." : "") + "</p>" +
       (attention.length ? taskList(attention, { owner: true, inline: false, ctx: "dash" }) : stateBlock("", "Nothing blocked or pending", "No task in these sprints is Blocked or Pending.")) + "</section>";
     return head + panels + attentionHtml;
   }
@@ -896,15 +906,17 @@
     var tot = capTotals(rows, list), inRows = rows.map(function (c) { return c.member; });
     var teamList = list.filter(function (e) { return inRows.indexOf(e.owner) >= 0; });
     var missing = uniq(list.map(function (e) { return e.owner; })).filter(function (m) { return inRows.indexOf(m) < 0; });
+    // The Team row says how many people it covers when someone with tasks has no row yet.
+    var people = inRows.length + missing.length, teamCount = inRows.length < people ? '<span class="team-count">' + inRows.length + " of " + people + " people</span>" : "";
     return head + bar +
       '<div class="table-wrap"><table class="stack-table"><thead><tr><th scope="col">Member</th><th scope="col" class="num">Working days</th><th scope="col" class="num">Hours per day</th><th scope="col" class="num">Leave days</th><th scope="col" class="num">QA tasks done</th><th scope="col" class="num">Automation done</th><th scope="col" class="num">Available (h)</th><th scope="col" class="num">Est / actual (h)</th><th scope="col" class="num">Remaining (h)</th><th scope="col">Utilization</th></tr></thead><tbody>' + body +
-      '<tr class="total" data-team-row><td data-label="Member">Team</td><td data-label=""></td><td data-label=""></td><td data-label=""></td><td data-label="QA tasks done" class="num">' + doneOf(teamList, "qa") + '</td><td data-label="Automation done" class="num">' + doneOf(teamList, "automation") + "</td>" + '<td data-label="Available (h)" class="num" data-out="avail">' + hours(tot.avail) + '</td><td data-label="Est / actual (h)" class="num">' + hours(tot.est) + " / " + hours(tot.act) + '</td><td data-label="Remaining (h)" class="num" data-out="remain">' + hours(tot.avail - tot.act) + '</td><td data-label="Utilization" data-out="util">' + utilHtml(tot.avail ? tot.act / tot.avail : 0) + "</td></tr></tbody></table></div>" +
+      '<tr class="total" data-team-row><td data-label="Member">Team' + teamCount + '</td><td data-label=""></td><td data-label=""></td><td data-label=""></td><td data-label="QA tasks done" class="num">' + doneOf(teamList, "qa") + '</td><td data-label="Automation done" class="num">' + doneOf(teamList, "automation") + "</td>" + '<td data-label="Available (h)" class="num" data-out="avail">' + hours(tot.avail) + '</td><td data-label="Est / actual (h)" class="num">' + hours(tot.est) + " / " + hours(tot.act) + '</td><td data-label="Remaining (h)" class="num" data-out="remain">' + hours(tot.avail - tot.act) + '</td><td data-label="Utilization" data-out="util">' + utilHtml(tot.avail ? tot.act / tot.avail : 0) + "</td></tr></tbody></table></div>" +
       (missing.length ? '<p class="section-note" style="margin-top:10px"><b>No capacity yet:</b> ' + esc(missing.map(userName).join(", ")) + ". Their tasks are not in the Team row.</p>" : "") +
-      '<p class="section-note" style="margin-top:10px">Done is done tasks out of all tasks in the month. Utilization is actual hours divided by available hours for the whole month: <b class="util util-done">green</b> from 70% to 100%, <b class="util util-progress">amber</b> below 70%, and <b class="util util-blocked">red</b> above 100%.</p>';
+      '<p class="section-note" style="margin-top:10px">Done is done tasks out of all tasks in the month. Utilization is actual hours divided by available hours for the whole month: <b class="util util-done">green</b> from 70% to 100%, <b class="util util-progress">yellow</b> below 70%, <b class="util util-blocked">red</b> above 100%.</p>';
   }
   function doneOf(list, track) {
     var a = list.filter(function (e) { return e.track === track; });
-    return a.length ? a.filter(function (e) { return e.status === "Done"; }).length + " / " + a.length : "–";
+    return a.filter(function (e) { return e.status === "Done"; }).length + " / " + a.length;
   }
   function refreshCapacityTotals() {
     var m = currentMonth(), d = ui.capDraft, uid = db.session.userId;
@@ -1850,7 +1862,7 @@
         break;
       }
       case "clear-filters": ui.filters = clone(EMPTY_FILTERS); render(); break;
-      case "filter-missing": ev.preventDefault(); ui.skipGuard = true; location.hash = "#/qa"; ui.filters = clone(EMPTY_FILTERS); ui.filters.missing = true; ui.filtersOpen = true; ui.keepFilters = true; break;
+      case "filter-missing": ev.preventDefault(); ui.skipGuard = true; location.hash = "#/" + (el.dataset.track || "qa"); ui.filters = clone(EMPTY_FILTERS); ui.filters.missing = true; ui.filtersOpen = true; ui.keepFilters = true; break;
       case "toggle-group": { var g = el.closest(".tgroup"); setGroup(g, g.classList.contains("is-collapsed")); break; }
       case "expand-all": case "collapse-all":
         view.querySelectorAll(".tgroup").forEach(function (g) { setGroup(g, a === "expand-all"); });

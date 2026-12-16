@@ -340,7 +340,9 @@ html { scrollbar-gutter: stable; }
 .fill-progress { background: var(--progress); }
 .fill-blocked { background: var(--blocked); }
 .fill-todo, .fill-pending, .fill-none { background: var(--muted); opacity: .4; }
-/* Utilization: the percentage itself is colored by state (green 70-100%, amber below, red above). */
+/* Capacity Team row: how many people it covers, under the word Team. */
+.team-count { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
+/* Utilization: the percentage itself is colored by state (green 70-100%, yellow below, red above). */
 .util { font-weight: 700; font-variant-numeric: tabular-nums; }
 .util-done { color: var(--done); }
 .util-progress { color: var(--progress); }
