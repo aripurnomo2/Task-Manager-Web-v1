@@ -443,9 +443,11 @@ tbody tr.is-own { background: color-mix(in srgb, var(--blue-soft) 40%, transpare
 tr.is-changed td { background: var(--changed); }
 tr.total td { font-weight: 700; }
 .cap-input { width: 5.5em; text-align: right; }
-/* Capacity headers may wrap so the columns fit beside the sidebar; names and the Team count stay on one line. */
+/* Capacity headers may wrap so the columns fit beside the sidebar; the Team count stays on one line, and names do too
+   in the wide table (in the stacked cards a long name wraps instead of overflowing). */
 .cap-table th, .cap-table th.num { vertical-align: bottom; white-space: normal; }
-.cap-table td:first-child, .cap-table .team-count { white-space: nowrap; }
+.cap-table .team-count { white-space: nowrap; }
+@media (min-width: 821px) { .cap-table td:first-child { white-space: nowrap; } }
 
 /* ---------- ticket page ---------- */
 

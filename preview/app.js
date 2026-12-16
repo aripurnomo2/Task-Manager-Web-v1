@@ -342,9 +342,11 @@
   }
   function canEdit(e) { return e.owner === db.session.userId && !isClosed(e.sprint, e.track) && isWorker(); }
   function available(c) { return Math.max(0, ((Number(c.workingDays) || 0) - (Number(c.leaveDays) || 0)) * (Number(c.hoursPerDay) || 0)); }
+  // The tone follows the rounded percent pct() prints, so "100%" is never red and "70%" never yellow.
   function utilStatus(u) {
-    if (u > 1) return { label: "Overloaded", cls: "blocked" };
-    if (u >= 0.7) return { label: "Optimal", cls: "done" };
+    var shown = Math.round(u * 100);
+    if (shown > 100) return { label: "Overloaded", cls: "blocked" };
+    if (shown >= 70) return { label: "Optimal", cls: "done" };
     return { label: "Underutilized", cls: "progress" };
   }
   // The percentage itself carries the state through its color; the word stays for screen readers only.
@@ -451,7 +453,7 @@
     } else {
       hoursCell = '<span class="cell-label">Est / actual (h)</span>' + hoursOrDash(e.est) + " / " + hoursOrDash(e.actual);
     }
-    var act = actHtml(e);
+    var act = actHtml(e, opts.readOnly);
     return '<li data-id="' + e.id + '" class="' + (isChanged(e) ? "is-changed" : "") + '"><div class="row">' +
       (opts.owner ? '<span class="c-owner">' + esc(userName(e.owner)) + youTag(e.owner) + "</span>" : "") +
       '<span class="c-env">' + (isOffDay(e) ? '<span class="muted">Day off</span>' : envCell(e.env)) + "</span>" +
@@ -463,9 +465,9 @@
       (e.notes ? '<p class="notes row-notes">' + notesHtml(e.notes) + "</p>" : "") + "</li>";
   }
   // A changed row is saved or undone right where it was changed; otherwise the row offers Edit.
-  function actHtml(e) {
+  function actHtml(e, readOnly) {
     var label = esc(entryLabel(e));
-    if (!canEdit(e)) return e.owner === db.session.userId ? "" : '<span class="vh">Read only, owned by ' + esc(userName(e.owner)) + "</span>";
+    if (readOnly || !canEdit(e)) return e.owner === db.session.userId ? "" : '<span class="vh">Read only, owned by ' + esc(userName(e.owner)) + "</span>";
     if (isChanged(e)) return '<button type="button" class="btn btn-small btn-blue" data-action="save-row" data-id="' + e.id + '">Save<span class="vh"> ' + label + "</span></button>" +
       '<button type="button" class="btn btn-small btn-quiet" data-action="undo-row" data-id="' + e.id + '">Undo<span class="vh"> changes to ' + label + "</span></button>";
     return '<button type="button" class="btn btn-small" data-action="edit-entry" data-id="' + e.id + '" aria-label="Edit ' + label + '">Edit</button>';
@@ -636,11 +638,13 @@
     var elapsed = s.closed ? total : today < s.start ? 0 : weekdaysBetween(s.start, today > s.end ? s.end : today);
     var done = list.filter(function (e) { return e.status === "Done"; }).length;
     var v = { total: total, elapsed: elapsed, done: done, count: list.length, timeP: elapsed / total, workP: list.length ? done / list.length : 0, cls: "" };
-    if (!list.length) { v.word = "No tasks yet"; v.sentence = today < s.start ? "The sprint starts " + fmtDate(s.start) + "." : "Add the first task to start tracking."; }
+    // Nobody can add a task to a closed sprint, so it only says the sprint is closed (below).
+    if (!list.length) { v.word = "No tasks yet"; v.sentence = today < s.start ? "The sprint starts " + fmtDate(s.start) + "." : s.closed ? "" : "Add the first task to start tracking."; }
     else if (today < s.start) { v.word = "Not started"; v.sentence = plural(list.length, "task is", "tasks are") + " planned. The sprint starts " + fmtDate(s.start) + "."; }
     else if (elapsed >= total) { v.word = "Sprint ended"; v.sentence = pct(v.workP) + " of tasks were done."; }
     else if (v.workP + 0.05 >= v.timeP) { v.word = "On track"; v.cls = " is-good"; v.sentence = pct(v.workP) + " of tasks are done after " + pct(v.timeP) + " of the working days."; }
     else { v.word = "Behind"; v.cls = " is-behind"; v.sentence = pct(v.timeP) + " of the working days are used and " + pct(v.workP) + " of tasks are done."; }
+    if (s.closed) v.sentence = [v.sentence, s.name + " is closed."].filter(Boolean).join(" ");
     return v;
   }
   function barsHtml(v) {
@@ -655,7 +659,7 @@
     if (!s) return '<section class="panel work-panel">' + head + '<p class="muted">No ' + (track === "automation" ? "automation sprint" : "sprint") + " yet." + (isAdmin() ? ' <a href="#/sprints">Create one on Sprints</a>.' : "") + "</p></section>";
     var list = work(inSprint(track)), v = verdictOf(s, list);
     return '<section class="panel work-panel" aria-label="' + esc(label) + " in " + esc(s.name) + '">' + head +
-      '<p class="verdict-word' + v.cls + '">' + esc(v.word) + '</p><p class="verdict">' + esc(v.sentence) + (s.closed ? " " + esc(s.name) + " is closed." : "") + "</p>" + barsHtml(v) +
+      '<p class="verdict-word' + v.cls + '">' + esc(v.word) + '</p><p class="verdict">' + esc(v.sentence) + "</p>" + barsHtml(v) +
       (list.length ? statusSummary(list).html : "") +
       '<div class="panel-foot"><span class="hint">' + hours(sum(list, "est")) + " h estimated, " + hours(sum(list, "actual")) + ' h actual</span><a href="#/' + track + '">Open list</a></div></section>';
   }
@@ -681,7 +685,7 @@
       (missingTotal ? " " + plural(missingTotal, "done task has", "done tasks have") + " no actual hours yet: " + missing.map(function (m) {
         return '<a href="#/' + m.track + '" data-action="filter-missing" data-track="' + m.track + '">' + m.count + " in " + esc(TRACK_LABEL[m.track]) + "</a>";
       }).join(", ") + "." : "") + "</p>" +
-      (attention.length ? taskList(attention, { owner: true, inline: false, ctx: "dash" }) : stateBlock("", "Nothing blocked or pending", "No task in these sprints is Blocked or Pending.")) + "</section>";
+      (attention.length ? taskList(attention, { owner: true, inline: false, readOnly: true, ctx: "dash" }) : stateBlock("", "Nothing blocked or pending", "No task in these sprints is Blocked or Pending.")) + "</section>";
     return head + panels + attentionHtml;
   }
 
@@ -886,9 +890,10 @@
     var which = [qs.length ? "QA task " + qs.join(", ") : "", as.length ? "automation " + as.join(", ") : ""].filter(Boolean).join(" and ");
     var bar = workBar(monthPicker(), right) + (draft ? '<p class="form-error" id="cap-error" role="alert"></p>' : "") +
       '<p class="section-note">' + (which ? "Estimate and actual count every task in the sprints of " + esc(label) + ": " + esc(which) + "." : "No sprint falls in " + esc(label) + " yet, so there are no hours to count.") + "</p>" +
-      (locked ? '<div class="banner" role="note"><span><b>Every sprint in ' + esc(label) + " is closed.</b> Capacity for this month is read only.</span></div>" : "");
+      (locked ? '<div class="banner" role="note"><span>Every sprint in ' + esc(label) + " is closed, so capacity is read only.</span></div>" : "");
     var rows = caps.slice();
-    if (draft && !mineRow) rows.push({ month: m, member: uid, workingDays: draft.workingDays, hoursPerDay: draft.hoursPerDay, leaveDays: draft.leaveDays });
+    // A new row sits at the top while it is being filled in.
+    if (draft && !mineRow) rows.unshift({ month: m, member: uid, workingDays: draft.workingDays, hoursPerDay: draft.hoursPerDay, leaveDays: draft.leaveDays });
     if (!rows.length) return head + bar + stateBlock("", "Capacity for " + label + " was not recorded", locked ? "Every sprint in this month is closed." : "Add your working days, hours per day and leave for this month.", locked || !isWorker() ? "" : '<button type="button" class="btn btn-primary" data-action="edit-capacity">Add my capacity</button>');
     var list = work(inMonth(m));
     var body = rows.map(function (c) {
