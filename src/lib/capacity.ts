@@ -138,7 +138,7 @@ export function capacityTable(month: string, sprints: Sprint[], tasks: Task[], r
     const mine = byOwner.get(r.memberId) ?? [];
     const qa = mine.filter((t) => t.track === "qa");
     const auto = mine.filter((t) => t.track === "automation");
-    const available = (r.workingDays - r.leaveDays) * r.hoursPerDay;
+    const available = Math.max(0, (r.workingDays - r.leaveDays) * r.hoursPerDay);
     const actual = sumHours(mine, "actualHours");
     return {
       memberId: r.memberId, name: nameOf(r.memberId), isYou: owners.find((o) => o.memberId === r.memberId)?.isYou ?? false,

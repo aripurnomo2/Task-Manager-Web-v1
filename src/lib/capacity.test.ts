@@ -107,6 +107,12 @@ describe("capacityTable", () => {
     expect(t.people).toBe(3);
     expect(t.missing).toEqual(["Citra"]);
   });
+  it("clamps available hours at 0 while leave days exceed working days", () => {
+    const c = capacityTable("2026-12-01", sprints, tasks, [row("mA", 2, 8, 5), row("mB", 20, 8, 0)], owners);
+    expect(c.lines[0]).toMatchObject({ memberId: "mA", available: 0, actual: 18, remaining: -18, utilization: 0 });
+    expect(c.team).toMatchObject({ available: 160, actual: 21, remaining: 139 });
+    expect(c.team.utilization).toBeCloseTo(21 / 160);
+  });
   it("names an unknown member", () => {
     const u = capacityTable("2026-12-01", sprints, [], [row("zz", 20, 8, 0)], owners);
     expect(u.lines[0].name).toBe("Unknown person");
