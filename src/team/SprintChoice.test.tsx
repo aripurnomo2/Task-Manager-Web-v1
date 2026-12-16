@@ -24,12 +24,16 @@ const SPRINTS = [
 ];
 
 function Probe() {
-  const { chosen, choose, openCounts } = useSprintChoice();
+  const { chosen, choose, openCounts, error, sprints, reload, refreshCounts } = useSprintChoice();
   return (
     <>
       <p data-testid="qa">{chosen("qa")?.id ?? "none"}</p>
       <p data-testid="auto">{chosen("automation")?.id ?? "none"}</p>
       <p data-testid="counts">{openCounts ? JSON.stringify(openCounts) : "null"}</p>
+      <p data-testid="error">{error ?? "ok"}</p>
+      <p data-testid="n">{sprints.length}</p>
+      <button onClick={() => void reload()}>reload</button>
+      <button onClick={() => void refreshCounts()}>refresh</button>
       <button onClick={() => choose("qa", "s1")}>pick s1</button>
     </>
   );
@@ -86,6 +90,44 @@ describe("SprintChoiceProvider", () => {
     await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent('{"qa":6,"automation":0,"mine":1}'));
     await userEvent.click(screen.getByRole("button", { name: "pick s1" }));
     expect(screen.getByTestId("counts")).toHaveTextContent('{"qa":6,"automation":0,"mine":0}');
+  });
+
+  it("exposes a failed sprint load and clears it on the next good load", async () => {
+    vi.mocked(listSprints).mockRejectedValueOnce(new Error("boom"));
+    mount();
+    await waitFor(() => expect(screen.getByTestId("error")).not.toHaveTextContent("ok"));
+    expect(screen.getByTestId("n")).toHaveTextContent("0");
+    await userEvent.click(screen.getByRole("button", { name: "reload" }));
+    await waitFor(() => expect(screen.getByTestId("error")).toHaveTextContent("ok"));
+    expect(screen.getByTestId("n")).toHaveTextContent("3");
+  });
+
+  it("ignores an older sprint load that resolves after a newer one", async () => {
+    let slow!: (v: Sprint[]) => void;
+    vi.mocked(listSprints).mockReset()
+      .mockReturnValueOnce(new Promise<Sprint[]>((r) => { slow = r; }))
+      .mockResolvedValue(SPRINTS);
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "reload" }));
+    await waitFor(() => expect(screen.getByTestId("n")).toHaveTextContent("3"));
+    slow([]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByTestId("n")).toHaveTextContent("3");
+  });
+
+  it("ignores an older counts load that resolves after a newer one", async () => {
+    const row = { ownerId: "m2", sprintId: "s2", projectId: "p1", track: "qa" as const, total: 9 };
+    let slow!: (v: unknown[]) => void;
+    vi.mocked(workCounts).mockReset()
+      .mockReturnValueOnce(new Promise((r) => { slow = r as typeof slow; }))
+      .mockResolvedValue([{ ...row, notDone: 4 }]);
+    mount();
+    await waitFor(() => expect(listSprints).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "refresh" }));
+    await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent('"qa":4'));
+    slow([{ ...row, notDone: 9 }]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByTestId("counts")).toHaveTextContent('"qa":4');
   });
 
   it("has no counts for a team without a sprint", async () => {

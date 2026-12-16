@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { friendlyError } from "../lib/errors";
 import { listProjects, listSprints, workCounts, type Project, type Sprint, type Track, type WorkCount } from "../lib/planning";
 import { supabase } from "../lib/supabase";
 import { useTeam } from "./TeamContext";
@@ -13,6 +14,8 @@ export type SprintChoiceValue = {
   /** Null while loading or when the team has no sprint. */
   openCounts: { qa: number; automation: number; mine: number } | null;
   refreshCounts: () => Promise<void>;
+  /** Message of the last failed sprint load; cleared by the next successful load. */
+  error: string | null;
 };
 
 const SprintChoiceContext = createContext<SprintChoiceValue | null>(null);
@@ -36,6 +39,9 @@ export function SprintChoiceProvider({ children }: { children: ReactNode }) {
   const [sprints, setSprints] = useState<Sprint[]>([]);
   const [counts, setCounts] = useState<Counts | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const sprintSeq = useRef(0);
+  const countSeq = useRef(0);
   const [picks, setPicks] = useState(0);
   const live = useRef(true);
 
@@ -45,22 +51,25 @@ export function SprintChoiceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadCounts = useCallback(async () => {
+    const mine = ++countSeq.current;
     try {
       const [rows, projects] = await Promise.all([workCounts(supabase, teamId), listProjects(supabase, teamId)]);
-      if (live.current) setCounts({ rows, projects });
+      if (live.current && mine === countSeq.current) setCounts({ rows, projects });
     } catch {
       // The sidebar just shows no counts; the pages report their own load errors.
     }
   }, [teamId]);
 
   const reload = useCallback(async () => {
+    const mine = ++sprintSeq.current;
     try {
       const list = await listSprints(supabase, teamId);
-      if (live.current) setSprints(list);
-    } catch {
-      // Keep the last known list.
+      if (live.current && mine === sprintSeq.current) { setSprints(list); setError(null); }
+    } catch (e) {
+      // Keep the last known list; pages show the error with Try again.
+      if (live.current && mine === sprintSeq.current) setError(friendlyError(e));
     }
-    if (live.current) setLoaded(true);
+    if (live.current && mine === sprintSeq.current) setLoaded(true);
     await loadCounts();
   }, [teamId, loadCounts]);
 
@@ -97,8 +106,8 @@ export function SprintChoiceProvider({ children }: { children: ReactNode }) {
   }, [loaded, counts, sprints, chosen, team.memberId]);
 
   const value = useMemo<SprintChoiceValue>(
-    () => ({ sprints, chosen, choose, reload, openCounts, refreshCounts: loadCounts }),
-    [sprints, chosen, choose, reload, openCounts, loadCounts],
+    () => ({ sprints, chosen, choose, reload, openCounts, refreshCounts: loadCounts, error }),
+    [sprints, chosen, choose, reload, openCounts, loadCounts, error],
   );
 
   return <SprintChoiceContext.Provider value={value}>{children}</SprintChoiceContext.Provider>;
