@@ -28,7 +28,9 @@ export const EMPTY_FILTERS: Filters = {
   from: "", to: "", onlyMine: false, doneNoActual: false, sort: "newest",
 };
 
-export type ListCtx = { myId: string; owners: Map<string, Owner>; sprintNames: Map<string, string> };
+/** Names the search and the sorting read. */
+export type NameCtx = { owners: Map<string, Owner>; sprintNames: Map<string, string> };
+export type ListCtx = NameCtx & { myId: string };
 
 export const STATUS_ORDER: Array<Status | null> = ["Blocked", "In Progress", "To Do", "Pending", "Done", null];
 const PRIORITY_ORDER: Priority[] = ["High", "Medium", "Low"];
@@ -42,9 +44,9 @@ export function hasFilters(f: Filters): boolean {
   return f.search.trim() !== "" || f.memberId !== "" || f.status !== "" || moreFilterCount(f) > 0;
 }
 
-const ownerName = (t: Task, ctx: ListCtx) => ctx.owners.get(t.ownerId)?.name ?? "";
+const ownerName = (t: Task, ctx: NameCtx) => ctx.owners.get(t.ownerId)?.name ?? "";
 
-function haystack(t: Task, ctx: ListCtx): string {
+function haystack(t: Task, ctx: NameCtx): string {
   return [
     t.ticketCode, t.ticketTitle, t.notes, ownerName(t, ctx), t.status ?? "No status",
     t.projectName, t.environment, t.priority, ctx.sprintNames.get(t.sprintId),
@@ -76,7 +78,7 @@ export function criteriaOf(f: Filters, myId: string): TaskCriteria {
 }
 
 /** The one place that decides whether a task matches: the lists and Export both use it. */
-export function matchTasks(tasks: Task[], c: TaskCriteria, ctx: ListCtx): Task[] {
+export function matchTasks(tasks: Task[], c: TaskCriteria, ctx: NameCtx): Task[] {
   const words = c.search.toLowerCase().split(" ").filter(Boolean);
   return tasks.filter((t) => {
     if (words.length > 0) {

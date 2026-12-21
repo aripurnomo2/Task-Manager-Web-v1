@@ -19,18 +19,22 @@ const toRow = (r: DbRow): CapacityRow => ({
   workingDays: Number(r.working_days), hoursPerDay: Number(r.hours_per_day), leaveDays: Number(r.leave_days),
 });
 
-export async function listCapacity(db: SupabaseClient, teamId: string, month: string): Promise<CapacityRow[]> {
+export async function listCapacityMonths(db: SupabaseClient, teamId: string, months: string[]): Promise<CapacityRow[]> {
   const out: CapacityRow[] = [];
+  if (!months.length) return out;
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await db
-      .from("capacity").select(COLUMNS).eq("team_id", teamId).eq("month", month)
-      .order("member_id").range(from, from + PAGE - 1);
+      .from("capacity").select(COLUMNS).eq("team_id", teamId).in("month", months)
+      .order("month").order("member_id").range(from, from + PAGE - 1);
     if (error) throw error;
     const page = (data ?? []) as unknown as DbRow[];
     out.push(...page.map(toRow));
     if (page.length < PAGE) return out;
   }
 }
+
+export const listCapacity = (db: SupabaseClient, teamId: string, month: string): Promise<CapacityRow[]> =>
+  listCapacityMonths(db, teamId, [month]);
 
 export async function latestHoursPerDay(db: SupabaseClient, teamId: string, memberId: string): Promise<number | null> {
   const { data, error } = await db

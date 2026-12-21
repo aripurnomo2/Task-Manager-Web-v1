@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { UserError } from "../../src/lib/errors";
-import { latestHoursPerDay, listCapacity, saveMyCapacity } from "../../src/lib/capacity";
+import { latestHoursPerDay, listCapacity, listCapacityMonths, saveMyCapacity } from "../../src/lib/capacity";
 import { rows, service, world, type World } from "./helpers";
 
 const STALE = "This was changed by someone else, and the page now shows the latest version. Check it and try again.";
@@ -26,6 +26,14 @@ describe("capacity module", () => {
     expect((await listCapacity(w.b.client, w.team, "2027-01-01")).map((r) => r.month)).toEqual(["2027-01-01"]);
     expect(await latestHoursPerDay(w.a.client, w.team, w.mA)).toBe(6);
     expect(await latestHoursPerDay(w.b.client, w.team, w.mB)).toBeNull();
+  });
+
+  it("returns the rows of several months, by month", async () => {
+    await saveMyCapacity(w.a.client, w.team, w.mA, "2027-02-01", { workingDays: 20, hoursPerDay: 8, leaveDays: 0 });
+    await saveMyCapacity(w.a.client, w.team, w.mA, "2027-01-01", { workingDays: 20, hoursPerDay: 6, leaveDays: 0 });
+    const rows = await listCapacityMonths(w.b.client, w.team, ["2027-02-01", "2027-01-01"]);
+    expect(rows.map((r) => [r.month, r.hoursPerDay])).toEqual([["2027-01-01", 6], ["2027-02-01", 8]]);
+    expect(await listCapacityMonths(w.b.client, w.team, [])).toEqual([]);
   });
 
   it("refuses Admin-only access with the stale message and writes nothing", async () => {
