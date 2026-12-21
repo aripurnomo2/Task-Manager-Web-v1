@@ -1122,7 +1122,7 @@
   // ---------- export ----------
   function exportDefaults() {
     var keys = ["qa", "automation"].map(function (k) { var n = currentSprintName(k); return n ? k + "|" + n : null; }).filter(Boolean);
-    var s = current(MAIN);
+    var s = current(MAIN) || current("automation");
     return { what: "tasks", sprints: keys, months: [s ? monthOf(s) : todayISO().slice(0, 7)], tracks: ["qa", "automation"], owners: people(),
       statuses: STATUSES.concat([""]), envs: ENVS.concat([""]), priorities: PRIORITIES.concat([""]), project: "", from: "", to: "", q: "", missing: false, offday: true, format: "csv" };
   }
@@ -1205,7 +1205,7 @@
   function renderExport() {
     var x = exp(), t = team();
     var head = '<div class="page-head"><div><h1>Export</h1><p>Download tasks or capacity as a CSV or Excel file.</p></div></div>';
-    if (!sprints(MAIN).length) return head + noSprintBlock();
+    if (!t.sprints.length) return head + noSprintBlock();
     var sprintItems = function (track) { return sprints(track).slice().sort(function (a, b) { return b.start.localeCompare(a.start); }).map(function (s) { return { value: track + "|" + s.name, label: sprintLabel(s), short: s.name }; }); };
     var peopleItems = people().map(function (id) { return { value: id, label: userName(id) + (id === db.session.userId ? " (you)" : ""), short: userName(id) }; });
     var valueItems = function (values, none) { return values.map(function (s) { return { value: s, label: s }; }).concat([{ value: "", label: none }]); };
@@ -1215,8 +1215,8 @@
       expRow("data", "Data", expSeg("exp-what", [["tasks", "Tasks"], ["capacity", "Capacity"]], x.what)) +
       expRow("format", "File type", expSeg("exp-format", [["csv", "CSV"], ["xlsx", "Excel (.xlsx)"]], x.format)) +
       expRow("month", "Months", msel("exp-month", "month", capMonths().map(function (m) { return { value: m, label: monthLabel(m) }; }), x.months, "All months"), { capOnly: true }) +
-      expRow("sprint-qa", "QA task sprints", msel("exp-sprint-qa", "sprint-qa", sprintItems("qa"), x.sprints, "All QA task sprints"), { tasksOnly: true }) +
-      expRow("sprint-au", "Automation sprints", msel("exp-sprint-automation", "sprint-au", sprintItems("automation"), x.sprints, "All automation sprints"), { tasksOnly: true }) +
+      (!sprints("qa").length ? "" : expRow("sprint-qa", "QA task sprints", msel("exp-sprint-qa", "sprint-qa", sprintItems("qa"), x.sprints, "All QA task sprints"), { tasksOnly: true })) +
+      (!sprints("automation").length ? "" : expRow("sprint-au", "Automation sprints", msel("exp-sprint-automation", "sprint-au", sprintItems("automation"), x.sprints, "All automation sprints"), { tasksOnly: true })) +
       expRow("owner", "People", msel("exp-owner", "owner", peopleItems, x.owners, "Everyone")) +
       expRow("track", "Type", msel("exp-track", "track", [{ value: "qa", label: "QA tasks" }, { value: "automation", label: "Automation" }], x.tracks, "QA tasks and automation"), { tasksOnly: true }) +
       expRow("status", "Status", msel("exp-status", "status", statusItems, x.statuses, "Any status"), { tasksOnly: true }) +
@@ -1291,7 +1291,8 @@
     e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, offset, true);
     return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   }
-  function xmlText(v) { return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // Excel calls a file with a cell over 32,767 characters damaged, so a longer text is cut.
+  function xmlText(v) { v = String(v); if (v.length > 32767) v = v.slice(0, 32766) + "…"; return v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function colName(i) { var s = ""; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
   function buildXlsx(rows, sheetName) {
     var NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
