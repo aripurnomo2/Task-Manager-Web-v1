@@ -46,7 +46,7 @@ test("an admin and member sees every item, and the current one is marked", async
   await page.getByRole("link", { name: "Export" }).click();
   await expect(page).toHaveURL(new RegExp(`/t/${teamId}/export$`));
   await expect(page.getByRole("heading", { level: 1, name: "Export" })).toBeVisible();
-  await expect(page.getByText("This page is not built yet.")).toBeVisible();
+  await expect(page.getByText("Download tasks or capacity as a CSV or Excel file.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Export" })).toHaveAttribute("aria-current", "page");
   noErrors();
 });

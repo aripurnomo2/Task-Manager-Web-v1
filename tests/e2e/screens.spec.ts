@@ -582,3 +582,42 @@ test("Capacity screen for a month without capacity", async ({ page }) => {
   await shoot(page, "capacity-empty");
   noErrors();
 });
+
+test("Export screens", async ({ page, browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const noErrors = watchConsole(page);
+  const s = await seedCapacityTeam({ rows: "both" });
+  await signInUi(page, s.dinaEmail, "password-123");
+  await page.waitForURL(new RegExp(`/t/${s.teamId}$`));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Export" }).click();
+  await expect(page.getByText("4 tasks from 2 sprints, 3 people.")).toBeVisible();
+  await shoot(page, "export-tasks");
+
+  await page.getByRole("button", { name: "People Everyone" }).click();
+  await expect(page.getByRole("checkbox", { name: "Dina Test (you)" })).toBeVisible();
+  await shoot(page, "export-open");
+
+  await page.getByRole("button", { name: "Clear" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Download CSV" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Choose at least one person.");
+  await shoot(page, "export-error");
+
+  await page.getByRole("button", { name: "People None selected" }).click();
+  await page.getByRole("button", { name: "Select all" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("radio", { name: "Capacity" }).check();
+  await expect(page.getByText("2 capacity rows from 1 month.")).toBeVisible();
+  await shoot(page, "export-capacity");
+  noErrors();
+
+  const none = await seedDashboardTeam({ sprints: false, tasks: false });
+  const context = await browser.newContext({ baseURL });
+  const fresh = await context.newPage();
+  await signInUi(fresh, none.dinaEmail, "password-123");
+  await fresh.waitForURL(new RegExp(`/t/${none.teamId}$`));
+  await fresh.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Export" }).click();
+  await expect(fresh.getByRole("heading", { name: "This team has no sprint yet" })).toBeVisible();
+  await shoot(fresh, "export-no-sprint");
+  await context.close();
+});
