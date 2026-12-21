@@ -33,6 +33,8 @@
   position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px;
   padding: 14px 20px; border-top: 1px solid var(--line); background: var(--surface); border-radius: 0 0 var(--radius) var(--radius);
 }
+/* A field reached with Tab scrolls clear of the bar, which sticks to the bottom of the window. */
+.exp-field :is(button, input, select) { scroll-margin-bottom: 120px; }
 .exp-foot p { margin: 0; }
 .exp-summary { font-weight: 650; }
 .exp-actions { display: flex; flex: none; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
