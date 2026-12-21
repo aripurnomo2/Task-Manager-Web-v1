@@ -33,6 +33,9 @@ describe("the summary sheet", () => {
     expect(checkSummary(book(rows, { summary: [line(), line({ row: 5, sprint: "Sprint1", tasks: 0, est: 0, actual: 0 })] })))
       .toEqual({ compared: 2, differences: [], notListed: [{ label: "Sprint7", member: "Eka Test", tasks: 3, est: 8.3, actual: 8.2 }] });
   });
+  test("a summary row under a sprint that is not one is not echoed", () => {
+    expect(checkSummary(book(rows, { summary: [line({ sprint: "Dina Test" })] })).differences[0]).toMatch(/^Member_Summary row 2 \(unknown sprint\): the sheet says/);
+  });
   test("an empty sheet is a difference, not a pass", () => {
     expect(checkSummary(book(rows)).differences).toEqual(["Member_Summary has no rows to compare with"]);
   });
@@ -40,10 +43,22 @@ describe("the summary sheet", () => {
 
 test("the expected totals leave out off days and add the row placed by its date", () => {
   const raw = book([...rows, qaRow({ sprint: "", ticket: "BILL-3", est: 1, actual: 1 }), qaRow({ sprint: "", start: null, ticket: "BILL-4" })]);
-  expect(expectedTotals(raw, planImport(raw, config()))).toEqual([
+  expect(expectedTotals(raw, planImport(raw, config()), {})).toEqual([
     { label: "Sprint7", member: "Dina Test", tasks: 3, est: 9, actual: 7 },
     { label: "Sprint7", member: "Eka Test", tasks: 2, est: 0.3, actual: 0.2 },
   ]);
+});
+
+test("a person is one name on both sides, whatever their first row is", () => {
+  const raw = book([qaRow({ member: "dina test", project: "Leave", ticket: "" }), qaRow()]);
+  const merges = { Leave: "OffDay" }, plan = planImport(raw, config({ projectMerges: merges }));
+  expect(plan.members.map((m) => m.name)).toEqual(["dina test"]);
+  expect(expectedTotals(raw, plan, merges)).toEqual([{ label: "Sprint7", member: "dina test", tasks: 1, est: 4, actual: 3 }]);
+});
+
+test("the report names columns that were not read", () => {
+  const raw = { ...book(rows), ignored: [{ sheet: "Sprint_Backlog", column: "Reviewer", cells: 3 }] };
+  expect(reportMarkdown(raw, planImport(raw, config()))).toContain("## Columns that were not read\n\n| Sheet | Column | Filled cells |\n| --- | --- | --- |\n| Sprint_Backlog | Reviewer | 3 |");
 });
 
 test("the report lists every case with its count and place", () => {

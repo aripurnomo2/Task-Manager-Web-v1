@@ -11,7 +11,7 @@ export const autoRow = (o: Partial<RawRow> = {}): RawRow =>
 
 export function book(rows: RawRow[], o: { summary?: SummaryRow[]; capacity?: CapacityRow[]; capacitySprint?: string } = {}): RawWorkbook {
   const next = { Sprint_Backlog: 2, Automation_backlog: 2 };
-  return { rows: rows.map((r) => ({ ...r, row: r.row || next[r.sheet]++ })), labelOnly: 0, summary: [], capacity: [], capacitySprint: "Sprint7", ...o };
+  return { rows: rows.map((r) => ({ ...r, row: r.row || next[r.sheet]++ })), labelOnly: 0, ignored: [], summary: [], capacity: [], capacitySprint: "Sprint7", ...o };
 }
 
 export const config = (o: Partial<ImportConfig> = {}): ImportConfig =>

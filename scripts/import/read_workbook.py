@@ -10,6 +10,8 @@ import warnings
 
 try:
     from openpyxl import load_workbook
+    from openpyxl.utils import get_column_letter
+    from openpyxl.utils.escape import unescape
 except ImportError:
     sys.exit("Python package openpyxl is needed: pip install openpyxl")
 
@@ -23,7 +25,7 @@ CAPACITY = {"member": "QA Member", "workingDays": "Working Days", "hoursPerDay":
 
 
 def text(cell):
-    return "" if cell.value is None else str(cell.value).strip()
+    return "" if cell.value is None else unescape(str(cell.value)).strip()
 
 
 def value(cell):
@@ -56,11 +58,19 @@ def columns(ws, wanted):
     return {key: at[header] for key, header in wanted.items()}
 
 
-def backlog(ws):
+def backlog(ws, weekly):
+    """`weekly`: the sheet has the weekly sprint, in a column without a header between the sprint and QA Member."""
     at = columns(ws, BACKLOG)
+    front = [text(cell) for cell in ws[1][: at["member"]]]
+    if len(front) != 1 + weekly or front[0] not in ("", "Sprint") or any(front[1:]):
+        names = "the sprint, the weekly sprint without a header, and QA Member" if weekly else "the sprint and QA Member"
+        sys.exit(f"{ws.title}: the first columns must be {names}")
     rows, label_only = [], 0
+    ignored = {i: 0 for i in range(at["member"], ws.max_column) if i not in at.values()}
     for cells in ws.iter_rows(min_row=2):
         row = {key: cells[i] for key, i in at.items()}
+        for i in ignored:
+            ignored[i] += bool(text(cells[i]))
         if not any(text(cell) for cell in row.values()):
             label_only += bool(text(cells[0]))
             continue
@@ -68,12 +78,12 @@ def backlog(ws):
         out.update({key: value(row[key]) for key in ("start", "end", "est", "actual")})
         out.update(
             sheet=ws.title, row=cells[0].row, sprint=text(cells[0]),
-            # The weekly automation sprint has no header; it sits between Sprint and QA Member.
-            weekly=text(cells[1]) if at["member"] == 2 else "",
+            weekly=text(cells[1]) if weekly else "",
             linkText=text(row["link"]), linkUrl=link(row["link"]), notesUrl=link(row["notes"]),
         )
         rows.append(out)
-    return rows, label_only
+    unread = [{"sheet": ws.title, "column": text(ws.cell(1, i + 1)) or f"column {get_column_letter(i + 1)}", "cells": n} for i, n in ignored.items() if n]
+    return rows, label_only, unread
 
 
 def table(ws, wanted, texts):
@@ -89,13 +99,14 @@ def main(path):
     warnings.simplefilter("ignore")
     # Stored results instead of formulas. The file is only read, never saved.
     book = load_workbook(path, data_only=True)
-    sprint_rows, a = backlog(sheet(book, "Sprint_Backlog"))
-    automation_rows, b = backlog(sheet(book, "Automation_backlog"))
+    sprint_rows, a, unread_a = backlog(sheet(book, "Sprint_Backlog"), False)
+    automation_rows, b, unread_b = backlog(sheet(book, "Automation_backlog"), True)
     capacity = sheet(book, "Capacity_Planning")
     chosen = next((text(row[i + 1]) for row in capacity.iter_rows() for i in range(len(row) - 1) if text(row[i]) == "Selected Sprint"), "")
     json.dump({
         "rows": sprint_rows + automation_rows,
         "labelOnly": a + b,
+        "ignored": unread_a + unread_b,
         "summary": list(table(sheet(book, "Salinan dari Member_Summary"), SUMMARY, ("sprint", "member"))),
         "capacity": list(table(capacity, CAPACITY, ("member",))),
         "capacitySprint": chosen,

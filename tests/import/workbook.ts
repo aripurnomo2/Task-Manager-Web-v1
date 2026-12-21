@@ -10,6 +10,8 @@ export type WorkbookSpec = {
   capacitySprint?: string;
   rename?: Record<string, string>;
   omit?: string[];
+  /** Header of an extra column to put right before QA Member. */
+  before?: Record<string, string>;
 };
 
 export const day = (date: string): SheetCell => ({ date });

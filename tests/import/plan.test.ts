@@ -33,9 +33,9 @@ describe("sprints", () => {
     ]);
   });
   test("a label nobody planned for stops the import with its place", () => {
-    expect(() => plan([qaRow({ row: 5, sprint: "Week 3" })])).toThrow('Sprint_Backlog row 5: unknown sprint "Week 3"');
-    expect(() => plan([qaRow({ row: 5, sprint: "Sprint 9x" })])).toThrow('unknown sprint "Sprint 9x"');
-    expect(() => plan([autoRow({ row: 6, weekly: "Sprint A" })])).toThrow('Automation_backlog row 6: unknown sprint "Sprint A"');
+    expect(() => plan([qaRow({ row: 5, sprint: "Week 3" })])).toThrow(/^Sprint_Backlog row 5: the sprint is not one the import knows$/);
+    expect(() => plan([qaRow({ row: 5, sprint: "Sprint 9x" })])).toThrow("Sprint_Backlog row 5: the sprint is not one");
+    expect(() => plan([autoRow({ row: 6, weekly: "Sprint A" })])).toThrow("Automation_backlog row 6: the weekly sprint is not one");
     expect(() => plan([autoRow({ row: 6 }), autoRow({ row: 9, sprint: "Sprint8" })]))
       .toThrow('"Auto-Sprint1" is under Sprint7 (Automation_backlog row 6) and Sprint8 (Automation_backlog row 9)');
   });
@@ -66,15 +66,22 @@ describe("who and what", () => {
     expect(p.tickets).toHaveLength(1);
   });
   test("two spellings of a project are merged as configured", () => {
-    const p = plan([qaRow(), qaRow({ project: "Biling Portal" })], { projectMerges: { "Biling Portal": "Billing" } });
+    const p = plan([qaRow(), qaRow({ project: "Biling Portal", ticket: "BILL-2" })], { projectMerges: { "Biling Portal": "Billing" } });
     expect(p.projects.map((x) => x.name)).toEqual(["Billing", "OffDay"]);
     expect(kinds(p)).toEqual(["project merged @3"]);
+  });
+  test("a merge into Automation Test or OffDay brings the rules of that project", () => {
+    const p = plan([qaRow({ project: "Automate" }), qaRow({ project: "Leave", ticket: "", est: 8, actual: 8 }), qaRow({ project: "Off-Day", ticket: "", est: null, actual: null })],
+      { projectMerges: { Automate: "Automation Test", leave: "OffDay" } });
+    expect(p.tasks.map((t) => [t.track, t.project, t.est])).toEqual([["automation", "Automation Test", 4], ["qa", "OffDay", 0], ["qa", "OffDay", 0]]);
+    expect(kinds(p)).toEqual(["project merged @2", "project merged @3", "off day hours @3"]);
   });
   test("a config that does not fit the workbook stops the import without naming anyone", () => {
     expect(() => plan([qaRow()], { adminName: "Nobody" })).toThrow("config.json: adminName is not a person in the workbook");
     expect(() => plan([qaRow()], { inactive: ["Nobody"] })).toThrow("config.json: inactive has a name that is not in the workbook");
     expect(() => plan([qaRow()], { inactive: ["Dina Test"] })).toThrow("config.json: the admin cannot be inactive");
-    expect(() => plan([qaRow()], { projectMerges: { Nothing: "Billing" } })).toThrow("config.json: projectMerges has a project that is not in the workbook");
+    for (const projectMerges of [{ Nothing: "Billing" }, { Billing: "Biling" }])
+      expect(() => plan([qaRow()], { projectMerges })).toThrow("config.json: projectMerges has a project that is not in the workbook");
   });
   test("inactive people keep their tasks, and people with only a capacity row are added", () => {
     const p = plan([qaRow(), qaRow({ member: "Eka Test" })], { inactive: ["eka test"] },
@@ -93,14 +100,23 @@ describe("who and what", () => {
 
 describe("rows that need a rule", () => {
   test("no member: left out and listed", () => {
-    const p = plan([qaRow(), qaRow({ member: "", est: null, actual: null })]);
-    expect([p.tasks.length, p.skipped.map((r) => r.row), kinds(p)]).toEqual([1, [3], ["no member @3"]]);
+    const p = plan([qaRow(), qaRow({ member: "", est: null, actual: null }), qaRow({ member: "", est: 2, actual: null })]);
+    expect([p.tasks.length, p.skipped.map((r) => r.row), kinds(p)]).toEqual([1, [3, 4], ["no member @3", "no member @4"]]);
+    expect(p.notices.map((n) => n.detail)).toEqual(["estimate empty, actual empty", "estimate 2, actual empty"]);
   });
   test("no sprint: placed by its start date, or left out", () => {
     const p = plan([qaRow({ sprint: "Sprint2", start: "2026-07-02", end: null }), qaRow({ sprint: "", start: "2026-07-06", end: null, ticket: "BILL-2" }),
       qaRow({ sprint: "", start: null, end: null, ticket: "BILL-3" }), qaRow({ sprint: "", start: "2026-10-06", end: null, ticket: "BILL-4" })]);
     expect(p.tasks.map((t) => [t.ticket, t.sprint])).toEqual([["BILL-1", "Sprint2"], ["BILL-2", "Sprint2"]]);
     expect(kinds(p)).toEqual(["sprint from date @3", "no sprint @4", "no sprint @5"]);
+  });
+  test("no sprint but a weekly name: the weekly sprint counts", () => {
+    const p = plan([autoRow({ member: "Dina Test" }), autoRow({ sprint: "", start: null, end: null, ticket: "AUTO-6" }), autoRow({ sprint: "", weekly: "Auto-Sprint9", start: null, ticket: "AUTO-7" })]);
+    expect(p.tasks.map((t) => [t.ticket, t.sprint])).toEqual([["AUTO-5", "Auto-Sprint1"], ["AUTO-6", "Auto-Sprint1"]]);
+    expect(p.notices).toEqual([
+      { kind: "sprint from date", sheet: "Automation_backlog", row: 3, detail: "Sprint7" },
+      { kind: "no sprint", sheet: "Automation_backlog", row: 4, detail: "estimate 4, actual 3" },
+    ]);
   });
   test("empty columns stay empty and are listed", () => {
     const p = plan([qaRow({ priority: "-", environment: "", status: "", project: "" }), qaRow({ priority: "" })]);
@@ -109,7 +125,7 @@ describe("rows that need a rule", () => {
     expect(p.notices[0].detail).toBe("project, environment, status");
   });
   test("a value or hours the app does not know stop the import", () => {
-    expect(() => plan([qaRow({ status: "Finished" })])).toThrow('Sprint_Backlog row 2: unknown status "Finished"');
+    expect(() => plan([qaRow({ status: "Finished" })])).toThrow(/^Sprint_Backlog row 2: the status is not one the import knows$/);
     expect(() => plan([qaRow({ est: "four" })])).toThrow("Sprint_Backlog row 2: hours must be a number of 0 or more");
     expect(() => plan([qaRow({ actual: -1 })])).toThrow("Sprint_Backlog row 2: hours must be a number of 0 or more");
   });
@@ -117,6 +133,9 @@ describe("rows that need a rule", () => {
     const p = plan([qaRow(), qaRow({ project: "Off Day", ticket: "", est: 8, actual: 8, environment: "" }), qaRow({ project: "OffDay", ticket: "", est: null, actual: 0, row: 9 })]);
     expect(p.tasks[1]).toMatchObject({ project: "OffDay", ticket: null, est: 0, actual: 0 });
     expect(kinds(p)).toEqual(["off day hours @3"]);
+    const named = plan([qaRow({ project: "OffDay", ticket: "Annual leave", est: 0, actual: 0, notes: "Two days" })]);
+    expect(named.tasks[0]).toMatchObject({ ticket: null, notes: "Ticket cell: Annual leave. Two days" });
+    expect(kinds(named)).toEqual(["text beside ticket @2"]);
   });
   test("dates are fixed against the sprint and listed", () => {
     const p = plan([qaRow({ sprint: "Sprint1", start: "2026-09-06", end: "2026-06-10" }), qaRow({ start: "2026-11-30" })]);
@@ -148,11 +167,18 @@ describe("tickets, links and notes", () => {
       ["MOB-210", "Also covers MOB-211. Ticket cell: MOB-210 (web) / MOB-211. Retest"],
       ["MOB-1", "Also covers MOB-2, MOB-3."],
     ]);
-    expect(kinds(p)).toEqual(["several tickets @2", "several tickets @3"]);
+    expect(kinds(p)).toEqual(["several tickets @2", "text beside ticket @2", "several tickets @3"]);
+    expect(kinds(plan([qaRow({ ticket: "BILL-9 (Point 3)" })]))).toEqual(["text beside ticket @2"]);
   });
   test("a link behind the notes is kept", () => {
     const p = plan([qaRow({ notes: "test sheet", notesUrl: "https://example.com/s" }), qaRow({ notes: "https://example.com/s", notesUrl: "https://example.com/s" }), qaRow({ notes: "-" })]);
     expect(p.tasks.map((t) => [t.notes, t.links])).toEqual([["test sheet", ["https://example.com/s"]], ["https://example.com/s", []], [null, []]]);
+  });
+  test("a page that several tickets link to does not decide, and a number beats a name", () => {
+    const shared = `https://www.notion.so/Release-notes-${id}`, named = `https://www.notion.so/BILL-7-Login-${"f".repeat(32)}`;
+    const p = plan([qaRow({ linkText: shared }), qaRow({ ticket: "BILL-2", linkText: shared }), qaRow({ ticket: "", linkText: shared }),
+      qaRow({ ticket: "Regression", linkText: named }), qaRow({ ticket: "", linkText: named })]);
+    expect(p.tasks.map((t) => t.ticket)).toEqual(["BILL-1", "BILL-2", "Release notes", "Regression", "BILL-7"]);
   });
   test("a row without a number finds its ticket through the Notion page", () => {
     const other = "f".repeat(32), third = "e".repeat(32);

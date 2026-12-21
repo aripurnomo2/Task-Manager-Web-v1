@@ -21,6 +21,9 @@ function tag(name: string, text: string): string {
   return `$${name}${n}$`;
 }
 
+const TASK = `r(n int, member text, track public.track, sprint text, ticket text, project text,
+      environment public.environment, priority public.priority, status public.task_status, start date, "end" date, est numeric, actual numeric, links text[], notes text)`;
+
 // Both sides per sprint label and person. Off days are left out, as in the expected totals.
 const COMPARISON = `
   expected as (
@@ -84,8 +87,7 @@ begin
     x.start, x."end", x.est, x.actual, x.links, x.notes, x.at, x.at
   from (
     select r.*, now() - make_interval(secs => max(r.n) over () - r.n + 1) as at
-    from jsonb_to_recordset(d -> 'tasks') as r(n int, member text, track public.track, sprint text, ticket text, project text,
-      environment public.environment, priority public.priority, status public.task_status, start date, "end" date, est numeric, actual numeric, links text[], notes text)
+    from jsonb_to_recordset(d -> 'tasks') as ${TASK}
   ) x
   join public.team_members m on m.team_id = v_team and m.name = x.member
   join public.sprints s on s.team_id = v_team and s.track = x.track and s.name = x.sprint
@@ -103,6 +105,25 @@ begin
   select count(*), count(*) filter (where not ok), string_agg(distinct sprint, ', ') filter (where not ok) into v_count, v_bad, v_where from compared;
   if v_bad > 0 then
     raise exception 'Import cancelled: % of % totals differ (%). Nothing was imported.', v_bad, v_count, v_where;
+  end if;
+
+  -- The totals do not see tickets, projects, states, dates, links and notes, so every task is compared as well.
+  if exists (
+    select r.member, r.track, r.sprint, r.ticket, r.project, r.environment, r.priority, r.status, r.start, r."end", r.est, r.actual, r.links, r.notes
+    from jsonb_to_recordset(d -> 'tasks') as ${TASK}
+    except all
+    select m.name, w.track, s.name, k.code, p.name, w.environment, w.priority, w.status,
+      w.start_date, w.end_date, w.est_hours, w.actual_hours, w.links, w.notes
+    from public.work_entries w
+    join public.team_members m on m.id = w.owner_id
+    join public.sprints s on s.id = w.sprint_id
+    left join public.projects p on p.id = w.project_id
+    left join public.tickets k on k.id = w.ticket_id
+    where w.team_id = v_team
+  ) or jsonb_array_length(d -> 'tasks') <> (select count(*) from public.work_entries w where w.team_id = v_team)
+    or jsonb_array_length(d -> 'tickets') <> (select count(*) from public.tickets k where k.team_id = v_team)
+    or jsonb_array_length(d -> 'capacity') <> (select count(*) from public.capacity c where c.team_id = v_team) then
+    raise exception 'Import cancelled: some rows did not arrive as planned. Nothing was imported.';
   end if;
 end
 ${outer};

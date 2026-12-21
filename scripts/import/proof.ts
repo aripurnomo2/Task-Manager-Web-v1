@@ -1,6 +1,6 @@
 // Counts taken straight from the rows of the workbook, so a mistake in plan.ts cannot hide itself.
 import { isBlank, oneLine } from "./cells.ts";
-import { isOffDay, keyOf, type ImportPlan } from "./plan.ts";
+import { isOffDay, keyOf, mergeProjects, type ImportPlan } from "./plan.ts";
 import { sprintName } from "./sprints.ts";
 import type { RawRow, RawWorkbook } from "./types.ts";
 
@@ -36,7 +36,7 @@ export function checkSummary(raw: RawWorkbook): { compared: number; differences:
   const say = (t: { tasks: number; est: number; actual: number }) => `${t.tasks} tasks, ${t.est} h estimate, ${t.actual} h actual`;
   const listed = new Set<string>();
   for (const s of raw.summary) {
-    const label = labelOf(s) ?? oneLine(s.sprint), key = `${label}|${keyOf(s.member)}`;
+    const label = labelOf(s) ?? "unknown sprint", key = `${label}|${keyOf(s.member)}`;
     listed.add(key);
     if (typeof s.tasks !== "number" || typeof s.est !== "number" || typeof s.actual !== "number") {
       differences.push(`Member_Summary row ${s.row}: no stored result, open and save the workbook in Google Sheets or Excel`);
@@ -49,7 +49,10 @@ export function checkSummary(raw: RawWorkbook): { compared: number; differences:
 }
 
 /** What the app must show after the import: no off days, plus the rows that got their sprint from the start date. */
-export function expectedTotals(raw: RawWorkbook, plan: ImportPlan): Total[] {
+export function expectedTotals(raw: RawWorkbook, plan: ImportPlan, merges: Record<string, string>): Total[] {
   const placed = new Map(plan.notices.filter((n) => n.kind === "sprint from date").map((n) => [`${n.sheet} ${n.row}`, n.detail]));
-  return count(raw.rows.filter((r) => !isOffDay(r.project)), (r) => labelOf(r) ?? placed.get(`${r.sheet} ${r.row}`) ?? null);
+  const rows = mergeProjects(raw.rows, merges).filter((r) => !isOffDay(r.project));
+  // The database compares names letter by letter, so both sides use the spelling the plan chose.
+  const names = new Map(plan.members.map((m) => [keyOf(m.name), m.name]));
+  return count(rows, (r) => labelOf(r) ?? placed.get(`${r.sheet} ${r.row}`) ?? null).map((t) => ({ ...t, member: names.get(keyOf(t.member)) ?? t.member }));
 }

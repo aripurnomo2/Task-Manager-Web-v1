@@ -53,7 +53,7 @@ function main(workbook: string | undefined): void {
   writeFileSync(path("report.md"), reportMarkdown(raw, plan));
   if (differences.length) throw new Error(["The workbook does not agree with its own totals. No SQL was written.", ...differences].join("\n"));
 
-  const expected = expectedTotals(raw, plan);
+  const expected = expectedTotals(raw, plan, config.projectMerges);
   const known = existsSync(path("invite.txt")) ? /\/join\/([A-Z0-9]{12})\s*$/.exec(readFileSync(path("invite.txt"), "utf8"))?.[1] : undefined;
   const code = known ?? inviteCode();
   writeFileSync(path("import.sql"), importSql(plan, expected, { teamName: TEAM, adminEmail: config.adminEmail, inviteCode: code }));

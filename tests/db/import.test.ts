@@ -42,7 +42,7 @@ const sheet: RawRow[] = [
 function setup(name: string) {
   const team = `${name} ${uniqueEmail("t")}`, adminEmail = uniqueEmail("dina"), code = inviteCode();
   const raw = book(sheet, { capacity: [{ row: 2, member: "Dina Test", workingDays: 23, hoursPerDay: 6.4, leaveDays: null }] });
-  const plan = planImport(raw, config({ adminEmail })), expected = expectedTotals(raw, plan);
+  const plan = planImport(raw, config({ adminEmail })), expected = expectedTotals(raw, plan, {});
   const options = { teamName: team, adminEmail, inviteCode: code };
   return { team, adminEmail, code, plan, expected, options, sql: importSql(plan, expected, options) };
 }
@@ -101,6 +101,13 @@ test("one wrong total, or a person too many or too few, cancels everything", asy
   expect(() => run(importSql(s.plan, wrong, s.options))).toThrow("Import cancelled: 1 of 3 totals differ (Sprint6)");
   expect(() => run(importSql(s.plan, s.expected.slice(1), s.options))).toThrow("Import cancelled: 1 of 3 totals differ (Sprint6)");
   expect(() => run(importSql(s.plan, [...s.expected, { label: "Sprint7", member: "Fajar Test", tasks: 1, est: 0, actual: 0 }], s.options))).toThrow("Import cancelled: 1 of 4 totals differ (Sprint7)");
+  expect(await teamId(s.team)).toBeUndefined();
+});
+
+test("a task that would lose its ticket on the way cancels everything", async () => {
+  const s = setup("Lost");
+  const plan = { ...s.plan, tickets: s.plan.tickets.slice(1) };
+  expect(() => run(importSql(plan, s.expected, s.options))).toThrow("Import cancelled: some rows did not arrive as planned");
   expect(await teamId(s.team)).toBeUndefined();
 });
 

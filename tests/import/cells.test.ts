@@ -29,6 +29,8 @@ describe("notionInfo", () => {
     [`https://team.notion.site/Refund-email-${id}`, { pageId: id, code: null, title: "Refund email" }],
     [`https://www.notion.so/${id}`, { pageId: id, code: null, title: null }],
     [`https://www.notion.so/team/ffffffffffffffffffffffffffffffff?v=1&p=${id}`, { pageId: id, code: null, title: null }],
+    [`https://www.notion.so/team/${id}?v=1`, { pageId: null, code: null, title: null }], // a list, not a ticket
+    [`https://www.notion.so/Refund-email-${id}?v=1`, { pageId: id, code: null, title: "Refund email" }],
     ["https://www.notion.so/%E0%A4%A", { pageId: null, code: null, title: null }],
     [`https://example.com/Refund-email-${id}`, { pageId: null, code: null, title: null }],
     ["not a link", { pageId: null, code: null, title: null }],
@@ -40,6 +42,7 @@ describe("notionInfo", () => {
 describe("fixDates", () => {
   const june = { start: "2026-06-01", end: "2026-06-30" };
   const december = { start: "2026-12-01", end: "2026-12-31" };
+  const february = { start: "2027-02-01", end: "2027-02-28" };
   test.each([
     ["inside the sprint", "2026-06-02", "2026-06-03", june, "2026-06-02", "2026-06-03", []],
     ["day and month swapped", "2026-09-06", "2026-10-06", june, "2026-06-09", "2026-06-10", ["start swapped", "end swapped"]],
@@ -51,6 +54,10 @@ describe("fixDates", () => {
     ["typed as text", "14/12/2026", "15/12/2026", december, "2026-12-14", "2026-12-15", []],
     ["a day that does not exist", "31/11/2026", null, december, null, null, ["start emptied"]],
     ["end before start", "2026-12-10", "2026-12-08", december, "2026-12-10", null, ["end before start"]],
+    ["a swap that would turn the pair around", "2026-11-12", "2026-12-03", december, "2026-11-12", "2026-12-03", ["start kept outside sprint"]],
+    ["both before the sprint and in order", "2026-11-12", "2026-11-20", december, "2026-11-12", "2026-11-20", ["start kept outside sprint", "end kept outside sprint"]],
+    ["a later sprint", "2027-02-03", "2027-03-05", february, "2027-02-03", "2027-03-05", ["end kept outside sprint"]],
+    ["long after a later sprint", "2027-02-03", "2027-05-05", february, "2027-02-03", null, ["end emptied"]],
     ["empty", null, null, december, null, null, []],
     ["no sprint", "2026-07-06", null, null, "2026-07-06", null, []],
   ] as const)("%s", (_, start, end, sprint, fixedStart, fixedEnd, notes) => {
@@ -62,7 +69,8 @@ describe("splitLinks", () => {
   const a = "https://example.com/a", b = "https://example.com/b";
   test.each([
     ["a plain link", a, "", a, [], null],
-    ["a link that points elsewhere", a, b, b, [], null],
+    ["a link that shows another address", a, b, b, [a], null],
+    ["a link that shows its own address in short", "https://example.com/a?x=1", a, a, [], null],
     ["two links in one cell", `${a}\n${b}`, "", a, [b], null],
     ["two links, the cell points to the first", `${a} ${b}`, a, a, [b], null],
     ["a title with a link behind it", "Refund email", a, a, [], "Refund email"],

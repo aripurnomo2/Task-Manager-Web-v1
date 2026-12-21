@@ -11,12 +11,13 @@ const SECTIONS: Record<NoticeKind, string> = {
   "start emptied": "Start date could not be right, left empty",
   "end emptied": "End date could not be right, left empty",
   "end before start": "End date was before the start date, left empty",
-  "sprint from date": "Sprint taken from the start date",
+  "sprint from date": "Sprint column was empty, taken from the weekly sprint or the start date",
   "off day hours": "Off day with hours, set to 0",
   "start swapped": "Start date: day and month were swapped",
   "end swapped": "End date: day and month were swapped",
   "project merged": "Project merged with another spelling",
   "several tickets": "Several tickets in one cell, kept as one task on the first",
+  "text beside ticket": "Ticket cell held more than numbers, its text is in the notes",
   "ticket from link": "No ticket number, ticket taken from the Notion link",
   "ticket from name": "No ticket number, the name of the work is the ticket",
   "no ticket": "No ticket",
@@ -57,6 +58,7 @@ export function reportMarkdown(raw: RawWorkbook, plan: ImportPlan | null): strin
     s.track === "qa" ? "QA task" : "Automation", s.name, s.start, s.end, s.workingDays, s.active ? "Active" : s.closed ? "Closed" : "Open",
     plan.tasks.filter((t) => t.track === s.track && t.sprint === s.name).length,
   ])));
+  if (raw.ignored.length) parts.push("## Columns that were not read", table(["Sheet", "Column", "Filled cells"], raw.ignored.map((c) => [c.sheet, c.column, c.cells])));
   if (notListed.length) parts.push("## Not in Member_Summary, checked against the rows only",
     table(["Sprint", "Person", "Tasks", "Estimate", "Actual"], notListed.map((t) => [t.label, t.member, t.tasks, t.est, t.actual])));
   for (const [kind, title] of Object.entries(SECTIONS)) {

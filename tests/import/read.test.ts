@@ -23,6 +23,7 @@ test("both sheets are read by their headers, although the columns differ", () =>
   expect(book.summary).toEqual([{ row: 2, sprint: "Sprint7", member: "Dina Test", tasks: 1, est: 4, actual: 3.5 }]);
   expect(book.capacity).toEqual([{ row: 2, member: "Dina Test", workingDays: 23, hoursPerDay: 6.4, leaveDays: null }]);
   expect(book.capacitySprint).toBe("Sprint7");
+  expect(book.ignored).toEqual([]);
 });
 
 test("the link behind a cell is read next to its text", () => {
@@ -48,6 +49,18 @@ test("rows that only hold a sprint label are counted, not read, and row numbers 
 test("a date that cannot exist is marked, and a date typed as text stays text", () => {
   const { rows } = readWorkbook(makeWorkbook({ sheets: { Sprint_Backlog: [[...qa.slice(0, 8), { serial: 6693626 }, "14/12/2026", ...qa.slice(10)]] } }));
   expect([rows[0].start, rows[0].end]).toEqual(["#INVALID", "14/12/2026"]);
+});
+
+test("a filled column nobody reads is counted by name, and Excel's escaped characters become real ones", () => {
+  const book = readWorkbook(makeWorkbook({ sheets: { Sprint_Backlog: [[...qa.slice(0, 12), "one_x000D_\ntwo", "extra"], [...qa, "extra"]] }, rename: { "*info": "Reviewer" } }));
+  expect(book.ignored).toEqual([{ sheet: "Sprint_Backlog", column: "Reviewer", cells: 2 }]);
+  expect(book.rows[0].notes).toBe("one\r\ntwo");
+});
+
+test("a column added or moved at the front stops the import, because the weekly sprint has no header to find it by", () => {
+  expect(() => readWorkbook(makeWorkbook({ sheets: {}, before: { Automation_backlog: "Squad" } })))
+    .toThrow("Automation_backlog: the first columns must be the sprint, the weekly sprint without a header, and QA Member");
+  expect(() => readWorkbook(makeWorkbook({ sheets: {}, before: { Sprint_Backlog: "" } }))).toThrow("Sprint_Backlog: the first columns must be the sprint and QA Member");
 });
 
 test("a changed workbook stops with the name of what is missing", () => {

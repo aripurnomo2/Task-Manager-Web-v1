@@ -40,6 +40,10 @@ for title, headers in HEADERS.items():
                 cell.hyperlink = value["link"]
             else:
                 cell.value = value
+    if title in spec.get("before", {}):
+        at = headers.index("QA Member") + 1
+        sheet.insert_cols(at)
+        sheet.cell(1, at, spec["before"][title] or None)
     if title == "Capacity_Planning":
         sheet["L1"] = "Selected Sprint"
         sheet["M1"] = spec.get("capacitySprint", "Sprint7")

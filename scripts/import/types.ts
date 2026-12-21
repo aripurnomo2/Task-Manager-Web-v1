@@ -32,6 +32,8 @@ export type RawWorkbook = {
   rows: RawRow[];
   /** Rows that hold a sprint label and nothing else. */
   labelOnly: number;
+  /** Columns with content that the import has no use for. */
+  ignored: { sheet: string; column: string; cells: number }[];
   summary: SummaryRow[];
   capacity: CapacityRow[];
   /** The sprint the capacity sheet is set to. */

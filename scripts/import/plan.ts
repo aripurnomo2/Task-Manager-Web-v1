@@ -1,12 +1,12 @@
 // Turns the rows of the workbook into the rows of the app (PRD section 8). Error texts never name a person.
-import { fixDates, isBlank, notionInfo, oneLine, parseTicket, readDate, splitLinks, type DateNote } from "./cells.ts";
+import { fixDates, isBlank, notionInfo, oneLine, parseTicket, readDate, samePage, splitLinks, type DateNote } from "./cells.ts";
 import { sprintDefs, sprintMonth, sprintName, type SprintDef, type SprintUse, type Track } from "./sprints.ts";
 import type { Cell, RawRow, RawWorkbook } from "./types.ts";
 
 export type ImportConfig = { adminName: string; adminEmail: string; siteUrl: string; projectMerges: Record<string, string>; inactive: string[] };
 
 export type NoticeKind =
-  | "no member" | "sprint from date" | "no sprint" | "no priority" | "no ticket" | "ticket from link" | "ticket from name" | "several tickets"
+  | "no member" | "sprint from date" | "no sprint" | "no priority" | "no ticket" | "ticket from link" | "ticket from name" | "several tickets" | "text beside ticket"
   | "missing value" | "link text to title" | "other title" | "possible double" | "off day hours" | "project merged" | DateNote;
 export type Notice = { kind: NoticeKind; sheet: string; row: number; detail: string };
 
@@ -30,8 +30,13 @@ const OFFDAY = "OffDay", AUTOMATION = "Automation Test";
 const ENVIRONMENTS = ["Created", "Dev", "Prod"], PRIORITIES = ["Low", "Medium", "High"], STATUSES = ["To Do", "In Progress", "Done", "Blocked", "Pending"];
 
 export const keyOf = (text: string) => oneLine(text).toLowerCase();
-export const isOffDay = (project: string) => /^off\s*day$/i.test(project.trim());
+export const isOffDay = (project: string) => /^off[\s-]*day$/i.test(project.trim());
 export const trackOf = (r: RawRow): Track => (r.sheet === "Automation_backlog" || keyOf(r.project) === keyOf(AUTOMATION) ? "automation" : "qa");
+/** The rows with the project spellings of the config applied. Everything that looks at a project looks at these. */
+export function mergeProjects(rows: RawRow[], merges: Record<string, string>): RawRow[] {
+  const to = new Map(Object.entries(merges).map(([from, name]) => [keyOf(from), name]));
+  return rows.map((r) => ({ ...r, project: to.get(keyOf(r.project)) ?? r.project }));
+}
 const place = (r: { sheet: string; row: number }) => `${r.sheet} row ${r.row}`;
 
 /** Remembers the first spelling of a name and returns it for every later one. */
@@ -46,9 +51,10 @@ function spellings(): { (text: string): string; has(text: string): boolean; all(
 }
 
 function sprintUse(r: RawRow): SprintUse | null {
+  // The text itself is not shown: in a shifted row it can be a name.
   const read = (text: string, weekly: boolean) => {
     const name = sprintName(text, weekly);
-    if (!name) throw new Error(`${place(r)}: unknown sprint "${oneLine(text)}"`);
+    if (!name) throw new Error(`${place(r)}: the ${weekly ? "weekly " : ""}sprint is not one the import knows`);
     return name;
   };
   if (!r.sprint) return null;
@@ -76,10 +82,13 @@ function hours(r: RawRow, cell: Cell): number | null {
   return cell;
 }
 
+const hoursText = (r: RawRow) => `estimate ${r.est ?? "empty"}, actual ${r.actual ?? "empty"}`;
+const isNumber = (ticket: string) => /^[A-Za-z][A-Za-z0-9]*-\d+$/.test(ticket);
+
 function choice(r: RawRow, field: string, text: string, allowed: string[]): string | null {
   if (isBlank(text)) return null;
   const value = allowed.find((a) => keyOf(a) === keyOf(text));
-  if (!value) throw new Error(`${place(r)}: unknown ${field} "${oneLine(text)}"`);
+  if (!value) throw new Error(`${place(r)}: the ${field} is not one the import knows`);
   return value;
 }
 
@@ -87,22 +96,25 @@ export function planImport(raw: RawWorkbook, config: ImportConfig): ImportPlan {
   const notices: Notice[] = [], skipped: RawRow[] = [], tasks: TaskDef[] = [];
   const note = (r: RawRow, kind: NoticeKind, detail = "") => notices.push({ kind, sheet: r.sheet, row: r.row, detail });
 
-  const owned = raw.rows.filter((r) => !isBlank(r.member));
+  const rows = mergeProjects(raw.rows, config.projectMerges);
+  const owned = rows.filter((r) => !isBlank(r.member));
   const sprints = findSprints(owned);
   const member = spellings(), project = spellings(), code = spellings();
   project(AUTOMATION);
   project(OFFDAY);
 
-  const merges = new Map(Object.entries(config.projectMerges).map(([from, to]) => [keyOf(from), to]));
-  const written = new Set(owned.map((r) => keyOf(r.project)));
-  if ([...merges.keys()].some((from) => !written.has(from))) throw new Error("config.json: projectMerges has a project that is not in the workbook");
+  const written = new Set([AUTOMATION, OFFDAY, ...raw.rows.filter((r) => !isBlank(r.member)).map((r) => r.project)].map(keyOf));
+  if (Object.entries(config.projectMerges).flat().some((name) => !written.has(keyOf(name)))) throw new Error("config.json: projectMerges has a project that is not in the workbook");
 
-  // Ticket numbers by Notion page, from every row that has a number, wherever it stands.
-  const pages = new Map<string, string>();
+  // Tickets by Notion page, from every row that has one, wherever it stands. A page that several tickets link to says nothing.
+  const numbers = new Map<string, Set<string>>(), names = new Map<string, Set<string>>();
   for (const r of owned) {
     const ticket = parseTicket(r.ticket).code, page = notionInfo(splitLinks(r.linkText, r.linkUrl).url ?? "").pageId;
-    if (ticket && page && !pages.has(page)) pages.set(page, ticket);
+    if (!ticket || !page) continue;
+    const by = isNumber(ticket) ? numbers : names;
+    by.set(page, (by.get(page) ?? new Set()).add(code(ticket)));
   }
+  const onlyOne = (found: Set<string> | undefined) => (found?.size === 1 ? [...found][0] : null);
 
   const tickets = new Map<string, ImportPlan["tickets"][number]>();
   const tracks = new Map<string, Set<Track>>([[AUTOMATION, new Set()], [OFFDAY, new Set<Track>(["qa", "automation"])]]);
@@ -112,18 +124,20 @@ export function planImport(raw: RawWorkbook, config: ImportConfig): ImportPlan {
   const workKey = (r: RawRow) => `${keyOf(r.member)}|${keyOf(r.ticket)}`;
   for (const r of owned) if (r.sheet === "Automation_backlog" && !isBlank(r.ticket) && !inAutomation.has(workKey(r))) inAutomation.set(workKey(r), r);
 
-  raw.rows.forEach((r, n) => {
+  rows.forEach((r, n) => {
     if (isBlank(r.member)) {
-      note(r, "no member");
+      note(r, "no member", hoursText(r));
       return void skipped.push(r);
     }
     const track = trackOf(r), use = sprintUse(r);
-    let sprint = use && sprints.find((s) => s.track === track && s.name === use.name);
+    const weekly = use ? null : sprintName(r.weekly, true);
+    let sprint = use ? sprints.find((s) => s.track === track && s.name === use.name) : sprints.find((s) => s.track === track && s.name === weekly);
+    if (sprint && weekly) note(r, "sprint from date", sprint.label);
     if (!sprint) {
       const start = readDate(r.start);
       const fits = start ? sprints.filter((s) => s.track === track && s.start <= start && start <= s.end) : [];
       if (fits.length !== 1) {
-        note(r, "no sprint", `estimate ${r.est ?? "empty"}, actual ${r.actual ?? "empty"}`);
+        note(r, "no sprint", hoursText(r));
         return void skipped.push(r);
       }
       sprint = fits[0];
@@ -131,9 +145,8 @@ export function planImport(raw: RawWorkbook, config: ImportConfig): ImportPlan {
     }
 
     const owner = member(r.member), off = isOffDay(r.project);
-    const merged = merges.get(keyOf(r.project));
-    const projectName = isBlank(r.project) ? null : off ? OFFDAY : project(merged ?? r.project);
-    if (merged) note(r, "project merged", `${oneLine(r.project)} to ${projectName}`);
+    const typed = raw.rows[n].project, projectName = isBlank(r.project) ? null : off ? OFFDAY : project(r.project);
+    if (typed !== r.project) note(r, "project merged", `${oneLine(typed)} to ${projectName}`);
     if (projectName) tracks.set(projectName, (tracks.get(projectName) ?? new Set()).add(track));
 
     const environment = choice(r, "environment", r.environment, ENVIRONMENTS), status = choice(r, "status", r.status, STATUSES);
@@ -156,14 +169,18 @@ export function planImport(raw: RawWorkbook, config: ImportConfig): ImportPlan {
     let ticket = cell.code;
     if (off) ticket = null;
     else if (!ticket) {
-      ticket = (notion.pageId && pages.get(notion.pageId)) || notion.code || (notion.title && oneLine(notion.title.slice(0, 60)));
+      const page = notion.pageId ?? "";
+      ticket = onlyOne(numbers.get(page)) ?? notion.code ?? onlyOne(names.get(page)) ?? (notion.title && oneLine(notion.title.slice(0, 60)));
       note(r, ticket ? "ticket from link" : "no ticket", ticket ?? "");
-    } else if (!/^[A-Za-z][A-Za-z0-9]*-\d+$/.test(ticket)) note(r, "ticket from name", ticket);
+    } else if (!isNumber(ticket)) note(r, "ticket from name", ticket);
     if (cell.others.length) note(r, "several tickets", [cell.code, ...cell.others].join(", "));
 
+    const beside = off ? cell.rest || oneLine(r.ticket) : cell.rest;
+    if (beside && !isBlank(beside)) note(r, "text beside ticket", beside);
+
     const links = [...link.more], notes: string[] = [];
-    if (cell.others.length) notes.push(`Also covers ${cell.others.join(", ")}.`);
-    if (cell.rest) notes.push(`Ticket cell: ${cell.rest}.`);
+    if (cell.others.length && !off) notes.push(`Also covers ${cell.others.join(", ")}.`);
+    if (beside && !isBlank(beside)) notes.push(`Ticket cell: ${beside}.`);
     if (ticket) {
       ticket = code(ticket);
       const title = link.title ?? notion.title, known = tickets.get(ticket);
@@ -171,9 +188,8 @@ export function planImport(raw: RawWorkbook, config: ImportConfig): ImportPlan {
       else {
         if (link.title && known.title && keyOf(link.title) !== keyOf(known.title)) note(r, "other title", link.title);
         known.title ??= title;
-        const samePage = notion.pageId && notion.pageId === notionInfo(known.url ?? "").pageId;
         if (link.url && !known.url) known.url = link.url;
-        else if (link.url && link.url !== known.url && !samePage) links.unshift(link.url);
+        else if (link.url && known.url && !samePage(link.url, known.url)) links.unshift(link.url);
       }
       const prefix = /^([A-Za-z][A-Za-z0-9]*)-\d+$/.exec(ticket)?.[1].toUpperCase();
       if (prefix && projectName) {
