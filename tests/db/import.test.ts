@@ -2,13 +2,16 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { planImport } from "../../scripts/import/plan.ts";
 import { expectedTotals } from "../../scripts/import/proof.ts";
 import { importSql, inviteCode, proofSql } from "../../scripts/import/sql.ts";
 import type { RawRow } from "../../scripts/import/types.ts";
 import { autoRow, book, config, qaRow } from "../import/rows.ts";
 import { newUser, rows, service, uniqueEmail } from "./helpers";
+
+// Every run starts the Supabase CLI, which takes seconds on a busy machine.
+vi.setConfig({ testTimeout: 90_000 });
 
 const env = { ...process.env, DO_NOT_TRACK: "1", SUPABASE_TELEMETRY_DISABLED: "1" };
 
