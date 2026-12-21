@@ -441,12 +441,12 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
               <p className="hint span-4">{hint}</p>
             </>
           )}
-          <Select id={IDS.project} label="Project" value={v.projectId} invalid={invalid.project} onChange={(projectId) => edit({ projectId })}>
+          <Select className="phone-row" id={IDS.project} label="Project" value={v.projectId} invalid={invalid.project} onChange={(projectId) => edit({ projectId })}>
             <option value="">Choose a project</option>
             {listed.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
           {!off && (
-            <Select id={IDS.env} label="Environment" value={v.env} invalid={invalid.env} onChange={(env) => edit({ env: env as Env | "" })}>
+            <Select className="phone-row" id={IDS.env} label="Environment" value={v.env} invalid={invalid.env} onChange={(env) => edit({ env: env as Env | "" })}>
               {v.env === "" && <option value="">Choose an environment</option>}
               {ENVS.map((e) => <option key={e}>{e}</option>)}
             </Select>
