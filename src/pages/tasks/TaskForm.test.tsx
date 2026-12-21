@@ -431,21 +431,22 @@ describe("TaskForm edit", () => {
     expect(onDone).toHaveBeenCalledWith({ kind: "saved", sprintId: "q2", track: "qa" });
   });
 
-  it("refuses an imported row until ticket, project, environment and status are filled", async () => {
+  it("refuses an imported row until ticket, project, environment, status and priority are filled", async () => {
     mount({ task: task({ ticketCode: null, ticketTitle: null, ticketUrl: null, projectId: null, projectName: null, environment: null, status: null, priority: null }) });
     expect(screen.getByRole("dialog", { name: "Edit task without a ticket" })).toBeInTheDocument();
     expect(f("Ticket")).not.toHaveAttribute("readonly");
     expect(f("Ticket").value).toBe("");
     expect(screen.getByText("This task was imported without a ticket. Enter its ticket to save it.")).toBeInTheDocument();
     await submit("Save changes");
-    expect(alertText()).toBe("Enter a ticket. Choose a project. Choose an environment. Choose a status.");
+    expect(alertText()).toBe("Enter a ticket. Choose a project. Choose an environment. Choose a status. Choose a priority.");
     expect(saveTask).not.toHaveBeenCalled();
     await type("Ticket", "BILL-5");
     await userEvent.selectOptions(f("Project"), "Billing");
     await userEvent.selectOptions(f("Environment"), "Prod");
     await userEvent.selectOptions(f("Status"), "To Do");
+    await userEvent.selectOptions(f("Priority"), "Low");
     await submit("Save changes");
-    expect(saveTask).toHaveBeenCalledWith({}, "t1", "w1", expect.objectContaining({ ticketCode: "BILL-5", projectId: "p-bill", environment: "Prod", status: "To Do", priority: "Medium" }));
+    expect(saveTask).toHaveBeenCalledWith({}, "t1", "w1", expect.objectContaining({ ticketCode: "BILL-5", projectId: "p-bill", environment: "Prod", status: "To Do", priority: "Low" }));
   });
 
   it("keeps a saved project that is no longer listed", () => {

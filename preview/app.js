@@ -1494,10 +1494,10 @@
     var defProject = e.project || (track === "automation" && !entry && team().projects.automation.indexOf("Automation Test") >= 0 ? "Automation Test" : "");
     setProjectOptions(track, defProject);
     setSprintOptions(track, e.sprint);
-    // An imported row may lack environment or status; the form asks for them instead of guessing.
-    var env = e.env || (entry && !isOffDay(entry) ? "" : "Dev"), status = p.status || e.status || (entry ? "" : "To Do");
+    // An imported row may lack environment, status or priority; the form asks for them instead of guessing.
+    var env = e.env || (entry && !isOffDay(entry) ? "" : "Dev"), status = p.status || e.status || (entry ? "" : "To Do"), priority = e.priority || (entry ? "" : "Medium");
     entryForm.env.innerHTML = options(ENVS, env, env ? null : "Choose an environment");
-    entryForm.priority.innerHTML = options(PRIORITIES, e.priority || "Medium");
+    entryForm.priority.innerHTML = options(PRIORITIES, priority, priority ? null : "Choose a priority");
     entryForm.status.innerHTML = options(STATUSES, status, status ? null : "Choose a status");
     entryForm.start.value = e.start || "";
     entryForm.end.value = e.end || "";
@@ -1566,6 +1566,7 @@
     if (!d.project) bad(entryForm.project, "Choose a project.");
     if (d.project !== OFFDAY && !d.env) bad(entryForm.env, "Choose an environment.");
     if (!d.status) bad(entryForm.status, "Choose a status.");
+    if (!d.priority) bad(entryForm.priority, "Choose a priority.");
     if (!d.sprint) bad(entryForm.sprint, "Every " + (d.track === "automation" ? "automation " : "") + "sprint is closed. Ask an admin to reopen or create one.");
     if (d.url && !isUrl(d.url)) bad(entryForm.url, "Ticket link must start with http:// or https://.");
     if (d.links.some(function (l) { return !isUrl(l); })) bad(entryForm.links, "Each other link must start with http:// or https://.");

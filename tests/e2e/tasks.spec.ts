@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createAccount, serviceClient, signInUi, uniqueEmail, watchConsole } from "./support";
+import { createAccount, serviceClient, shoot, signInUi, uniqueEmail, watchConsole } from "./support";
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 // The refused save is an HTTP error that the browser logs; the page shows the message itself.
@@ -361,13 +361,13 @@ test("a direct visit to an unknown ticket says it is not in this team", async ({
   noErrors();
 });
 
-test("an imported task without ticket, project, environment and status is listed, edited inline and needs every field in the form", async ({ page }) => {
+test("an imported task without ticket, project, environment, status and priority is listed, edited inline and needs every field in the form", async ({ page }) => {
   const noErrors = watchConsole(page);
   const s = await seedTeam();
   const db = serviceClient();
   const imported = await db.from("work_entries").insert({
     team_id: s.teamId, sprint_id: s.sprintId, owner_id: s.dina.memberId, track: "qa", ticket_id: null, project_id: null,
-    environment: null, status: null, priority: "Medium", est_hours: 3,
+    environment: null, status: null, priority: null, est_hours: 3,
   }).select("id").single();
   if (imported.error) throw imported.error;
   const id = imported.data.id as string;
@@ -384,12 +384,13 @@ test("an imported task without ticket, project, environment and status is listed
   await expect(page.locator(".result-line [role=status]")).toHaveText("1 task in 1 ticket, all by you");
   await expect(nav(page).getByRole("link", { name: /QA tasks/ })).toContainText("1 open");
 
-  // Opened as is, the form names all four missing fields and sends nothing.
+  // Opened as is, the form names all five missing fields and sends nothing.
   await page.getByRole("button", { name: "Edit task without a ticket" }).click();
   const form = page.getByRole("dialog", { name: "Edit task without a ticket" });
   await expect(form.getByText("This task was imported without a ticket. Enter its ticket to save it.")).toBeVisible();
   await form.getByRole("button", { name: "Save changes" }).click();
-  await expect(form.getByRole("alert")).toHaveText("Enter a ticket. Choose a project. Choose an environment. Choose a status.");
+  await expect(form.getByRole("alert")).toHaveText("Enter a ticket. Choose a project. Choose an environment. Choose a status. Choose a priority.");
+  await shoot(page, "task-form-imported");
   await form.getByRole("button", { name: "Cancel" }).click();
   await expect(form).toBeHidden();
 
@@ -401,10 +402,11 @@ test("an imported task without ticket, project, environment and status is listed
 
   await page.getByRole("button", { name: "Edit task without a ticket" }).click();
   await form.getByRole("button", { name: "Save changes" }).click();
-  await expect(form.getByRole("alert")).toHaveText("Enter a ticket. Choose a project. Choose an environment.");
+  await expect(form.getByRole("alert")).toHaveText("Enter a ticket. Choose a project. Choose an environment. Choose a priority.");
   await form.getByLabel("Project").selectOption({ label: "Billing" });
   await form.getByRole("button", { name: "Save changes" }).click();
-  await expect(form.getByRole("alert")).toHaveText("Enter a ticket. Choose an environment.");
+  await expect(form.getByRole("alert")).toHaveText("Enter a ticket. Choose an environment. Choose a priority.");
+  await form.getByLabel("Priority").selectOption("Low");
   await form.getByLabel("Ticket", { exact: true }).fill("BILL-2150");
   await form.getByLabel("Title", { exact: true }).fill("Refund rounding");
   await expect(form.getByText("New ticket. It is created when you add the task.")).toBeVisible();

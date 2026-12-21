@@ -37,14 +37,14 @@ type Props = {
 
 type Values = {
   track: Track; ticket: string; title: string; url: string; links: string; projectId: string;
-  env: Env | ""; status: Status | ""; priority: Priority; start: string; end: string; est: string; actual: string; notes: string; sprintId: string;
+  env: Env | ""; status: Status | ""; priority: Priority | ""; start: string; end: string; est: string; actual: string; notes: string; sprintId: string;
 };
-type Field = "ticket" | "project" | "env" | "status" | "sprint" | "url" | "links" | "end" | "est" | "actual";
+type Field = "ticket" | "project" | "env" | "status" | "priority" | "sprint" | "url" | "links" | "end" | "est" | "actual";
 // preset: the lookup of a ticket preset by the ticket page, whose preset values were kept.
 type Lookup = { known: number; preset: boolean } | "new" | null;
 
 const IDS: Record<Field, string> = {
-  ticket: "task-ticket", project: "task-project", env: "task-env", status: "task-status", sprint: "task-sprint",
+  ticket: "task-ticket", project: "task-project", env: "task-env", status: "task-status", priority: "task-priority", sprint: "task-sprint",
   url: "task-url", links: "task-links", end: "task-end", est: "task-est", actual: "task-actual",
 };
 const FOLD_FIELDS: Field[] = ["sprint", "url", "links"];
@@ -108,7 +108,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
     if (task) {
       return {
         track: task.track, ticket: task.ticketCode ?? "", title: task.ticketTitle ?? "", url: task.ticketUrl ?? "", links: task.links.join("\n"),
-        projectId: task.projectId ?? "", env: task.environment ?? (task.isOffDay ? "Dev" : ""), status: task.status ?? "", priority: task.priority ?? "Medium",
+        projectId: task.projectId ?? "", env: task.environment ?? (task.isOffDay ? "Dev" : ""), status: task.status ?? "", priority: task.priority ?? "",
         start: task.startDate ?? "", end: task.endDate ?? "", est: num(task.estHours), actual: num(task.actualHours), notes: task.notes ?? "", sprintId: task.sprintId,
       };
     }
@@ -284,6 +284,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
     if (!v.projectId) problems.push(["project", "Choose a project."]);
     if (!off && !v.env) problems.push(["env", "Choose an environment."]);
     if (!v.status) problems.push(["status", "Choose a status."]);
+    if (!v.priority) problems.push(["priority", "Choose a priority."]);
     if (!v.sprintId) problems.push(["sprint", `Every ${v.track === "automation" ? "automation " : ""}sprint is closed. Ask an admin to reopen or create one.`]);
     const url = v.url.trim();
     if (!off && url && !isUrl(url)) problems.push(["url", "Ticket link must start with http:// or https://."]);
@@ -293,7 +294,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
     const actual = off ? { value: 0, bad: false } : hoursOf(IDS.actual, v.actual);
     if (est.bad) problems.push(["est", "Estimate cannot be negative."]);
     if (actual.bad) problems.push(["actual", "Actual hours cannot be negative."]);
-    if (problems.length || v.status === "" ) return { input: null, problems };
+    if (problems.length || v.status === "" || v.priority === "") return { input: null, problems };
     return {
       problems,
       input: {
@@ -396,7 +397,7 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
     onClose();
     onCopyAsProd({
       track: task.track, ticketCode: task.ticketCode, title: task.ticketTitle, url: task.ticketUrl, links: task.links,
-      projectId: task.projectId ?? undefined, sprintId: task.sprintId, priority: task.priority ?? "Medium", estHours: task.estHours,
+      projectId: task.projectId ?? undefined, sprintId: task.sprintId, priority: task.priority ?? undefined, estHours: task.estHours,
       environment: "Prod", status: "To Do",
     });
   }
@@ -455,7 +456,8 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
             {v.status === "" && <option value="">Choose a status</option>}
             {STATUSES.map((s) => <option key={s}>{s}</option>)}
           </Select>
-          <Select id="task-priority" label="Priority" value={v.priority} onChange={(priority) => edit({ priority: priority as Priority })}>
+          <Select id={IDS.priority} label="Priority" value={v.priority} invalid={invalid.priority} onChange={(priority) => edit({ priority: priority as Priority | "" })}>
+            {v.priority === "" && <option value="">Choose a priority</option>}
             {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
           </Select>
           <TextField label="Start date" name="start" type="date" value={v.start} onChange={(e) => edit({ start: e.target.value })} />
