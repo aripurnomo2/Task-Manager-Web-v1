@@ -12,12 +12,14 @@ Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RL
 |---|---|
 | `docs/PRD.md` | Apa yang dibangun: pengguna dan hak akses, konsep data, halaman, rumus, migrasi dari spreadsheet, pendekatan teknis, aturan akses, dan daftar keputusan |
 | `docs/DESIGN.md` | Arah tampilan: warna, huruf, tata letak, gerak |
+| `docs/DEPLOY.md` | Cara naik ke produksi dengan Supabase dan Vercel |
 | `preview/` | Preview yang bisa diklik: `index.html`, `styles.css`, `app.js`, dan font di `fonts/` |
 | `supabase/` | Konfigurasi Supabase lokal (`config.jsonc`) dan migrasi database |
 | `tests/db/` | Tes Vitest yang memanggil API Supabase lokal dengan akun sungguhan |
 | `src/`, `index.html`, `public/` | Aplikasi React (Vite + TypeScript) |
 | `scripts/import/`, `tests/import/` | Skrip import dari spreadsheet dan tesnya. Tesnya memakai data karangan |
 | `tests/e2e/` | Tes Playwright untuk alur lengkap di browser |
+| `vercel.json` | Pengaturan Vercel: semua alamat diarahkan ke `index.html` |
 | `package.json` | Semua perintah npm (lihat tabel di bawah) |
 | `AGENTS.md` | Aturan kerja untuk agen AI di repo ini (`CLAUDE.md` hanya menunjuk ke file ini) |
 
