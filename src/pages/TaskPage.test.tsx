@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
+import { createMemoryRouter, Outlet, RouterProvider, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/supabase", () => ({ supabase: {} }));
@@ -20,8 +20,10 @@ import { OWN_ONLY, listOwners, listProjectDetails, listTasks, saveInlineEdits, t
 import { SprintChoiceProvider } from "../team/SprintChoice";
 import { TeamContext, type TeamValue } from "../team/TeamContext";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
+import { defaultCriteria } from "../lib/export";
 import { ToastProvider } from "../ui/Toast";
 import { UnsavedProvider } from "../ui/unsaved";
+import { savedCriteria } from "./export/saved-criteria";
 import { task } from "./tasks/fixtures";
 import { TaskPage } from "./TaskPage";
 
@@ -52,6 +54,9 @@ const EKA_DONE = task({
 });
 const MINE_2 = task({ id: "d", sprintId: "q2", ticketId: "tk2", ticketCode: "BILL-2146", ticketTitle: "Refund email", createdAt: "2026-12-04T09:00:00Z" });
 
+/** Stands in for Export: shows the criteria it was opened with. */
+const ExportProbe = () => <output aria-label="criteria">{JSON.stringify((useLocation().state as { criteria?: unknown } | null)?.criteria)}</output>;
+
 function mount(o: { track?: Track; isAdmin?: boolean; isMember?: boolean; state?: unknown } = {}) {
   const track = o.track ?? "qa";
   const team: TeamValue["team"] = { id: "t1", name: "Billing QA", people: 3, isAdmin: o.isAdmin ?? true, isMember: o.isMember ?? true, memberId: "m1" };
@@ -66,6 +71,7 @@ function mount(o: { track?: Track; isAdmin?: boolean; isMember?: boolean; state?
       { path: "/t/t1/qa", element: page },
       { path: "/t/t1/automation", element: page },
       { path: "/t/t1/sprints", element: <p>Sprints page</p> },
+      { path: "/t/t1/export", element: <ExportProbe /> },
     ],
   }], { initialEntries: [{ pathname: `/t/t1/${track}`, state: o.state ?? null }] });
   return render(<RouterProvider router={router} />);
@@ -392,5 +398,47 @@ describe("TaskPage list", () => {
     const copy = await screen.findByRole("dialog", { name: "New task from BILL-2145" });
     expect(within(copy).getByLabelText("Environment")).toHaveValue("Prod");
     expect(within(copy).getByLabelText("Ticket")).toHaveValue("BILL-2145");
+  });
+});
+
+describe("Export these", () => {
+  const button = () => screen.getByRole("button", { name: "Export these" });
+
+  it("opens Export with the sprint, the type and every filter of the list", async () => {
+    mount();
+    await results();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "eka");
+    await userEvent.click(moreFilters());
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Environment" }), "Prod");
+    await userEvent.click(button());
+    const criteria: unknown = JSON.parse((await screen.findByLabelText("criteria")).textContent!);
+    expect(criteria).toMatchObject({
+      what: "tasks", sprintIds: ["q2"], tracks: ["qa"], environments: ["Prod"], search: "eka", memberIds: null, statuses: null, priorities: null,
+    });
+  });
+
+  it("is not offered when no task matches", async () => {
+    mount();
+    await results();
+    expect(button()).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "nothing like this");
+    expect(await screen.findByText("No tasks match these filters")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Export these" })).not.toBeInTheDocument();
+  });
+
+  it("asks before leaving unsaved edits, and Cancel changes nothing", async () => {
+    const earlier = defaultCriteria(Q1, null, "2026-12-21");
+    savedCriteria.set("u1:t1", earlier);
+    mount();
+    await results();
+    const status = screen.getAllByRole("combobox", { name: /^Status/ }).find((s) => s.closest(".task-list"))!;
+    await userEvent.selectOptions(status, "Blocked");
+    await userEvent.click(button());
+    const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText("criteria")).not.toBeInTheDocument();
+    expect(status).toHaveValue("Blocked");
+    expect(savedCriteria.get("u1:t1")).toBe(earlier);
+    savedCriteria.clear();
   });
 });

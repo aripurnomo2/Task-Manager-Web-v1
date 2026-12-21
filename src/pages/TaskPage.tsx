@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useNavigate } from "react-router";
+import { criteriaFromList } from "../lib/export";
 import type { Sprint, Track } from "../lib/planning";
 import { loadPrefs } from "../lib/prefs";
 import { weekdaysBetween } from "../lib/sprint-math";
@@ -15,6 +17,7 @@ import { SprintSelect } from "../ui/SprintSelect";
 import { StateBlock, StateView } from "../ui/StateView";
 import { useToast } from "../ui/Toast";
 import { useDocumentTitle } from "../ui/useDocumentTitle";
+import type { ExportState } from "./Export";
 import { BarActions, NoSprintState, useListEdits, useReturnScroll, useScrollWhenReady, useTaskData } from "./tasks/taskPageParts";
 import { FilterBar, readFilters, saveFilters } from "./tasks/FilterBar";
 import { TaskForm, type TaskPreset } from "./tasks/TaskForm";
@@ -93,6 +96,7 @@ type FormState = { key: number; task: Task | null; preset?: TaskPreset };
 function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, setMoreOpen, refocusRef, returnScroll }: SprintTasksProps) {
   const { team, profile } = useTeam();
   const { chosen, choose } = useSprintChoice();
+  const navigate = useNavigate();
   const copy = COPY[track];
   const [form, setForm] = useState<FormState | null>(null);
   const formSeq = useRef(0);
@@ -151,6 +155,12 @@ function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, se
   const change = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
   const clear = () => setFilters((f) => ({ ...EMPTY_FILTERS, sort: f.sort }));
 
+  // With unsaved row edits the unsaved-changes guard asks before the page changes.
+  function exportThese() {
+    const state: ExportState = { criteria: criteriaFromList(sprint, filters, team.memberId) };
+    void navigate(`/t/${team.id}/export`, { state });
+  }
+
   async function done(result: { kind: "added" | "saved" | "deleted"; sprintId: string; track: Track }) {
     setForm(null);
     const elsewhere = result.kind !== "deleted" && chosen(result.track)?.id !== result.sprintId;
@@ -198,6 +208,7 @@ function SprintTasks({ track, sprint, sprints, filters, setFilters, moreOpen, se
         <div className="result-line">
           <span role="status">{resultText(list, tasks.length, filtered, ctx)}</span>
           {filtered && <Button small className="btn-quiet" onClick={clear}>Clear filters</Button>}
+          {list.length > 0 && <Button small className="btn-quiet" onClick={exportThese}>Export these</Button>}
         </div>
         {list.length === 0 ? (
           <StateBlock
