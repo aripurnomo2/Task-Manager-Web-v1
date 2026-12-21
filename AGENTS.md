@@ -1,6 +1,6 @@
 # QA Task Manager
 
-A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The database schema (`supabase/`) and its tests (`tests/db/`) exist, and the app (sign in, teams, sidebar, Settings, Team, Sprints, QA tasks, Automation, My work, the task form, the ticket page, Dashboard and Capacity; Export is still a placeholder) is built; the rest is the plan (`docs/PRD.md`), the visual direction (`docs/DESIGN.md`) and a clickable static preview (`preview/`).
+A website that replaces the QA team's sprint spreadsheet: each member logs their work per sprint, the whole team sees progress, and capacity is computed from those logs. The database schema (`supabase/`) and its tests (`tests/db/`) exist, and the app (sign in, teams, sidebar, Settings, Team, Sprints, QA tasks, Automation, My work, the task form, the ticket page, Dashboard, Capacity and Export) is built; the rest is the plan (`docs/PRD.md`), the visual direction (`docs/DESIGN.md`) and a clickable static preview (`preview/`).
 
 ## Read first
 
@@ -20,7 +20,7 @@ A website that replaces the QA team's sprint spreadsheet: each member logs their
 | `preview/fonts/` | Self-hosted font and its licence |
 | `preview/data.js` | Real team data loaded as `window.QA_DATA`. Local only, ignored by git |
 | `index.html`, `vite.config.ts`, `tsconfig*.json`, `eslint.config.js` | App entry and tooling for the React app (Vite + TypeScript) |
-| `src/` | The React app: `main.tsx`, `App.tsx`, `routes.tsx`, and the folders `lib/` (Supabase calls and helpers), `ui/` (shared components), `auth/` (session and route guard), `pages/` (one file per page, plus page dialogs next to their page; `pages/team/` holds the sections of the Team page; `TaskPage.tsx` is QA tasks and Automation, `MyWork.tsx` is My work, `Ticket.tsx` is the ticket page, and `pages/tasks/` holds what they share: the task list, filter bar, task form, inline edits and page parts), `team/` (team shell and sidebar), `styles/` (tokens and base CSS ported from the preview). `test/setup.ts` is the Vitest setup; tests sit next to the code (`*.test.ts`, `*.test.tsx`) |
+| `src/` | The React app: `main.tsx`, `App.tsx`, `routes.tsx`, and the folders `lib/` (Supabase calls and helpers), `ui/` (shared components), `auth/` (session and route guard), `pages/` (one file per page, plus page dialogs next to their page; `pages/team/` holds the sections of the Team page; `TaskPage.tsx` is QA tasks and Automation, `MyWork.tsx` is My work, `Ticket.tsx` is the ticket page, `Export.tsx` is Export with its data hook in `pages/export/`, and `pages/tasks/` holds what they share: the task list, filter bar, task form, inline edits and page parts), `team/` (team shell and sidebar), `styles/` (tokens and base CSS ported from the preview). `test/setup.ts` is the Vitest setup; tests sit next to the code (`*.test.ts`, `*.test.tsx`) |
 | `public/` | Static files served as-is: the self-hosted font in `public/fonts/` |
 | `scripts/` | Small Node scripts, e.g. `env-local.mjs` |
 | `supabase/` | Local Supabase config (`config.jsonc`) and migrations |

@@ -4,7 +4,7 @@ Rencana dan preview untuk website pencatat pekerjaan tim QA per sprint, penggant
 
 ## Status
 
-Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya sudah punya Sign in, Create an account, link undangan, Choose a team, sidebar tim, halaman Settings, halaman Team (nama tim, orang dan hak akses, undangan, project), halaman Sprints (panjang sprint, buat, ubah, aktifkan, tutup, buka lagi, hapus), daftar QA tasks dan Automation (per ticket, filter, ubah status dan jam aktual di baris dengan Save, Undo, dan Save all), My work, form Add new task / Edit task, halaman ticket dengan riwayatnya, Dashboard (panel per jenis kerja dengan sprintnya sendiri, lalu Needs attention), dan Capacity (jam tersedia per orang per bulan dibanding pekerjaan yang dicatat, dengan baris sendiri yang bisa diisi). Export masih berupa placeholder dan akan menyusul. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `docs/PRD.md` masih draft untuk direview (revisi 6).
+Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya sudah punya Sign in, Create an account, link undangan, Choose a team, sidebar tim, halaman Settings, halaman Team (nama tim, orang dan hak akses, undangan, project), halaman Sprints (panjang sprint, buat, ubah, aktifkan, tutup, buka lagi, hapus), daftar QA tasks dan Automation (per ticket, filter, ubah status dan jam aktual di baris dengan Save, Undo, dan Save all), My work, form Add new task / Edit task, halaman ticket dengan riwayatnya, Dashboard (panel per jenis kerja dengan sprintnya sendiri, lalu Needs attention), dan Capacity (jam tersedia per orang per bulan dibanding pekerjaan yang dicatat, dengan baris sendiri yang bisa diisi). Halaman Export mengunduh task atau kapasitas sebagai CSV atau Excel dengan kriteria yang sama seperti filter daftar task, dan bisa dibuka langsung dari daftar lewat tombol Export these. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `docs/PRD.md` masih draft untuk direview (revisi 6).
 
 ## Isi repo
 
@@ -174,7 +174,7 @@ Perintah lain, termasuk build, lint, dan semua jenis tes, ada di tabel "Perintah
 
 ## Data dan privasi
 
-Repo ini publik. `preview/data.js`, file spreadsheet (`*.xlsx`, `*.xls`) dan file CSV, termasuk hasil export dari aplikasi nanti, berisi nama orang, judul ticket, dan link internal. Semuanya ada di `.gitignore` dan tidak boleh di-commit.
+Repo ini publik. `preview/data.js`, file spreadsheet (`*.xlsx`, `*.xls`) dan file CSV, termasuk hasil export dari aplikasi, berisi nama orang, judul ticket, dan link internal. Semuanya ada di `.gitignore` dan tidak boleh di-commit.
 
 ## Lisensi
 

@@ -795,7 +795,7 @@
       '<label class="check"><input type="checkbox" data-filter="mine"' + (f.mine ? " checked" : "") + "> Only my tasks</label>" +
       '<label class="check"><input type="checkbox" data-filter="missing"' + (f.missing ? " checked" : "") + "> Done without actual hours</label></div>" +
       '<div class="result-line"><span id="result-count" role="status">' + resultText(track) + "</span>" +
-      '<button type="button" class="btn btn-quiet btn-small" data-action="clear-filters" id="clear-filters"' + (anyFilter() ? "" : " hidden") + ">Clear filters</button>" + '<button type="button" class="btn btn-quiet btn-small" data-action="export-filtered">Export these</button>' + groupTools() + "</div>";
+      '<button type="button" class="btn btn-quiet btn-small" data-action="clear-filters" id="clear-filters"' + (anyFilter() ? "" : " hidden") + ">Clear filters</button>" + '<button type="button" class="btn btn-quiet btn-small" data-action="export-filtered" id="export-these"' + (filtered(track).length ? "" : " hidden") + '>Export these</button>' + groupTools() + "</div>";
     return head + workBar(sprintPicker(track), barActionsHtml(track), track) + closedBanner(track) + toolbar + '<div id="task-results">' + renderResults(track) + "</div>";
   }
   function rerenderResults() {
@@ -804,6 +804,7 @@
     $("task-results").innerHTML = renderResults(r.name);
     $("result-count").textContent = resultText(r.name);
     $("clear-filters").hidden = !anyFilter();
+    $("export-these").hidden = !filtered(r.name).length;
     var mc = $("more-count"), n = moreFilterCount();
     mc.textContent = n; mc.hidden = !n;
   }
@@ -1123,7 +1124,7 @@
     var keys = ["qa", "automation"].map(function (k) { var n = currentSprintName(k); return n ? k + "|" + n : null; }).filter(Boolean);
     var s = current(MAIN);
     return { what: "tasks", sprints: keys, months: [s ? monthOf(s) : todayISO().slice(0, 7)], tracks: ["qa", "automation"], owners: people(),
-      statuses: STATUSES.concat([""]), project: "", from: "", to: "", q: "", missing: false, offday: true, format: "csv" };
+      statuses: STATUSES.concat([""]), envs: ENVS.concat([""]), priorities: PRIORITIES.concat([""]), project: "", from: "", to: "", q: "", missing: false, offday: true, format: "csv" };
   }
   function exp() { if (!ui.exp) ui.exp = exportDefaults(); return ui.exp; }
   function exportFromFilters() {
@@ -1133,7 +1134,8 @@
     if (f.owner) x.owners = [f.owner]; else if (f.mine) x.owners = [db.session.userId];
     if (f.status) x.statuses = [f.status];
     x.project = f.project; x.from = f.from; x.to = f.to; x.q = f.q; x.missing = f.missing;
-    if (f.env || f.priority) x.note = "Environment and priority filters are not part of export; all environments and priorities are included.";
+    if (f.env) x.envs = [f.env];
+    if (f.priority) x.priorities = [f.priority];
     guardThen(function () { ui.exp = x; go("#/export"); });
   }
   function exportTasks(x) {
@@ -1142,6 +1144,7 @@
     return t.entries.filter(function (e) {
       if (x.sprints.indexOf(e.track + "|" + e.sprint) < 0 || x.tracks.indexOf(e.track) < 0 || x.owners.indexOf(e.owner) < 0) return false;
       if (x.statuses.indexOf(e.status || "") < 0) return false;
+      if (x.envs.indexOf(e.env || "") < 0 || x.priorities.indexOf(e.priority || "") < 0) return false;
       if (!x.offday && isOffDay(e)) return false;
       if (x.project && e.project !== x.project) return false;
       if (x.from && (!e.start || e.start < x.from)) return false;
@@ -1205,10 +1208,10 @@
     if (!sprints(MAIN).length) return head + noSprintBlock();
     var sprintItems = function (track) { return sprints(track).slice().sort(function (a, b) { return b.start.localeCompare(a.start); }).map(function (s) { return { value: track + "|" + s.name, label: sprintLabel(s), short: s.name }; }); };
     var peopleItems = people().map(function (id) { return { value: id, label: userName(id) + (id === db.session.userId ? " (you)" : ""), short: userName(id) }; });
-    var statusItems = STATUSES.map(function (s) { return { value: s, label: s }; }).concat([{ value: "", label: "No status" }]);
+    var valueItems = function (values, none) { return values.map(function (s) { return { value: s, label: s }; }).concat([{ value: "", label: none }]); };
+    var statusItems = valueItems(STATUSES, "No status");
     var projects = uniq(t.projects.qa.concat(t.projects.automation, t.entries.map(function (e) { return e.project; }).filter(Boolean)));
-    return head + (x.note ? '<div class="banner" role="note"><span>' + esc(x.note) + "</span></div>" : "") +
-      '<form id="export-form" class="export-form" onsubmit="return false">' +
+    return head + '<form id="export-form" class="export-form" onsubmit="return false">' +
       expRow("data", "Data", expSeg("exp-what", [["tasks", "Tasks"], ["capacity", "Capacity"]], x.what)) +
       expRow("format", "File type", expSeg("exp-format", [["csv", "CSV"], ["xlsx", "Excel (.xlsx)"]], x.format)) +
       expRow("month", "Months", msel("exp-month", "month", capMonths().map(function (m) { return { value: m, label: monthLabel(m) }; }), x.months, "All months"), { capOnly: true }) +
@@ -1217,11 +1220,13 @@
       expRow("owner", "People", msel("exp-owner", "owner", peopleItems, x.owners, "Everyone")) +
       expRow("track", "Type", msel("exp-track", "track", [{ value: "qa", label: "QA tasks" }, { value: "automation", label: "Automation" }], x.tracks, "QA tasks and automation"), { tasksOnly: true }) +
       expRow("status", "Status", msel("exp-status", "status", statusItems, x.statuses, "Any status"), { tasksOnly: true }) +
+      expRow("env", "Environment", msel("exp-env", "env", valueItems(ENVS, "No environment"), x.envs, "Any environment"), { tasksOnly: true }) +
+      expRow("priority", "Priority", msel("exp-priority", "priority", valueItems(PRIORITIES, "No priority"), x.priorities, "Any priority"), { tasksOnly: true }) +
       expRow("more", "More criteria", '<div class="exp-more">' +
         '<label class="field"><span>Project</span><select name="exp-project">' + options(projects, x.project, "Any project") + "</select></label>" +
         '<label class="field"><span>Started from</span><input type="date" name="exp-from" value="' + esc(x.from) + '"></label>' +
         '<label class="field"><span>Started until</span><input type="date" name="exp-to" value="' + esc(x.to) + '"></label>' +
-        '<label class="field"><span>Search</span><input type="search" name="exp-q" placeholder="Ticket, title, person, status, project" value="' + esc(x.q) + '"></label></div>' +
+        '<label class="field"><span>Search</span><input type="search" name="exp-q" placeholder="Ticket, title, person, status, project, env, priority" value="' + esc(x.q) + '"></label></div>' +
         '<div class="exp-checks"><label class="check"><input type="checkbox" name="exp-offday"' + (x.offday ? " checked" : "") + "> Include off days</label>" +
         '<label class="check"><input type="checkbox" name="exp-missing"' + (x.missing ? " checked" : "") + "> Only done tasks without actual hours</label></div>", { tasksOnly: true }) +
       '<div class="exp-foot"><div><p id="export-summary" role="status">' + esc(exportSummary(x)) + '</p><p class="hint" id="export-cols">Columns: ' + esc(exportCols(x).join(", ")) + "</p>" +
@@ -1234,7 +1239,7 @@
     var x = exp(), vals = function (n) { return Array.prototype.filter.call(f.querySelectorAll('input[name="' + n + '"]'), function (c) { return c.checked; }).map(function (c) { return c.value; }); };
     x.what = f.querySelector('input[name="exp-what"]:checked').value;
     x.format = f.querySelector('input[name="exp-format"]:checked').value;
-    x.sprints = vals("exp-sprint-qa").concat(vals("exp-sprint-automation")); x.months = vals("exp-month"); x.tracks = vals("exp-track"); x.owners = vals("exp-owner"); x.statuses = vals("exp-status");
+    x.sprints = vals("exp-sprint-qa").concat(vals("exp-sprint-automation")); x.months = vals("exp-month"); x.tracks = vals("exp-track"); x.owners = vals("exp-owner"); x.statuses = vals("exp-status"); x.envs = vals("exp-env"); x.priorities = vals("exp-priority");
     x.project = f.querySelector('[name="exp-project"]').value; x.from = f.querySelector('[name="exp-from"]').value; x.to = f.querySelector('[name="exp-to"]').value;
     x.q = f.querySelector('[name="exp-q"]').value; x.offday = f.querySelector('[name="exp-offday"]').checked; x.missing = f.querySelector('[name="exp-missing"]').checked;
     f.querySelectorAll("[data-tasks-only]").forEach(function (d) { d.hidden = x.what === "capacity"; });
@@ -1327,13 +1332,15 @@
     }
     if (!x.tracks.length) return "Choose QA tasks, Automation, or both.";
     if (!x.statuses.length) return "Choose at least one status.";
+    if (!x.envs.length) return "Choose at least one environment.";
+    if (!x.priorities.length) return "Choose at least one priority.";
     var list = exportTasks(x);
     if (!list.length) return "No tasks match these criteria. Choose more sprints, people or statuses.";
     return plural(list.length, "task", "tasks") + " from " + plural(uniq(list.map(function (e) { return e.track + "|" + e.sprint; })).length, "sprint", "sprints") + ", " + plural(uniq(list.map(function (e) { return e.owner; })).length, "person", "people") + ".";
   }
   function downloadExport() {
     readExportForm();
-    var x = exp(), count = x.what === "capacity" ? exportCapacity(x).length : (x.tracks.length && x.statuses.length ? exportTasks(x).length : 0);
+    var x = exp(), count = x.what === "capacity" ? exportCapacity(x).length : exportTasks(x).length;
     if (!expKeys(x).length || !x.owners.length || !count) { $("export-error").textContent = exportSummary(x); return; }
     var rows = exportRows(x), name = exportFileName(x);
     var blob = x.format === "xlsx" ? buildXlsx(rows, x.what === "capacity" ? "Capacity" : "Tasks") : new Blob([buildCsv(rows)], { type: "text/csv;charset=utf-8" });
