@@ -10,6 +10,7 @@ import "./styles/admin.css";
 import "./styles/tasks.css";
 import "./styles/dashboard.css";
 import "./styles/capacity.css";
+import "./styles/export.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

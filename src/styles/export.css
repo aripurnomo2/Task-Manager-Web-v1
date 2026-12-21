@@ -1,0 +1,21 @@
+/* Export page and its multi-select dropdown. */
+.msel { position: relative; display: inline-block; max-width: 100%; }
+.msel-btn {
+  font: inherit; color: var(--ink); background: var(--surface); text-align: left;
+  border: 1px solid var(--line); border-radius: var(--radius-s); min-height: 44px; min-width: 300px; max-width: 100%;
+  padding: 8px 36px 8px 10px; position: relative;
+}
+.msel-btn:hover { border-color: var(--muted); }
+.msel-btn::after { content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-70%) rotate(45deg); }
+.msel-btn[aria-expanded="true"]::after { transform: translateY(-20%) rotate(225deg); }
+.msel-pop {
+  position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; min-width: 100%; width: max-content; max-width: min(440px, calc(100vw - 32px));
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 28px -12px rgba(15, 18, 23, .45);
+}
+.msel-tools { display: flex; gap: 4px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.msel-list { max-height: 300px; overflow-y: auto; padding: 4px 0; }
+.msel-list .check { display: flex; padding: 0 14px; }
+.msel-list .check:hover { background: var(--surface-2); }
+@media (max-width: 899px) {
+  .msel, .msel-btn { display: block; width: 100%; min-width: 0; }
+}
