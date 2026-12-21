@@ -9,6 +9,7 @@ import { Capacity } from "./pages/Capacity";
 import { ChooseTeam } from "./pages/ChooseTeam";
 import { CreateAccount } from "./pages/CreateAccount";
 import { Dashboard } from "./pages/Dashboard";
+import { Export } from "./pages/Export";
 import { JoinLink } from "./pages/JoinLink";
 import { MyWork } from "./pages/MyWork";
 import { NotFound } from "./pages/NotFound";
@@ -18,7 +19,6 @@ import { TaskPage } from "./pages/TaskPage";
 import { Team } from "./pages/Team";
 import { Ticket } from "./pages/Ticket";
 import { SignIn } from "./pages/SignIn";
-import { Placeholder } from "./pages/Placeholder";
 import { TeamLayout } from "./team/TeamLayout";
 import { StateView } from "./ui/StateView";
 import { UnsavedProvider } from "./ui/unsaved";
@@ -65,7 +65,7 @@ export const router = createBrowserRouter([
           // Links encode the code; the page reads it decoded and matches it in any letter case.
           { path: "ticket/:code", element: <Ticket /> },
           { path: "capacity", element: <Capacity /> },
-          { path: "export", element: <Placeholder title="Export" /> },
+          { path: "export", element: <Export /> },
           { path: "sprints", element: <Sprints /> },
           { path: "team", element: <Team /> },
           { path: "settings", element: <Settings /> },

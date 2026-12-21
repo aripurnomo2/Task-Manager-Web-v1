@@ -9,7 +9,6 @@ vi.mock("../lib/profile", () => ({ getProfile: vi.fn() }));
 
 import { getProfile } from "../lib/profile";
 import { getMembership } from "../lib/teams";
-import { Placeholder } from "../pages/Placeholder";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
 import { ToastProvider } from "../ui/Toast";
 import { UnsavedProvider } from "../ui/unsaved";
@@ -18,6 +17,8 @@ import { Outlet } from "react-router";
 
 const TEAM = { id: "t1", name: "Billing QA", people: 3, isAdmin: true, isMember: true, memberId: "m1" };
 const PROFILE = { id: "u1", displayName: "Dina Test", email: "dina@example.com" };
+
+const Page = ({ title }: { title: string }) => <><h1>{title}</h1><p>The page of this route.</p></>;
 
 function mount(entry = "/t/t1") {
   const router = createMemoryRouter(
@@ -30,8 +31,8 @@ function mount(entry = "/t/t1") {
             path: "/t/:teamId",
             element: <TeamLayout />,
             children: [
-              { index: true, element: <Placeholder title="Dashboard" /> },
-              { path: "qa", element: <Placeholder title="QA tasks" /> },
+              { index: true, element: <Page title="Dashboard" /> },
+              { path: "qa", element: <Page title="QA tasks" /> },
             ],
           },
         ],
@@ -55,7 +56,7 @@ describe("TeamLayout", () => {
     mount();
     expect(screen.getByText("Loading...")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByText("This page is not built yet.")).toBeInTheDocument();
+    expect(screen.getByText("The page of this route.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "QA tasks" })).toBeInTheDocument();
     expect(getMembership).toHaveBeenCalledWith({}, "t1");
   });

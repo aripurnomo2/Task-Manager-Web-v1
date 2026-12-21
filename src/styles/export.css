@@ -19,3 +19,26 @@
 @media (max-width: 899px) {
   .msel, .msel-btn { display: block; width: 100%; min-width: 0; }
 }
+
+/* One panel: a label column and an options column, with the count and Download at the bottom. */
+.export-form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.exp-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 24px; padding: 10px 20px; border-top: 1px solid var(--line); }
+.exp-row:first-child { border-top: 0; }
+.exp-label { padding-top: 11px; font-weight: 650; }
+.exp-field { min-width: 0; }
+.exp-checks { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.exp-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 16px; padding: 4px 0 6px; }
+.exp-more .field input, .exp-more .field select { width: 100%; }
+.exp-foot {
+  position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px;
+  padding: 14px 20px; border-top: 1px solid var(--line); background: var(--surface); border-radius: 0 0 var(--radius) var(--radius);
+}
+.exp-foot p { margin: 0; }
+.exp-summary { font-weight: 650; }
+.exp-actions { display: flex; flex: none; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .exp-row { grid-template-columns: minmax(0, 1fr); padding: 10px 14px; }
+  .exp-label { padding-top: 4px; }
+  .exp-foot { padding: 10px 14px; }
+  .exp-cols { display: none; }
+}
