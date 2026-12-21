@@ -4,7 +4,7 @@ Rencana dan preview untuk website pencatat pekerjaan tim QA per sprint, penggant
 
 ## Status
 
-Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya sudah punya Sign in, Create an account, link undangan, Choose a team, sidebar tim, halaman Settings, halaman Team (nama tim, orang dan hak akses, undangan, project), halaman Sprints (panjang sprint, buat, ubah, aktifkan, tutup, buka lagi, hapus), daftar QA tasks dan Automation (per ticket, filter, ubah status dan jam aktual di baris dengan Save, Undo, dan Save all), My work, form Add new task / Edit task, halaman ticket dengan riwayatnya, Dashboard (panel per jenis kerja dengan sprintnya sendiri, lalu Needs attention), dan Capacity (jam tersedia per orang per bulan dibanding pekerjaan yang dicatat, dengan baris sendiri yang bisa diisi). Halaman Export mengunduh task atau kapasitas sebagai CSV atau Excel dengan kriteria yang sama seperti filter daftar task, dan bisa dibuka langsung dari daftar lewat tombol Export these. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `docs/PRD.md` masih draft untuk direview (revisi 6).
+Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RLS-nya (`tests/db/`) sudah ada. Aplikasinya sudah punya Sign in, Create an account, link undangan, Choose a team, sidebar tim, halaman Settings, halaman Team (nama tim, orang dan hak akses, undangan, project), halaman Sprints (panjang sprint, buat, ubah, aktifkan, tutup, buka lagi, hapus), daftar QA tasks dan Automation (per ticket, filter, ubah status dan jam aktual di baris dengan Save, Undo, dan Save all), My work, form Add new task / Edit task, halaman ticket dengan riwayatnya, Dashboard (panel per jenis kerja dengan sprintnya sendiri, lalu Needs attention), dan Capacity (jam tersedia per orang per bulan dibanding pekerjaan yang dicatat, dengan baris sendiri yang bisa diisi). Halaman Export mengunduh task atau kapasitas sebagai CSV atau Excel dengan kriteria yang sama seperti filter daftar task, dan bisa dibuka langsung dari daftar lewat tombol Export these. Data lama dari spreadsheet dimasukkan sekali lewat skrip import, lengkap dengan pembuktian angkanya. Repo ini juga berisi dokumen rencana dan sebuah preview statis untuk mencoba alur dan tampilan. `docs/PRD.md` masih draft untuk direview (revisi 6).
 
 ## Isi repo
 
@@ -16,6 +16,7 @@ Skema database (tabel, constraint, RLS dan fungsi RPC di `supabase/`) dan tes RL
 | `supabase/` | Konfigurasi Supabase lokal (`config.jsonc`) dan migrasi database |
 | `tests/db/` | Tes Vitest yang memanggil API Supabase lokal dengan akun sungguhan |
 | `src/`, `index.html`, `public/` | Aplikasi React (Vite + TypeScript) |
+| `scripts/import/`, `tests/import/` | Skrip import dari spreadsheet dan tesnya. Tesnya memakai data karangan |
 | `tests/e2e/` | Tes Playwright untuk alur lengkap di browser |
 | `package.json` | Semua perintah npm (lihat tabel di bawah) |
 | `AGENTS.md` | Aturan kerja untuk agen AI di repo ini (`CLAUDE.md` hanya menunjuk ke file ini) |
@@ -39,6 +40,7 @@ Semua perintah di README ini sama di Bash, Fish, dan Zsh. Jalankan dari folder r
 |---|---|
 | Preview | Python 3 (hanya untuk server statis) dan browser |
 | Database lokal dan tes | Node.js dan npm (repo ini dites dengan Node 26), Docker yang sedang berjalan |
+| Import dari spreadsheet dan `npm run test:import` | Python 3 dengan paket `openpyxl` (`pip install openpyxl`), hanya untuk membaca file Excel |
 
 1. Clone repo, lalu masuk ke foldernya:
 
@@ -121,7 +123,7 @@ Database lokal adalah Supabase lengkap (Postgres, Auth, API) yang berjalan di Do
 | Perintah | Yang terjadi |
 |---|---|
 | `npm run db:start` | Menyalakan Supabase lokal dan menerapkan migrasi. Pertama kali bisa beberapa menit karena image Docker diunduh |
-| `npm test` | Menjalankan semua tes Vitest (proyek `db` dan `app`). Supabase lokal harus sudah menyala |
+| `npm test` | Menjalankan semua tes Vitest (proyek `db`, `import`, dan `app`). Supabase lokal harus sudah menyala |
 | `npm run db:reset` | Menghapus isi database lokal lalu membangunnya ulang dari migrasi. Jalankan setelah menambah atau mengubah migrasi |
 | `npm run db:stop` | Mematikan Supabase lokal. Datanya tetap tersimpan sampai `db:reset` berikutnya |
 | `npx supabase status` | Menampilkan alamat dan kunci Supabase lokal |
@@ -137,6 +139,8 @@ Perintah lain untuk aplikasi:
 | `npm run lint` | Menjalankan ESLint |
 | `npm run test:app` | Tes komponen saja (Vitest, jsdom) |
 | `npm run test:db` | Tes database saja |
+| `npm run test:import` | Tes skrip import saja, tanpa database |
+| `npm run import:build -- "<file.xlsx>"` | Membaca spreadsheet dan menulis laporan serta file SQL import (lihat "Import dari spreadsheet") |
 | `npm run test:e2e` | Tes Playwright di browser terhadap Supabase lokal; screenshot masuk ke `test-results/screens/`. Butuh Chromium: `npx playwright install chromium` (sekali saja) |
 
 Urutan biasa:
@@ -171,6 +175,47 @@ npm run dev
 Lalu buka `http://127.0.0.1:5173`. `npm run env:local` menulis `.env.local` (alamat dan kunci Supabase lokal) dan cukup dijalankan sekali, atau lagi setelah `db:reset`. File itu tidak masuk git.
 
 Perintah lain, termasuk build, lint, dan semua jenis tes, ada di tabel "Perintah lain untuk aplikasi" di bagian sebelumnya.
+
+## Import dari spreadsheet
+
+Dipakai sekali untuk memindahkan data lama, dan bisa diulang dengan file yang lebih baru selama tim belum pindah. Aturannya ada di `docs/PRD.md` bagian 8. File Excel hanya dibaca, tidak diubah.
+
+Semua hasil dan pengaturannya ada di `import-data/`. Isinya data asli tim, jadi folder itu tidak masuk git dan jangan dibagikan. Skrip menolak menulis kalau git tidak mengabaikan folder itu.
+
+1. Jalankan sekali untuk membuat pengaturan kosong dan daftar nama:
+
+   ```
+   npm run import:build -- "/path/ke/spreadsheet.xlsx"
+   ```
+
+2. Isi `import-data/config.json`. Nama orang dan project yang bisa dipilih ada di `import-data/report.md`.
+
+   | Field | Isi |
+   |---|---|
+   | `adminName` | Nama admin QA, ditulis seperti di spreadsheet |
+   | `adminEmail` | Email untuk undangan admin |
+   | `siteUrl` | Awal alamat website, misalnya `http://127.0.0.1:5173` |
+   | `projectMerges` | Project yang ditulis dengan dua ejaan, misalnya `{ "Biling": "Billing" }`. Kosongkan (`{}`) kalau tidak ada |
+   | `inactive` | Nama orang yang sudah keluar dari tim, misalnya `["Dina"]`. Boleh kosong (`[]`) |
+
+3. Jalankan perintah di langkah 1 sekali lagi. Skrip mencocokkan hitungannya dengan sheet `Salinan dari Member_Summary`, lalu menulis `report.md`, `import.sql`, `proof.sql`, dan `invite.txt`. Baca `report.md`, terutama baris yang tidak diimport dan yang tampak dobel.
+
+4. Masukkan ke database lokal. `npm run db:reset` menghapus semua isi database lokal, jadi lewati baris itu kalau isinya masih dibutuhkan dan tim Portament belum ada:
+
+   ```
+   npm run db:reset
+   env DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1 npx supabase db query -f import-data/import.sql
+   ```
+
+   Data masuk seluruhnya atau batal seluruhnya. Kalau satu angka saja berbeda dari spreadsheet, atau tim Portament sudah ada, tidak ada yang masuk.
+
+5. Lihat perbandingan lengkapnya per sprint dan orang. Kolom `ok` harus `true` di semua baris. Jalankan sebelum orang mulai mengubah task, karena setelah itu angkanya memang akan berbeda.
+
+   ```
+   env DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1 npx supabase db query -f import-data/proof.sql > import-data/proof.txt
+   ```
+
+6. Admin membuka link di `import-data/invite.txt` dan membuat akun dengan email yang sama. Orang lain disambungkan lewat **Link email** di halaman Team.
 
 ## Data dan privasi
 

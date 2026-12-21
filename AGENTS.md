@@ -22,19 +22,21 @@ A website that replaces the QA team's sprint spreadsheet: each member logs their
 | `index.html`, `vite.config.ts`, `tsconfig*.json`, `eslint.config.js` | App entry and tooling for the React app (Vite + TypeScript) |
 | `src/` | The React app: `main.tsx`, `App.tsx`, `routes.tsx`, and the folders `lib/` (Supabase calls and helpers), `ui/` (shared components), `auth/` (session and route guard), `pages/` (one file per page, plus page dialogs next to their page; `pages/team/` holds the sections of the Team page; `TaskPage.tsx` is QA tasks and Automation, `MyWork.tsx` is My work, `Ticket.tsx` is the ticket page, `Export.tsx` is Export with its data hook in `pages/export/`, and `pages/tasks/` holds what they share: the task list, filter bar, task form, inline edits and page parts), `team/` (team shell and sidebar), `styles/` (tokens and base CSS ported from the preview). `test/setup.ts` is the Vitest setup; tests sit next to the code (`*.test.ts`, `*.test.tsx`) |
 | `public/` | Static files served as-is: the self-hosted font in `public/fonts/` |
-| `scripts/` | Small Node scripts, e.g. `env-local.mjs` |
+| `scripts/` | Small Node scripts, e.g. `env-local.mjs`. `scripts/import/` is the spreadsheet import: `read_workbook.py` reads the file and holds no rules, `cells.ts`, `sprints.ts` and `plan.ts` hold the rules (PRD section 8), `proof.ts` counts, `report.ts` and `sql.ts` write, `build.ts` is the command |
+| `import-data/` | Config, report and SQL of the import. Real team data, local only, ignored by git |
 | `supabase/` | Local Supabase config (`config.jsonc`) and migrations |
 | `tests/db/` | Vitest tests that call the local Supabase API with real accounts |
+| `tests/import/` | Vitest tests of the import rules, with an invented workbook made by `make_workbook.py` |
 | `tests/e2e/`, `playwright.config.ts` | Playwright flows in a real browser against the local Supabase, and the screenshot sheets they save |
 
 ## Commands
 
-Everything that touches the database needs Docker and a running local Supabase: `npm test`, `npm run test:db`, `npm run test:e2e` and `npm run dev`. `npm run test:app` does not need it. `npm run test:e2e` also needs `npm run env:local` and Chromium (`npx playwright install chromium`).
+Everything that touches the database needs Docker and a running local Supabase: `npm test`, `npm run test:db`, `npm run test:e2e` and `npm run dev`. `npm run test:app` and `npm run test:import` do not need it. `npm run test:e2e` also needs `npm run env:local` and Chromium (`npx playwright install chromium`).
 
 - `npm install`
 - `npm run db:start`: start local Supabase
 - `npm run db:reset`: rebuild the local database from migrations
-- `npm test`: run all Vitest projects (`db` and `app`)
+- `npm test`: run all Vitest projects (`db`, `import` and `app`)
 - `npm run db:stop`
 - `npm run env:local`: write `.env.local` (Supabase URL and anon key) from the running local stack
 - `npm run dev`: serve the app on `http://127.0.0.1:5173`
@@ -43,11 +45,14 @@ Everything that touches the database needs Docker and a running local Supabase: 
 - `npm run lint`: ESLint
 - `npm run test:app`: component tests (Vitest project `app`, jsdom)
 - `npm run test:db`: database tests (Vitest project `db`)
+- `npm run test:import`: import tests (Vitest project `import`); needs Python 3 with `openpyxl`, no database
+- `npm run import:build -- "<workbook.xlsx>"`: write the import report and SQL to `import-data/`; how to run them is in `README.md`
 - `npm run test:e2e`: Playwright flows against the running local Supabase; screenshots (1440, 768 and 390 px, light and dark) land in `test-results/screens/`
 
 ## Limits
 
 - **Real team data never leaves the machine.** `preview/data.js` and any `*.xlsx`, `*.xls` or `*.csv` (spreadsheets and exports from the app) hold real names, ticket titles and internal links, and the repository is public. Do not commit them, do not remove them from `.gitignore`, and do not copy their contents into documents, commit messages, issues, examples, test data or requests to outside services. Examples use invented values and `@example.com` addresses.
+- `import-data/` holds the same kind of data, generated from the workbook. Never commit it, print its contents or paste them anywhere; show counts, sprint names and row numbers only.
 - Check `git status` before every commit and confirm none of these files is staged.
 - Secrets stay out of the repository. Supabase keys go in `.env` (ignored); `.env.example` lists names only.
 
