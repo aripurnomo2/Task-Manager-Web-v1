@@ -42,8 +42,8 @@ test("a closed sprint is read only, also for the owner", async () => {
   expect(await code(w.a.client.from("work_entries").update({ sprint_id: w.closedSprint }).eq("id", open))).toBe("42501");
 });
 
-test("ticket, project, environment and status are required when a person saves", async () => {
-  for (const col of ["ticket_id", "project_id", "environment", "status"])
+test("ticket, project, environment, priority and status are required when a person saves", async () => {
+  for (const col of ["ticket_id", "project_id", "environment", "priority", "status"])
     expect(await code(w.a.client.from("work_entries").insert(draft(w, { [col]: null })))).toBe("23514");
 });
 
@@ -51,6 +51,14 @@ test("an imported row with blanks stays editable inline, but filled columns cann
   const id = await seedEntry(draft(w, { ticket_id: null, project_id: null, environment: null, status: null }));
   expect((await rows(w.a.client.from("work_entries").update({ status: "Done", actual_hours: 2 }).eq("id", id).select())).length).toBe(1);
   expect(await code(w.a.client.from("work_entries").update({ status: null }).eq("id", id))).toBe("23514");
+});
+
+test("an imported task may have no priority, and a person can fill it but not clear it", async () => {
+  const id = await seedEntry(draft(w, { priority: null }));
+  expect((await get(id)).priority).toBeNull();
+  expect((await rows(w.a.client.from("work_entries").update({ actual_hours: 3 }).eq("id", id).select())).length).toBe(1);
+  expect((await rows(w.a.client.from("work_entries").update({ priority: "High" }).eq("id", id).select())).length).toBe(1);
+  expect(await code(w.a.client.from("work_entries").update({ priority: null }).eq("id", id))).toBe("23514");
 });
 
 test("an off day has no ticket and no hours", async () => {
