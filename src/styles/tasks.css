@@ -47,6 +47,9 @@
 /* Task form */
 dialog.form-dialog.form-dialog-wide { width: min(760px, calc(100vw - 24px)); }
 .dialog-secondary { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
+/* Locks every field while the task saves; it lays its rows out like .dialog-body. */
+.form-lock { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.form-lock textarea:disabled { background: var(--surface-2); color: var(--muted); }
 .form-grid select, .form-grid textarea { width: 100%; min-width: 0; }
 .form-grid .span-3 { grid-column: span 3; }
 .form-grid .hint.span-4 { margin: 0; }

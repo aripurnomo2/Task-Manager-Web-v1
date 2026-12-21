@@ -133,7 +133,13 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
   const [error, setError] = useState("");
   const [invalid, setInvalid] = useState<Partial<Record<Field, true>>>({});
   const [focus, setFocus] = useState<{ id: string } | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, setPendingState] = useState(false);
+  // The browser takes the focus from a field that gets locked; it goes back there when the form unlocks after a failure.
+  const focusBack = useRef<Element | null>(null);
+  const setPending = (on: boolean) => {
+    if (on) focusBack.current = document.activeElement;
+    setPendingState(on);
+  };
   const lock = useRef(false);
   const seq = useRef(0);
   // A ticket preset by the ticket page is looked up once on open, so the hint names it; the preset type and project stay.
@@ -157,6 +163,9 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
   useEffect(() => {
     if (focus) document.getElementById(focus.id)?.focus();
   }, [focus]);
+  useEffect(() => {
+    if (!pending && document.activeElement === document.body && focusBack.current instanceof HTMLElement) focusBack.current.focus();
+  }, [pending]);
 
   const listed = projectsFor(v.track);
   const open = sprintsFor(v.track);
@@ -406,81 +415,83 @@ export function TaskForm({ teamId, me, projects, task, preset, onDone, onCopyAsP
       open wide headClose title={title} submitLabel={task ? "Save changes" : "Add task"} pending={pending} error={error}
       secondary={secondary} onSubmit={() => void submit()} onClose={() => { markClean(); onClose(); }}
     >
-      <div className="type-row">
-        <fieldset>
-          <legend className="vh">Type of work</legend>
-          <div className="seg">
-            {(["qa", "automation"] as const).map((t) => (
-              <label key={t}>
-                <input type="radio" name="track" value={t} checked={v.track === t} onChange={() => switchTrack(t)} />
-                <span>{TRACK_LABEL[t]}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <p className="hint">Owner: {me} (you)</p>
-      </div>
-      <div className="form-grid">
-        {!off && (
-          <>
-            <TextField
-              id={IDS.ticket} label="Ticket" name="ticket" autoComplete="off" placeholder="BILL-2145" readOnly={readOnlyTicket}
-              value={v.ticket} invalid={invalid.ticket} onChange={(e) => { setLookup(null); edit({ ticket: e.target.value }); }} onBlur={(e) => void runLookup(e.target.value)}
-            />
-            <TextField className="span-3" label="Title" name="title" autoComplete="off" value={v.title} onChange={(e) => edit({ title: e.target.value })} />
-            <p className="hint span-4">{hint}</p>
-          </>
-        )}
-        <Select id={IDS.project} label="Project" value={v.projectId} invalid={invalid.project} onChange={(projectId) => edit({ projectId })}>
-          <option value="">Choose a project</option>
-          {listed.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </Select>
-        {!off && (
-          <Select id={IDS.env} label="Environment" value={v.env} invalid={invalid.env} onChange={(env) => edit({ env: env as Env | "" })}>
-            {v.env === "" && <option value="">Choose an environment</option>}
-            {ENVS.map((e) => <option key={e}>{e}</option>)}
-          </Select>
-        )}
-        <Select id={IDS.status} label="Status" value={v.status} invalid={invalid.status} onChange={(status) => edit({ status: status as Status | "" })}>
-          {v.status === "" && <option value="">Choose a status</option>}
-          {STATUSES.map((s) => <option key={s}>{s}</option>)}
-        </Select>
-        <Select id="task-priority" label="Priority" value={v.priority} onChange={(priority) => edit({ priority: priority as Priority })}>
-          {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
-        </Select>
-        <TextField label="Start date" name="start" type="date" value={v.start} onChange={(e) => edit({ start: e.target.value })} />
-        <TextField id={IDS.end} label="End date" name="end" type="date" value={v.end} invalid={invalid.end} onChange={(e) => edit({ end: e.target.value })} />
-        <TextField
-          id={IDS.est} label="Estimate (h)" name="est" type="number" min={0} step="any" inputMode="decimal" disabled={off}
-          value={off ? "0" : v.est} invalid={invalid.est} onChange={(e) => edit({ est: e.target.value })}
-        />
-        <TextField
-          id={IDS.actual} label="Actual (h)" name="actual" type="number" min={0} step="any" inputMode="decimal" disabled={off}
-          value={off ? "0" : v.actual} invalid={invalid.actual} onChange={(e) => edit({ actual: e.target.value })}
-        />
-        {off && <p className="hint span-4">Off day: no ticket and 0 hours. Set the dates of the days off.</p>}
-      </div>
-      <details className="form-more" open={foldOpen} onToggle={(e) => setFoldOpen(e.currentTarget.open)}>
-        <summary>Links, notes and sprint {bits.length > 0 && <span className="hint">({bits.join(", ")})</span>}</summary>
+      <fieldset className="form-lock" disabled={pending}>
+        <div className="type-row">
+          <fieldset>
+            <legend className="vh">Type of work</legend>
+            <div className="seg">
+              {(["qa", "automation"] as const).map((t) => (
+                <label key={t}>
+                  <input type="radio" name="track" value={t} checked={v.track === t} onChange={() => switchTrack(t)} />
+                  <span>{TRACK_LABEL[t]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <p className="hint">Owner: {me} (you)</p>
+        </div>
         <div className="form-grid">
           {!off && (
-            <TextField
-              id={IDS.url} className="span-3" label="Ticket link" name="url" type="url" inputMode="url" autoComplete="off" placeholder="https://app.notion.com/p/..."
-              value={v.url} invalid={invalid.url} onChange={(e) => edit({ url: e.target.value })}
-            />
+            <>
+              <TextField
+                id={IDS.ticket} label="Ticket" name="ticket" autoComplete="off" placeholder="BILL-2145" readOnly={readOnlyTicket}
+                value={v.ticket} invalid={invalid.ticket} onChange={(e) => { setLookup(null); edit({ ticket: e.target.value }); }} onBlur={(e) => void runLookup(e.target.value)}
+              />
+              <TextField className="span-3" label="Title" name="title" autoComplete="off" value={v.title} onChange={(e) => edit({ title: e.target.value })} />
+              <p className="hint span-4">{hint}</p>
+            </>
           )}
-          <Select id={IDS.sprint} label="Sprint" value={v.sprintId} invalid={invalid.sprint} onChange={(sprintId) => edit({ sprintId })}>
-            {open.map((s) => <option key={s.id} value={s.id}>{sprintLabel(s)}</option>)}
+          <Select id={IDS.project} label="Project" value={v.projectId} invalid={invalid.project} onChange={(projectId) => edit({ projectId })}>
+            <option value="">Choose a project</option>
+            {listed.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
           {!off && (
-            <Area
-              id={IDS.links} label="Other links" rows={2} placeholder="One link per line: test sheet, doc, PR"
-              hint="Shown by service name, for example Google Sheets or GitHub." value={v.links} invalid={invalid.links} onChange={(links) => edit({ links })}
-            />
+            <Select id={IDS.env} label="Environment" value={v.env} invalid={invalid.env} onChange={(env) => edit({ env: env as Env | "" })}>
+              {v.env === "" && <option value="">Choose an environment</option>}
+              {ENVS.map((e) => <option key={e}>{e}</option>)}
+            </Select>
           )}
-          <Area id="task-notes" label="Notes" rows={3} value={v.notes} onChange={(notes) => edit({ notes })} />
+          <Select id={IDS.status} label="Status" value={v.status} invalid={invalid.status} onChange={(status) => edit({ status: status as Status | "" })}>
+            {v.status === "" && <option value="">Choose a status</option>}
+            {STATUSES.map((s) => <option key={s}>{s}</option>)}
+          </Select>
+          <Select id="task-priority" label="Priority" value={v.priority} onChange={(priority) => edit({ priority: priority as Priority })}>
+            {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+          </Select>
+          <TextField label="Start date" name="start" type="date" value={v.start} onChange={(e) => edit({ start: e.target.value })} />
+          <TextField id={IDS.end} label="End date" name="end" type="date" value={v.end} invalid={invalid.end} onChange={(e) => edit({ end: e.target.value })} />
+          <TextField
+            id={IDS.est} label="Estimate (h)" name="est" type="number" min={0} step="any" inputMode="decimal" disabled={off}
+            value={off ? "0" : v.est} invalid={invalid.est} onChange={(e) => edit({ est: e.target.value })}
+          />
+          <TextField
+            id={IDS.actual} label="Actual (h)" name="actual" type="number" min={0} step="any" inputMode="decimal" disabled={off}
+            value={off ? "0" : v.actual} invalid={invalid.actual} onChange={(e) => edit({ actual: e.target.value })}
+          />
+          {off && <p className="hint span-4">Off day: no ticket and 0 hours. Set the dates of the days off.</p>}
         </div>
-      </details>
+        <details className="form-more" open={foldOpen} onToggle={(e) => setFoldOpen(e.currentTarget.open)}>
+          <summary>Links, notes and sprint {bits.length > 0 && <span className="hint">({bits.join(", ")})</span>}</summary>
+          <div className="form-grid">
+            {!off && (
+              <TextField
+                id={IDS.url} className="span-3" label="Ticket link" name="url" type="url" inputMode="url" autoComplete="off" placeholder="https://app.notion.com/p/..."
+                value={v.url} invalid={invalid.url} onChange={(e) => edit({ url: e.target.value })}
+              />
+            )}
+            <Select id={IDS.sprint} label="Sprint" value={v.sprintId} invalid={invalid.sprint} onChange={(sprintId) => edit({ sprintId })}>
+              {open.map((s) => <option key={s.id} value={s.id}>{sprintLabel(s)}</option>)}
+            </Select>
+            {!off && (
+              <Area
+                id={IDS.links} label="Other links" rows={2} placeholder="One link per line: test sheet, doc, PR"
+                hint="Shown by service name, for example Google Sheets or GitHub." value={v.links} invalid={invalid.links} onChange={(links) => edit({ links })}
+              />
+            )}
+            <Area id="task-notes" label="Notes" rows={3} value={v.notes} onChange={(notes) => edit({ notes })} />
+          </div>
+        </details>
+      </fieldset>
     </FormDialog>
   );
 }

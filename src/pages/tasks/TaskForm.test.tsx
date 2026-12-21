@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -536,5 +536,26 @@ describe("TaskForm edit", () => {
     expect(deleteTask).toHaveBeenCalledWith({}, "w1");
     expect(await screen.findByText("Task deleted: BILL-2145 Dev.")).toBeInTheDocument();
     expect(onDone).toHaveBeenCalledWith({ kind: "deleted", sprintId: "q2", track: "qa" });
+  });
+});
+
+describe("TaskForm while saving", () => {
+  it("locks its fields, then gives them back with their values and the focus after a failure", async () => {
+    let fail!: (e: unknown) => void;
+    vi.mocked(saveTask).mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    mount({ task: task() });
+    await userEvent.clear(f("Title"));
+    await type("Title", "Fix totals again");
+    // Enter in a field; user-event does not find the submit button, which sits outside the form element.
+    fireEvent.submit(f("Title").form!);
+    await waitFor(() => expect(saveTask).toHaveBeenCalledTimes(1));
+    for (const label of ["Title", "Project", "Status", "Estimate (h)", "Automation", "Notes"]) expect(f(label)).toBeDisabled();
+    // A browser takes the focus from a field that becomes disabled; jsdom does not.
+    f("Title").blur();
+    await act(async () => fail(new TypeError("Failed to fetch")));
+    expect(alertText()).toContain("Could not reach the server");
+    for (const label of ["Title", "Project", "Status", "Estimate (h)", "Automation", "Notes"]) expect(f(label)).toBeEnabled();
+    expect(f("Title")).toHaveValue("Fix totals again");
+    expect(f("Title")).toHaveFocus();
   });
 });
