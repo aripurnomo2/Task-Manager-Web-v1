@@ -51,24 +51,53 @@ function haystack(t: Task, ctx: ListCtx): string {
   ].filter(Boolean).join(" ").toLowerCase();
 }
 
-export function filterTasks(tasks: Task[], f: Filters, ctx: ListCtx): Task[] {
-  const words = f.search.toLowerCase().split(" ").filter(Boolean);
+/** What to keep. null means any; "" stands for a task without that value. */
+export type TaskCriteria = {
+  memberIds: string[] | null;
+  statuses: Array<Status | ""> | null;
+  environments: Array<Env | ""> | null;
+  priorities: Array<Priority | ""> | null;
+  projectId: string; from: string; to: string; search: string;
+  offDays: boolean; doneNoActual: boolean;
+};
+
+export function criteriaOf(f: Filters, myId: string): TaskCriteria {
+  let memberIds = f.memberId ? [f.memberId] : null;
+  // Only my tasks together with another member matches nobody.
+  if (f.onlyMine) memberIds = !f.memberId || f.memberId === myId ? [myId] : [];
+  return {
+    memberIds,
+    statuses: f.status ? [f.status] : null,
+    environments: f.environment ? [f.environment] : null,
+    priorities: f.priority ? [f.priority] : null,
+    projectId: f.projectId, from: f.from, to: f.to, search: f.search,
+    offDays: true, doneNoActual: f.doneNoActual,
+  };
+}
+
+/** The one place that decides whether a task matches: the lists and Export both use it. */
+export function matchTasks(tasks: Task[], c: TaskCriteria, ctx: ListCtx): Task[] {
+  const words = c.search.toLowerCase().split(" ").filter(Boolean);
   return tasks.filter((t) => {
     if (words.length > 0) {
       const h = haystack(t, ctx);
       if (!words.every((w) => h.includes(w))) return false;
     }
-    if (f.memberId && t.ownerId !== f.memberId) return false;
-    if (f.onlyMine && t.ownerId !== ctx.myId) return false;
-    if (f.status && t.status !== f.status) return false;
-    if (f.projectId && t.projectId !== f.projectId) return false;
-    if (f.environment && t.environment !== f.environment) return false;
-    if (f.priority && t.priority !== f.priority) return false;
-    if (f.from && (!t.startDate || t.startDate < f.from)) return false;
-    if (f.to && (!t.startDate || t.startDate > f.to)) return false;
-    if (f.doneNoActual && !(t.status === "Done" && t.actualHours === null)) return false;
+    if (c.memberIds && !c.memberIds.includes(t.ownerId)) return false;
+    if (c.statuses && !c.statuses.includes(t.status ?? "")) return false;
+    if (c.environments && !c.environments.includes(t.environment ?? "")) return false;
+    if (c.priorities && !c.priorities.includes(t.priority ?? "")) return false;
+    if (c.projectId && t.projectId !== c.projectId) return false;
+    if (c.from && (!t.startDate || t.startDate < c.from)) return false;
+    if (c.to && (!t.startDate || t.startDate > c.to)) return false;
+    if (!c.offDays && t.isOffDay) return false;
+    if (c.doneNoActual && !(t.status === "Done" && t.actualHours === null)) return false;
     return true;
   });
+}
+
+export function filterTasks(tasks: Task[], f: Filters, ctx: ListCtx): Task[] {
+  return matchTasks(tasks, criteriaOf(f, ctx.myId), ctx);
 }
 
 const newestFirst = (a: Task, b: Task) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0);

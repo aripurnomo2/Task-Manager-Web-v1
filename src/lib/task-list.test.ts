@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Owner, Task } from "./work";
 import {
-  EMPTY_FILTERS, SORTS, STATUS_ORDER, filterTasks, groupByTicket, hasFilters, moreFilterCount,
+  EMPTY_FILTERS, SORTS, STATUS_ORDER, criteriaOf, filterTasks, groupByTicket, hasFilters, matchTasks, moreFilterCount,
   resultText, sortTasks, startsOpen, statusGroups, weekGroups, type Filters, type ListCtx,
 } from "./task-list";
 
@@ -62,6 +62,34 @@ describe("filterTasks", () => {
   it("keeps Done without actual hours", () => {
     const l = [task({ id: "i", status: "Done", actualHours: null }), task({ id: "j", status: "Done", actualHours: 0 }), task({ id: "k", actualHours: null })];
     expect(ids(filterTasks(l, f({ doneNoActual: true }), ctx))).toEqual(["i"]);
+  });
+});
+
+describe("matchTasks", () => {
+  const ANY = criteriaOf(EMPTY_FILTERS, "m1");
+  const dev = task({ id: "dev" });
+  const prod = task({ id: "prod", environment: "Prod", ownerId: "m2", status: "Done" });
+  const bare = task({ id: "bare", environment: null, priority: null, status: null });
+  const off = task({ id: "off", isOffDay: true, environment: null });
+  const all = [dev, prod, bare, off];
+
+  it("keeps everything by default, off days included", () => {
+    expect(ids(matchTasks(all, ANY, ctx))).toEqual(["dev", "prod", "bare", "off"]);
+  });
+  it("matches any of several values, and '' matches a missing one", () => {
+    expect(ids(matchTasks(all, { ...ANY, environments: ["Prod", ""] }, ctx))).toEqual(["prod", "bare", "off"]);
+    expect(ids(matchTasks(all, { ...ANY, statuses: ["Done", ""] }, ctx))).toEqual(["prod", "bare"]);
+    expect(ids(matchTasks(all, { ...ANY, priorities: [""] }, ctx))).toEqual(["bare"]);
+    expect(matchTasks(all, { ...ANY, memberIds: [] }, ctx)).toEqual([]);
+  });
+  it("drops off days when they are not wanted", () => {
+    expect(ids(matchTasks(all, { ...ANY, offDays: false }, ctx))).toEqual(["dev", "prod", "bare"]);
+  });
+  it("turns list filters into criteria", () => {
+    expect(criteriaOf(f({ memberId: "m2", status: "Done", environment: "Prod", priority: "High" }), "m1"))
+      .toMatchObject({ memberIds: ["m2"], statuses: ["Done"], environments: ["Prod"], priorities: ["High"] });
+    expect(criteriaOf(f({ onlyMine: true }), "m1").memberIds).toEqual(["m1"]);
+    expect(criteriaOf(f({ onlyMine: true, memberId: "m2" }), "m1").memberIds).toEqual([]);
   });
 });
 
