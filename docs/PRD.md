@@ -138,7 +138,7 @@ Semua tabel data punya kolom `team_id`. Nama yang unik (sprint, project, kode ti
 | track | enum: qa, automation | Jenis kerja pemilik sprint ini. QA task dan Automation punya daftar sprint sendiri |
 | name | text, unik per tim dan per track | "Sprint7". QA task dan Automation boleh punya nama yang sama (Sprint7 QA task dan Sprint7 Automation) |
 | start_date, end_date | date | Di data Portament, sprint QA task = satu bulan kalender (Sprint7 = Desember 2026, 23 hari kerja, cocok dengan Capacity_Planning), sprint Automation hasil import sama dengan sprint QA task (Sprint6 = November, Sprint7 = Desember), dan setelah pemisahan (mulai 15 Desember 2026) satu minggu Senin sampai Jumat |
-| default_working_days | numeric | Hari kerja sprint. Di form, terisi otomatis dari jumlah hari kerja (Senin sampai Jumat) di antara tanggal, bisa dikurangi untuk libur nasional. Belum dipakai sebagai isian awal kapasitas: baris kapasitas baru memakai hari Senin sampai Jumat di bulan itu (lihat pertanyaan h di bagian 12) |
+| default_working_days | numeric | Hari kerja sprint. Di form, terisi otomatis dari jumlah hari kerja (Senin sampai Jumat) di antara tanggal, bisa dikurangi untuk libur nasional. Tidak dipakai sebagai isian awal kapasitas: baris kapasitas baru memakai hari Senin sampai Jumat di bulan itu (keputusan pemilik, bagian 13) |
 | is_active | boolean | Tepat satu sprint aktif per tim **per track** (unique partial index pada team_id, track). Sprint aktif jadi pilihan default untuk semua anggota |
 | closed_at | timestamptz, opsional | Kalau terisi, sprint terkunci: task dan kapasitasnya read-only sampai dibuka lagi |
 | capacity_month | date, dihitung | Tanggal 1 bulan yang memuat hari Senin sampai Jumat terbanyak di antara tanggal sprint (bulan yang lebih akhir kalau seri). Dihitung dari tanggal sprint, tidak diisi tangan |
@@ -399,9 +399,7 @@ Empat fungsi bantu di database, semuanya membaca baris `team_members` yang `prof
 
 ## 12. Pertanyaan terbuka
 
-Pertanyaan e sampai g sudah dijawab pemilik; jawabannya ada di bagian 13.
-
-- **h.** Apakah isian awal hari kerja di baris kapasitas baru sebaiknya memakai hari kerja sprint (`default_working_days`, yang sudah dikurangi untuk libur nasional) dan bukan hari Senin sampai Jumat di bulan itu? Sekarang yang dipakai hari Senin sampai Jumat di bulan itu, jadi libur nasional dikurangi sendiri oleh tiap orang.
+Pertanyaan e sampai h sudah dijawab pemilik; jawabannya ada di bagian 13. Saat ini tidak ada pertanyaan terbuka.
 
 ## 13. Keputusan yang diambil di dokumen ini (bisa dikoreksi)
 
@@ -443,6 +441,7 @@ Pertanyaan e sampai g sudah dijawab pemilik; jawabannya ada di bagian 13.
 - Export berupa CSV atau Excel (.xlsx) dengan kriteria sprint, orang, jenis, status, project, tanggal, dan teks (permintaan pemilik). File Excel dibuat di browser tanpa library tambahan.
 - Kepala halaman berupa pita dengan breadcrumb, menempel di desktop; di layar sempit yang menempel bar atas.
 - Label utilisasi dihapus; persennya berubah warna (keputusan pemilik).
+- Isian awal hari kerja di baris kapasitas baru memakai hari Senin sampai Jumat di bulan itu, bukan `default_working_days` sprint (keputusan pemilik, pertanyaan h). Libur nasional dikurangi sendiri oleh tiap orang saat mengisi barisnya.
 - Warna utilisasi mengikuti persen yang tampil, yaitu yang sudah dibulatkan: 100,4% tampil "100%" dan tetap hijau, 69,5% tampil "70%" dan sudah hijau.
 - Judul kolom daftar task selalu tampil, dan blok tertutup memakai urutan kolom yang sama dengan nama owner (permintaan pemilik).
 - Halaman ticket punya tombol Back.
