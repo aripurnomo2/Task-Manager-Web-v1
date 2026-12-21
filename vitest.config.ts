@@ -14,6 +14,14 @@ export default defineConfig({
         },
       },
       {
+        test: {
+          name: "import",
+          environment: "node",
+          include: ["tests/import/**/*.test.ts"],
+          testTimeout: 20000,
+        },
+      },
+      {
         plugins: [react()],
         test: {
           name: "app",

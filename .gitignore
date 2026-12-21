@@ -3,6 +3,7 @@ preview/data.js
 *.xlsx
 *.xls
 *.csv
+import-data/
 
 # Rahasia dan file lokal
 .env
